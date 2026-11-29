@@ -17,12 +17,18 @@ public:
     int  get_temperature();
     bool limit_switch_pressed(const int cs_limit_switch);
     bool is_valid_temperature(int temperature);
+    // Only grill 0 is built with a thermocouple.
+    bool has_thermocouple();
+    // Mean of the last good readings, or -1 while the thermocouple fails or has not answered.
+    int  get_average_temperature();
     bool is_at_top();
 
     // ---------- HOME ASSISTANT UPDATE ---------- //
     void update_rotor_encoder();
     void update_encoder();
     void update_temperature();
+
+    void reset_rotor_encoder();
 
 private:
        
@@ -34,7 +40,14 @@ private:
     // Last values
     long lastEncoderValue;
     int lastRotorEncoderValue;
-    int lastTemperatureValue;
+    int lastPublishedRotorValue;
+    unsigned long lastRotorChangeAt;
+    bool temperatureError;
+
+    // Ring buffer of the last good readings, filled by update_temperature().
+    int temperatureSamples[GrillConstants::TEMPERATURE_AVERAGE_SAMPLES];
+    int temperatureSampleCount;
+    int temperatureSampleNext;
 };
 
 #endif

@@ -55,17 +55,23 @@ const int PIN_CS_LIMIT_LINEAL []  = {4, 15};
 // Locally-administered MAC for the W5500 (defined in GrillConfig.cpp).
 extern byte ETH_MAC[];
 
-// Static IP configuration (same address the device used over WiFi).
-const IPAddress ETH_LOCAL_IP(192, 168, 1, 100);
+// IP comes from DHCP (the router reserves 192.168.1.70 for ETH_MAC).
+// Static fallback, used only if DHCP fails: same address as the reservation.
+const unsigned long ETH_DHCP_TIMEOUT_MS = 10000;
+const IPAddress ETH_FALLBACK_IP(192, 168, 1, 70);
 const IPAddress ETH_GATEWAY (192, 168, 1, 1);
 const IPAddress ETH_SUBNET  (255, 255, 255, 0);
 const IPAddress ETH_DNS     (8, 8, 8, 8);
 
 // MQTT broker
-const char * const MQTT_SERVER   = "192.168.1.76";
+const char * const MQTT_SERVER   = "192.168.1.102"; // Home Assistant (Mosquitto add-on)
 const int          MQTT_PORT     = 1883;
-const char * const MQTT_USER     = "gaztaindi";
-const char * const MQTT_PASSWORD = "gaztaindi";
+// MQTT_USER and MQTT_PASSWORD live in include/secrets.h, which git ignores.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#error "Missing include/secrets.h: copy include/secrets.example.h and fill in the broker login"
+#endif
 
 // HTTP OTA endpoint port (POST /update)
 const int          OTA_PORT      = 3232;

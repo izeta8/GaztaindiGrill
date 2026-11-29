@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.git
+.env*
+!.env.example
+Dockerfile
+compose.yml
+docs
+homeassistant
+*.md
+*.tsbuildinfo

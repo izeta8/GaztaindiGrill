@@ -11,14 +11,14 @@ export default function CreateProgram() {
       const body: Record<string, unknown> = {
         name: payload.name,
         description: payload.description,
-        creatorName: payload.creatorName,
+        userId: payload.userId,
         stepsJson: payload.stepsJson,
         referenceType: payload.referenceType,
       }
 
       if (payload.categoryId != null) body.categoryId = payload.categoryId
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/programs/create`, {
+      const response = await fetch('/api/programs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -40,7 +40,7 @@ export default function CreateProgram() {
   return (
     <ProgramForm
       mode="create"
-      initialValues={{ name: '', description: '', creatorName: '', steps: [] }}
+      initialValues={{ name: '', description: '', steps: [] }}
       onSubmit={onSubmit}
       submitLabel="Crear Programa"
     />

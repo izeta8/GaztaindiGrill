@@ -25,7 +25,7 @@ pio device monitor
 
 There is no automated test suite (`test/` only contains the PlatformIO Unity placeholder `README`). Verification is manual: flash, then watch serial output and MQTT traffic — `mosquitto_sub -v -t 'grill/#'` against the broker is the fastest way to see the protocol as the grill speaks it.
 
-The OTA upload target posts to a hardcoded device IP in `platformio.ini` (`http://192.168.1.100:3232/update`) — update that if the device's static IP changes (see `lib/Grill/GrillConfig.h`).
+The OTA upload target posts to a hardcoded device IP in `upload_ota.py` (`http://192.168.1.70:3232/update`, the router's DHCP reservation for the device MAC) — update that if the reservation changes (see `lib/Grill/GrillConfig.h`).
 
 ## Architecture
 
@@ -35,7 +35,7 @@ Full design write-up lives in [ARCHITECTURE.md](ARCHITECTURE.md) — read it bef
 - **`GrillSystem`** — owns the 2 `Grill` instances (`GrillConstants::NUM_GRILLS`).
 - **`Grill`** — facade for a single grill; routes MQTT commands to the right manager.
 - **`ProgramManager`** — state machine (`ProgramState`/`StepState`) that drives step-by-step program execution; program state lives in RAM only and does **not** survive a reboot (deliberate tradeoff to avoid flash wear — see ARCHITECTURE.md §5 for the FRAM-based plan if this ever needs to change).
-- **`MovementManager`** — vertical actuator + rotation motor control.
+- **`MovementManager`** — vertical actuator + rotation motor control, plus the rotation headroom guard: a turn *with a destination* asked for too low raises the grill first, turns, and comes back. Manual rotation is deliberately left out. See ARCHITECTURE.md §6.
 - **`GrillMQTT`** — wrapper centralizing publish/subscribe/topic-parsing logic.
 - **`HardwareManager`, `GrillSensor`, `StatusLed`** — low-level hardware abstraction.
 - **`DualModeCoordinator`** — coordinates the two grills when running in "dual" mode (vs "single").
@@ -43,7 +43,7 @@ Full design write-up lives in [ARCHITECTURE.md](ARCHITECTURE.md) — read it bef
 Key cross-cutting flows (detailed in ARCHITECTURE.md):
 
 - **Command protocol**: every command arrives wrapped as `{ value, requestId }` and is answered on `grill/{id}/status/result`. Handlers only spell out their failures — the dispatcher calls `reply_ok_if_unanswered()` for anything that came back without an answer. See ARCHITECTURE.md §2.
-- **Multi-user sync**: `ProgramManager::publish_program_status()` publishes the **whole** running program (name, steps, `currentStepIndex`, and `stepStartUnix` on the current step) **retained** on `grill/{id}/status/program/current`. The broker replays it to any client that subscribes, so a newly-connected client needs no request/response round trip and never asks the API — the ESP32's RAM holds the version actually cooking. See ARCHITECTURE.md §3.
+- **Multi-user sync**: `ProgramManager::publish_program_status()` publishes the **whole** running program (name, steps, `currentStepIndex`, and `stepStartUnix` on the current step) **retained** on `grill/{id}/status/program/current`. The broker replays it to any client that subscribes, so a newly-connected client needs no request/response round trip and never asks the API — the ESP32's RAM holds the version actually cooking. Because a retained message outlives a reboot, `GrillSystem::publish_all_program_status()` overwrites it at boot and on every broker reconnect, and a `cancel`/`skip_step` rejected with `no_program_running` republishes it too. See ARCHITECTURE.md §3.
 - **Disconnection handling**: uses MQTT Last Will and Testament (`grill/connection` → `offline`) so clients can detect a dead grill instead of showing stale "running" state.
 
 `GrillConstants.h` is the single source of truth for every MQTT topic, payload string, and tunable constant (timeouts, margins, `NUM_GRILLS`, `MAX_PROGRAM_STEPS`, etc.) — check it before touching anything protocol-related, and keep `GaztaindiGrill-NextJS/src/constants/mqtt.ts` in sync if you add or rename a topic. `GrillConfig.h` holds the other kind of constant instead: board wiring (GPIO pins) and deployment config (static IP, MQTT broker credentials, OTA port) — changes per board/deployment rather than per feature.

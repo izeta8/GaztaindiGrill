@@ -6,7 +6,10 @@
     "dev": "next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "fake-grill": "node scripts/fake-grill.mjs",
+    "fake-program": "node scripts/fake-program.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.7",
@@ -14,6 +17,7 @@
     "@types/three": "^0.183.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.4",
     "lucide-react": "^0.539.0",
     "mqtt": "^5.14.0",
     "mysql2": "^3.14.3",
@@ -21,9 +25,11 @@
     "next-view-transitions": "^0.3.5",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "server-only": "^0.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.3.1",
-    "three": "^0.183.2"
+    "three": "^0.183.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -31,6 +37,7 @@
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "15.4.6",
     "eslint-plugin-no-relative-import-paths": "^1.6.1",

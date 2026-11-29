@@ -18,10 +18,15 @@ export const TOPICS = {
       ROTATION: 'action/movement/rotation',
       SET_POSITION: 'action/movement/set_position',
       SET_ROTATION: 'action/movement/set_rotation',
+      // Height and tilt in one manoeuvre: { position: 0-100, rotation: 0-359 }.
+      SET_POSE: 'action/movement/set_pose',
+      RESET_ROTATION: 'action/movement/reset_rotation',
     },
     PROGRAM: {
       EXECUTE: 'action/program/execute',
       CANCEL: 'action/program/cancel',
+      SKIP_STEP: 'action/program/skip_step',
+      EDIT_STEP: 'action/program/edit_step',
     },
     REQUEST: {
       PROGRAM_STATUS: 'action/request/program_status'

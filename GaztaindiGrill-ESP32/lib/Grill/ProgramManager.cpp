@@ -9,7 +9,11 @@ ProgramManager::ProgramManager(int index, GrillMQTT* mqtt, MovementManager* move
     programCurrentStep(0),
     stepDurationStart(0),
     stepStartUnix(0),
-    positionAnchor(0)
+    positionAnchor(0),
+    holdTemperature(GrillConstants::NO_TARGET),
+    holdReached(false),
+    holdStartedAt(0),
+    lastCorrectionAt(0)
      {}
 
     
@@ -69,6 +73,18 @@ void ProgramManager::execute_program(GrillRequest& request) {
         return;
     }
 
+    // Checked before a single step runs: a program refused halfway would leave the grill
+    // wherever its earlier steps had put it.
+    if (!sensor->has_thermocouple()) {
+        for (JsonObject v : stepsArray) {
+            if (!v[GrillConstants::JSON_TEMPERATURE].isNull()) {
+                mqtt->print("Error: temperature steps on a grill without a thermocouple.");
+                mqtt->reply_error(request, GrillConstants::ERROR_NO_SENSOR);
+                return;
+            }
+        }
+    }
+
     // Reset value for steps count (in the loop we will set the good value)
     currentProgram.stepsCount = 0;
     
@@ -76,17 +92,7 @@ void ProgramManager::execute_program(GrillRequest& request) {
        
         if (currentProgram.stepsCount >= GrillConstants::MAX_PROGRAM_STEPS) break; // Array protection
 
-        Step& s = currentProgram.steps[currentProgram.stepsCount];
-        s.time = v[GrillConstants::JSON_TIME] | 0;
-        s.temperature = v[GrillConstants::JSON_TEMPERATURE] | -1;
-        // NO_TARGET (not -1) marks "not set", since relative mode allows negative position deltas.
-        // (Copied to a local first: ArduinoJson's operator| binds its default by reference, which
-        // would otherwise require an out-of-line definition for this header-only static constexpr.)
-        const int noPositionTarget = GrillConstants::NO_TARGET;
-        s.position = v[GrillConstants::JSON_POSITION] | noPositionTarget;
-        s.rotation = v[GrillConstants::JSON_ROTATION] | -1;
-        s.action = v[GrillConstants::JSON_ACTION] | "";
-        
+        read_step(v, currentProgram.steps[currentProgram.stepsCount]);
         currentProgram.stepsCount++;
     }
 
@@ -116,8 +122,10 @@ void ProgramManager::finish_program(bool forcedCancelation = false) {
     // Clear targets and stop actuator.
     movement->targetPosition = GrillConstants::NO_TARGET;
     movement->targetDegrees = GrillConstants::NO_TARGET;
-    movement->targetTemperature = GrillConstants::NO_TARGET;
+    // A rotation held waiting for a lift has to go too, or it would fire once the grill is up.
+    movement->reset_rotation_guard();
     movement->stop_lineal_actuator();
+    stop_temperature_hold();
     
     // Clear the in-memory program
     programCurrentStep = 0;
@@ -148,6 +156,9 @@ void ProgramManager::update_program() {
         return;
     }
     
+    // Runs on every pass, whatever the step: a hold outlives the step that started it.
+    update_temperature_hold();
+
     Step& currentStep = currentProgram.steps[programCurrentStep];
     
     // Máquina de estados para el paso actual
@@ -158,6 +169,10 @@ void ProgramManager::update_program() {
             
         case STEP_MOVING_TO_TARGET:
             check_target_reached();
+            break;
+
+        case STEP_REACHING_TEMPERATURE:
+            check_temperature_reached();
             break;
             
         case STEP_WAITING_TIME:
@@ -187,10 +202,11 @@ void ProgramManager::start_current_step() {
         // Es una acción
         stepState = STEP_EXECUTING_ACTION;
     } else if (step.temperature != -1) {
-        // Movimiento por temperatura
-        movement->go_to_temp(step.temperature);
-        stepState = STEP_MOVING_TO_TARGET;
+        start_temperature_hold(step.temperature);
+        stepState = STEP_REACHING_TEMPERATURE;
     } else if (step.position != GrillConstants::NO_TARGET) {
+        // An explicit height replaces whatever temperature was being held.
+        if (stop_temperature_hold()) { publish_program_status(); }
         // Movimiento por posición (absoluta o relativa al punto de inicio del programa)
         int resolvedTarget = resolve_target_position(step.position);
         mqtt->print("Position step: raw=" + String(step.position) +
@@ -200,13 +216,16 @@ void ProgramManager::start_current_step() {
         movement->go_to(resolvedTarget);
         stepState = STEP_MOVING_TO_TARGET;
     } else if (step.rotation != -1) {
-        // Movimiento por rotación
-        movement->go_to_rotor(step.rotation);
+        // Rotation step. Nobody is waiting on this one, so failures go to EVERYONE.
+        movement->go_to_rotor(step.rotation, GrillConstants::PAYLOAD_REQUEST_ID_EVERYONE, "");
         stepState = STEP_MOVING_TO_TARGET;
-    } else {
-        // Si es un paso de "Solo Tiempo" (sin movimientos ni acciones)
-        // Pasamos directamente a esperar el tiempo.
+    } else if (step.time > 0) {
+        // Wait step. Starts its own clock; moving steps get theirs in check_target_reached().
+        stepDurationStart = millis();
         stepState = STEP_WAITING_TIME;
+    } else {
+        mqtt->print("Step " + String(programCurrentStep + 1) + " has nothing to do, skipping it");
+        stepState = STEP_COMPLETED;
     }
 }
 
@@ -243,6 +262,63 @@ void ProgramManager::execute_current_action() {
 }
 
 
+void ProgramManager::read_step(JsonObject source, Step& step) {
+    step.time = source[GrillConstants::JSON_TIME] | 0;
+    step.temperature = source[GrillConstants::JSON_TEMPERATURE] | -1;
+    // NO_TARGET (not -1) marks "not set", since relative mode allows negative position deltas.
+    // (Copied to a local first: ArduinoJson's operator| binds its default by reference, which
+    // would otherwise require an out-of-line definition for this header-only static constexpr.)
+    const int noPositionTarget = GrillConstants::NO_TARGET;
+    step.position = source[GrillConstants::JSON_POSITION] | noPositionTarget;
+    step.rotation = source[GrillConstants::JSON_ROTATION] | -1;
+    step.action = source[GrillConstants::JSON_ACTION] | "";
+}
+
+// Only for this run: nothing goes back to the API. A step already under way keeps running as it
+// began, except a wait, which starts its clock again so the new time counts from now.
+void ProgramManager::edit_step(GrillRequest& request) {
+    JsonDocument envelope;
+    if (deserializeJson(envelope, request.raw) != DeserializationError::Ok) {
+        mqtt->reply_error(request, GrillConstants::ERROR_INVALID_JSON);
+        return;
+    }
+
+    JsonObject edit = envelope[GrillConstants::JSON_VALUE];
+    JsonObject step = edit[GrillConstants::JSON_STEP];
+    int index = edit[GrillConstants::JSON_INDEX] | -1;
+
+    // A bad index would write outside the steps array.
+    if (step.isNull() || index < 0 || index >= currentProgram.stepsCount) {
+        mqtt->reply_error(request, GrillConstants::ERROR_INVALID_JSON);
+        return;
+    }
+
+    read_step(step, currentProgram.steps[index]);
+
+    if (index == programCurrentStep && stepState == STEP_WAITING_TIME) {
+        stepDurationStart = millis();
+        stepStartUnix = Utils::get_current_unix_time();
+    }
+    mqtt->print("Step " + String(index + 1) + " edited for this run");
+    publish_program_status();
+}
+
+void ProgramManager::skip_current_step() {
+    mqtt->print("Skipping step " + String(programCurrentStep + 1));
+
+    movement->targetPosition = GrillConstants::NO_TARGET;
+    movement->targetDegrees = GrillConstants::NO_TARGET;
+    // Skipping the temperature step itself means that temperature is no longer wanted. Skipping
+    // a later step keeps holding it.
+    if (stepState == STEP_REACHING_TEMPERATURE) { stop_temperature_hold(); }
+    // Otherwise a held rotation would still fire once the lift it was waiting for ends.
+    movement->reset_rotation_guard();
+    movement->stop_lineal_actuator();
+    movement->stop_rotor();
+
+    advance_to_next_step();
+}
+
 void ProgramManager::advance_to_next_step() {
     mqtt->print("Step " + String(programCurrentStep + 1) + " completed");
     programCurrentStep++;
@@ -250,6 +326,109 @@ void ProgramManager::advance_to_next_step() {
 
     // We must notify that the step has changed.
     publish_program_status(); 
+}
+
+// ------------- TEMPERATURE HOLD ------------- //
+
+void ProgramManager::start_temperature_hold(int temperature) {
+    holdTemperature = temperature;
+    holdReached = false;
+    holdStartedAt = millis();
+    // Counted as settled already, so the first correction does not wait.
+    lastCorrectionAt = millis() - GrillConstants::TEMPERATURE_SETTLE_MS;
+    holdStatus = HOLD_REACHING;
+    mqtt->print("Holding " + String(temperature) + " +-" + String(GrillConstants::TEMPERATURE_BAND));
+    publish_program_status();
+}
+
+bool ProgramManager::stop_temperature_hold() {
+    if (holdTemperature == GrillConstants::NO_TARGET) { return false; }
+    holdTemperature = GrillConstants::NO_TARGET;
+    mqtt->print("Temperature hold stopped");
+    return true;
+}
+
+void ProgramManager::check_temperature_reached() {
+    bool timedOut = millis() - holdStartedAt >= GrillConstants::TEMPERATURE_REACH_TIMEOUT_MS;
+    if (!holdReached && !timedOut) { return; }
+
+    // A program never hangs on a fire that cannot get there; it carries on and keeps trying.
+    if (!holdReached) { set_hold_status(HOLD_NOT_REACHED); }
+
+    // Only this step is over: the hold carries on through the steps after it.
+    stepDurationStart = millis();
+    stepState = STEP_WAITING_TIME;
+}
+
+void ProgramManager::update_temperature_hold() {
+    if (holdTemperature == GrillConstants::NO_TARGET) { return; }
+
+    // Another move owns the actuator: this hold's last correction, or the rotation guard. The
+    // settle time counts from when it ends, not from when it started.
+    if (movement->has_any_active_target()) {
+        lastCorrectionAt = millis();
+        return;
+    }
+    if (millis() - lastCorrectionAt < GrillConstants::TEMPERATURE_SETTLE_MS) { return; }
+
+    int temperature = sensor->get_average_temperature();
+    long position = sensor->get_encoder_value();
+
+    if (!sensor->is_valid_temperature(temperature) || position == (long)GrillConstants::ENCODER_ERROR) {
+        set_hold_status(HOLD_SENSOR_FAILED);
+        return;
+    }
+
+    int error = temperature - holdTemperature;
+
+    if (abs(error) <= GrillConstants::TEMPERATURE_BAND) {
+        holdReached = true;
+        set_hold_status(HOLD_HOLDING);
+        return;
+    }
+
+    // Too cold means closer to the embers, which is down. A tilted rack has a floor above 0.
+    int lowest = movement->has_rotor() ? movement->min_safe_position(sensor->get_rotor_encoder_value()) : 0;
+
+    if (error < 0 && position <= lowest) {
+        set_hold_status(HOLD_FIRE_TOO_WEAK);
+        return;
+    }
+    if (error > 0 && position >= 100) {
+        set_hold_status(HOLD_FIRE_TOO_STRONG);
+        return;
+    }
+
+    int target = (int)position + ((error < 0) ? -GrillConstants::TEMPERATURE_STEP_PCT
+                                              : GrillConstants::TEMPERATURE_STEP_PCT);
+    mqtt->print("Temperature " + String(temperature) + " for " + String(holdTemperature) +
+                ", moving from " + String(position) + " to " + String(target));
+    movement->go_to(target);
+    lastCorrectionAt = millis();
+
+    // Moving again means the fire or the sensor came back: those warnings no longer hold.
+    if (holdStatus == HOLD_FIRE_TOO_WEAK || holdStatus == HOLD_FIRE_TOO_STRONG ||
+        holdStatus == HOLD_SENSOR_FAILED) {
+        set_hold_status(holdReached ? HOLD_HOLDING : HOLD_REACHING);
+    }
+}
+
+void ProgramManager::set_hold_status(HoldStatus status) {
+    if (status == holdStatus) { return; }
+    holdStatus = status;
+    mqtt->print("Temperature hold: " + String(hold_status_payload()));
+    publish_program_status();
+}
+
+const char* ProgramManager::hold_status_payload() {
+    switch (holdStatus) {
+        case HOLD_HOLDING:         return GrillConstants::PAYLOAD_HOLD_HOLDING;
+        case HOLD_FIRE_TOO_WEAK:   return GrillConstants::PAYLOAD_HOLD_FIRE_TOO_WEAK;
+        case HOLD_FIRE_TOO_STRONG: return GrillConstants::PAYLOAD_HOLD_FIRE_TOO_STRONG;
+        case HOLD_NOT_REACHED:     return GrillConstants::PAYLOAD_HOLD_NOT_REACHED;
+        case HOLD_SENSOR_FAILED:   return GrillConstants::PAYLOAD_HOLD_SENSOR_FAILED;
+        default:                   return GrillConstants::PAYLOAD_HOLD_REACHING;
+    }
 }
 
 int ProgramManager::resolve_target_position(int stepPosition) {
@@ -282,6 +461,18 @@ void ProgramManager::publish_program_status() {
         doc["programId"] = currentProgram.id;
         doc["currentStepIndex"] = programCurrentStep;
         doc["referenceType"] = currentProgram.referenceType;
+        if (currentProgram.referenceType == GrillConstants::PAYLOAD_REFERENCE_TYPE_RELATIVE) {
+            doc[GrillConstants::JSON_POSITION_ANCHOR] = positionAnchor;
+        }
+
+        // Runtime state like stepStartUnix: the client cannot work it out from the steps, since
+        // skipping the temperature step drops the hold while that step is still in the list.
+        if (holdTemperature != GrillConstants::NO_TARGET) {
+            JsonObject hold = doc[GrillConstants::JSON_HOLD].to<JsonObject>();
+            hold[GrillConstants::JSON_TEMPERATURE] = holdTemperature;
+            hold[GrillConstants::JSON_HOLD_BAND] = GrillConstants::TEMPERATURE_BAND;
+            hold[GrillConstants::JSON_HOLD_STATUS] = hold_status_payload();
+        }
 
         // We manually build the steps array to inject runtime data
         JsonArray stepsArr = doc["steps"].to<JsonArray>();

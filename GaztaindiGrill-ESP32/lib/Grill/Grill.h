@@ -26,6 +26,7 @@ public:
     // Setup
     bool setup_devices();
     void reset_encoder();
+    void reset_rotor_encoder();
 
     void start_reset();
     bool check_reset_status();
@@ -47,11 +48,14 @@ public:
     // Sensor updates
     void update_rotor_encoder();
     void update_encoder(); 
+    void update_temperature();
 
     // Handle stops
     void handle_rotor_stop();
     void handle_position_stop();
-    void handle_temperature_stop();
+
+    // Rotation clearance guard
+    void update_rotation_guard();
 
     // Mode
     DualModeDirection get_dual_direction();
@@ -60,6 +64,7 @@ public:
     // Programs
     void update_program();
     bool is_program_running();
+    void publish_program_status();
     
     // MQTT
     void subscribe_to_topics();

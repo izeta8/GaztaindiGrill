@@ -19,16 +19,45 @@ public:
     
     // Margins
     static constexpr int POSITION_MARGIN = 0;
-    static constexpr int TEMPERATURE_MARGIN = 2;
     static constexpr int ROTOR_MARGIN = 3;
     static constexpr int SYNC_MARGIN = 0; // Margin for dual mode synchronization
-    
+
+    // Rotation telemetry: a reading every few degrees while turning, and the exact one once still.
+    static constexpr int ROTOR_PUBLISH_STEP = 5;
+    static constexpr unsigned long ROTOR_SETTLE_MS = 300;
+
+    // Temperature steps. The thermocouple rides with the rack, so these are what the meat gets,
+    // not the embers. The sensor lags about 30 s, so a narrow band wants small steps.
+    static constexpr int TEMPERATURE_BAND = 5;                             // degrees either side
+    static constexpr int TEMPERATURE_STEP_PCT = 2;                         // travel per correction
+    static constexpr unsigned long TEMPERATURE_SETTLE_MS = 10000;          // wait after a correction
+    static constexpr unsigned long TEMPERATURE_REACH_TIMEOUT_MS = 600000;  // the step moves on anyway
+    static constexpr int TEMPERATURE_AVERAGE_SAMPLES = 2;                  // one per TEMPERATURE_UPDATE_INTERVAL
+
+    // Rotation headroom. The rack is 30 cm deep and turns on its central axis, so tilting it
+    // 90 degrees drops its lower edge 15 cm. The linear actuator's whole travel is also 30 cm
+    // and at 0% the rack reaches the embers, so those 15 cm are half the position range.
+    static constexpr int ROTATION_MAX_DROP_PCT = 50;
+
+    // Air left under the tilted edge: 3 cm over a 30 cm travel.
+    static constexpr int CLEARANCE_PCT = 10;
+
+    // Height a turn through 90 or 270 degrees demands before the rotor may start. It is
+    // min_safe_position(90), the worst case.
+    static constexpr int SAFE_ROTATION_POSITION_PCT = 60;
+
+    // Rotor PWM duty. Manual turns run slower so the tilt can be set by eye; anything with a
+    // destination runs flat out. Too low a duty stalls a loaded rack instead of moving it, so
+    // lower this only against real weight.
+    static constexpr int ROTOR_PWM_MANUAL = 160;
+    static constexpr int ROTOR_PWM_FULL = 255;
+
     // Timeouts
     static constexpr unsigned long RESET_TIMEOUT = 1000;
     static constexpr unsigned long MOVEMENT_TIMEOUT = 30000;
     
     // Time intervals
-    static constexpr unsigned long SENSOR_UPDATE_INTERVAL = 1500;
+    static constexpr unsigned long TEMPERATURE_UPDATE_INTERVAL = 5000;
     static constexpr unsigned long PROGRAM_UPDATE_INTERVAL = 100;
     
     // --- MQTT TOPICS ---
@@ -50,9 +79,16 @@ public:
     static constexpr const char* TOPIC_CMD_MOVE_ROTATION = "action/movement/rotation";
     static constexpr const char* TOPIC_CMD_SET_POSITION = "action/movement/set_position";
     static constexpr const char* TOPIC_CMD_SET_ROTATION = "action/movement/set_rotation";
+    // Height and tilt in one manoeuvre: { "position": 0-100, "rotation": 0-359 }.
+    static constexpr const char* TOPIC_CMD_SET_POSE = "action/movement/set_pose";
+
+    
+    static constexpr const char* TOPIC_CMD_RESET_ROTATION = "action/movement/reset_rotation";
     
     static constexpr const char* TOPIC_CMD_PROG_EXECUTE = "action/program/execute";
     static constexpr const char* TOPIC_CMD_PROG_CANCEL = "action/program/cancel";
+    static constexpr const char* TOPIC_CMD_PROG_SKIP_STEP = "action/program/skip_step";
+    static constexpr const char* TOPIC_CMD_PROG_EDIT_STEP = "action/program/edit_step";
     static constexpr const char* TOPIC_CMD_REQ_PROG_STATUS = "action/request/program_status";   
     
     // -- State Topics (ESP32 -> Client) --
@@ -77,6 +113,24 @@ public:
     static constexpr const char* JSON_ROTATION = "rotation";
     static constexpr const char* JSON_ACTION = "action";
     static constexpr const char* JSON_REFERENCE_TYPE = "referenceType";
+    // Inside status/program/current, only for relative programs: the height they add their steps to.
+    static constexpr const char* JSON_POSITION_ANCHOR = "positionAnchor";
+
+    // Editing a running program's step: { "index": 2, "step": { "time": 300 } }
+    static constexpr const char* JSON_INDEX = "index";
+    static constexpr const char* JSON_STEP = "step";
+
+    // Temperature hold, inside status/program/current while a program holds one:
+    // "hold": { "temperature": 180, "band": 5, "status": "holding" }
+    static constexpr const char* JSON_HOLD = "hold";
+    static constexpr const char* JSON_HOLD_BAND = "band";
+    static constexpr const char* JSON_HOLD_STATUS = "status";
+    static constexpr const char* PAYLOAD_HOLD_REACHING = "reaching";
+    static constexpr const char* PAYLOAD_HOLD_HOLDING = "holding";
+    static constexpr const char* PAYLOAD_HOLD_FIRE_TOO_WEAK = "fire_too_weak";
+    static constexpr const char* PAYLOAD_HOLD_FIRE_TOO_STRONG = "fire_too_strong";
+    static constexpr const char* PAYLOAD_HOLD_NOT_REACHED = "not_reached";
+    static constexpr const char* PAYLOAD_HOLD_SENSOR_FAILED = "sensor_failed";
 
     // Request/response envelope. Every command arrives as { "value": ..., "requestId": ... }
     // and every answer goes out as { requestId, command, ok, error? }.
@@ -123,6 +177,9 @@ public:
     static constexpr const char* ERROR_MODE_CHANGE_DENIED = "mode_change_denied";
     static constexpr const char* ERROR_NO_PROGRAM_RUNNING = "no_program_running";
     static constexpr const char* ERROR_ENCODER_NOT_ANSWERING = "encoder_not_answering";
+    static constexpr const char* ERROR_ROTATION_UNSAFE = "rotation_unsafe";
+    static constexpr const char* ERROR_ROTOR_BUSY = "rotor_busy";
+    static constexpr const char* ERROR_NO_SENSOR = "no_sensor";
 };
 
 #endif

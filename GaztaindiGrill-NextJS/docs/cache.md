@@ -50,20 +50,27 @@ Publicado por `ProgramManager::publish_program_status()` en el firmware:
   "currentStepIndex": 1,
   "referenceType": "absolute",
   "steps": [
-    { "time": 300, "temperature": 220, "position": 40 },
-    { "time": 600, "position": 20, "stepStartUnix": 1755781200 }
+    { "position": 40 },
+    { "time": 300 },
+    { "action": "flip" },
+    { "position": 20, "stepStartUnix": 1755781200 }
   ]
 }
 ```
 
 - Los campos sin valor de cada paso se **omiten**, no se envían a `null`.
+- `hold` aparece **solo mientras un paso `temperature` mantiene una temperatura**, y sobrevive a ese paso: la regulación sigue durante los pasos de espera siguientes. Es `{ "temperature": 180, "band": 5, "status": "..." }`, con `status` en `reaching` (buscándola), `holding` (dentro del margen), `fire_too_weak` (parrilla en su altura mínima y aún por debajo), `fire_too_strong` (al 100 % y aún por encima), `not_reached` (el paso agotó su plazo y el programa siguió) o `sensor_failed` (sin lectura del termopar; la parrilla no se mueve). Se republica cuando cambia el estado, nunca en cada corrección. El cliente lo enseña como una línea fija en el panel de ejecución, sin toasts.
+- `positionAnchor` aparece **solo en los programas `relative`**: es la altura (0-100) a la que el firmware suma sus pasos, la que tenía la parrilla al arrancar. El cliente lo usa para simular los pasos que faltan y avisar de los que no harán lo escrito; sin él tendría que suponer que el ancla es la altura actual, que en marcha ya no lo es.
 - `stepStartUnix` (timestamp UTC de inicio) aparece **solo en el paso actual**. Es lo que permite calcular el tiempo restante correctamente aunque el cliente acabe de conectarse: sin él habría que asumir que el paso empezó al recibir el mensaje.
+  El cliente lo usa solo en los **pasos de espera**: la fila del paso actual muestra "quedan m:ss", restando del `time` del paso lo transcurrido según el reloj de la tablet (`useSecondsSince`). Si el valor es menor de `1000000000`, el ESP32 aún no ha sincronizado NTP y son segundos desde el arranque, así que no se muestra nada.
 
 ## Limpieza
 
 - Al terminar o cancelarse el programa, el firmware publica `{ "isRunning": false }` (también retenido) y el contexto pone la entrada a `null`.
+- El retenido sobrevive a un reinicio del ESP32. Para que no quede un programa fantasma, el firmware lo reescribe al arrancar, al reconectar con el broker y al rechazar un `cancel` o `skip_step` con `no_program_running`.
 - El estado vive en RAM del navegador: recargar la página lo borra, y la suscripción lo repuebla sola con el mensaje retenido.
 - No hay nada que invalidar. Si un programa se **edita** en la API mientras se está ejecutando, el cambio no afecta a la ejecución en curso: el ESP32 corre la copia que recibió por MQTT y tiene en su RAM, que es justamente la versión que se está cocinando.
+- Al revés también: editar un paso desde `/control` con `action/program/edit_step` cambia solo esa copia en RAM, y el ESP32 republica el retenido con el paso nuevo. El programa guardado en la API no se entera.
 
 ## Nota histórica
 

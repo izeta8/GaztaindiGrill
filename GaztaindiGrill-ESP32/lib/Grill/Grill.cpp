@@ -40,6 +40,9 @@ bool Grill::check_reset_status() {
 }
 
 void Grill::emergency_stop() {
+    // A program left running would move the grill again on its next step, or on its next
+    // temperature correction, right after somebody stopped it.
+    if (programManager->is_program_running()) { programManager->finish_program(true); }
     movement->emergency_stop();
 }
 
@@ -50,6 +53,10 @@ bool Grill::is_resetting() {
 void Grill::reset_encoder() {
     hardware->reset_encoder(hardware->encoder);
     sensor->update_encoder();
+}
+
+void Grill::reset_rotor_encoder() {
+    sensor->reset_rotor_encoder();
 }
 
 //
@@ -97,6 +104,10 @@ void Grill::update_rotor_encoder() {
     sensor->update_rotor_encoder();
 }
 
+void Grill::update_temperature() {
+    sensor->update_temperature();
+}
+
 //
 // Handle stops
 //
@@ -108,8 +119,12 @@ void Grill::handle_position_stop() {
     movement->handle_position_stop();
 }
 
-void Grill::handle_temperature_stop() {
-    movement->handle_temperature_stop();
+
+//
+// Rotation clearance guard
+//
+void Grill::update_rotation_guard() {
+    movement->update_rotation_guard();
 }
 
 //
@@ -132,6 +147,10 @@ void Grill::update_program() {
 
 bool Grill::is_program_running() { 
     return programManager->is_program_running(); 
+}
+
+void Grill::publish_program_status() {
+    programManager->publish_program_status();
 }
 
 //
@@ -178,6 +197,7 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
         } else if (payload == GrillConstants::PAYLOAD_DOWN) {
             movement->go_down();
         } else if (payload == GrillConstants::PAYLOAD_STOP) {
+            if (!programManager->is_program_running()) { movement->cancel_move(); }
             movement->stop_lineal_actuator();
         }
     }
@@ -189,11 +209,15 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
             mqtt->reply_error(request, GrillConstants::ERROR_NO_ROTOR);
             return;
         }
+        // No headroom guard here on purpose: turning by hand is somebody watching the grill and
+        // stopping it. Only turns with a destination, which run unattended, get lifted.
         if (payload == GrillConstants::PAYLOAD_CLOCKWISE) {
-            movement->rotate_clockwise();
+            movement->rotate_clockwise(GrillConstants::ROTOR_PWM_MANUAL);
         } else if (payload == GrillConstants::PAYLOAD_COUNTER_CLOCKWISE) {
-            movement->rotate_counter_clockwise();
+            movement->rotate_counter_clockwise(GrillConstants::ROTOR_PWM_MANUAL);
         } else if (payload == GrillConstants::PAYLOAD_STOP) {
+            // A program's own target is left alone: clearing it would count as the step reached.
+            if (!programManager->is_program_running()) { movement->cancel_move(); }
             movement->stop_rotor();
         }
     }
@@ -211,11 +235,31 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
 
     if (topic == GrillConstants::TOPIC_CMD_PROG_CANCEL) {
         if (!programManager->is_program_running()) {
+            // The client only asks because it thinks a program is running, so correct its state too.
+            programManager->publish_program_status();
             mqtt->reply_error(request, GrillConstants::ERROR_NO_PROGRAM_RUNNING);
             return;
         }
         programManager->finish_program(true);
         mqtt->print("Program cancelled");
+    }
+
+    if (topic == GrillConstants::TOPIC_CMD_PROG_SKIP_STEP) {
+        if (!programManager->is_program_running()) {
+            programManager->publish_program_status();
+            mqtt->reply_error(request, GrillConstants::ERROR_NO_PROGRAM_RUNNING);
+            return;
+        }
+        programManager->skip_current_step();
+    }
+
+    if (topic == GrillConstants::TOPIC_CMD_PROG_EDIT_STEP) {
+        if (!programManager->is_program_running()) {
+            programManager->publish_program_status();
+            mqtt->reply_error(request, GrillConstants::ERROR_NO_PROGRAM_RUNNING);
+            return;
+        }
+        programManager->edit_step(request);
     }
 
     if (topic == GrillConstants::TOPIC_CMD_SET_ROTATION)
@@ -231,7 +275,76 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
             mqtt->reply_error(request, GrillConstants::ERROR_ROTATION_OUT_OF_RANGE);
             return;
         }
-        movement->go_to_rotor(grades);
+
+        // Same reasoning as the manual rotation above: no position reading, no safe tilt.
+        if (sensor->get_encoder_value() == (long)GrillConstants::ENCODER_ERROR) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ROTATION_UNSAFE);
+            return;
+        }
+
+        if (movement->go_to_rotor(grades, request.id, request.command)) { mqtt->defer(request); }
+    }
+
+    if (topic == GrillConstants::TOPIC_CMD_SET_POSE)
+    {
+        if (!movement->has_rotor()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_NO_ROTOR);
+            return;
+        }
+
+        // An object payload never reaches request.value, so the pose is parsed from the raw one.
+        // Taken bare too, for a mosquitto_pub without the envelope.
+        JsonDocument doc;
+        if (deserializeJson(doc, request.raw) != DeserializationError::Ok) {
+            mqtt->reply_error(request, GrillConstants::ERROR_INVALID_JSON);
+            return;
+        }
+
+        JsonVariant pose = doc.as<JsonVariant>();
+        if (doc[GrillConstants::JSON_VALUE].is<JsonObject>()) { pose = doc[GrillConstants::JSON_VALUE]; }
+
+        if (!pose[GrillConstants::JSON_POSITION].is<int>() || !pose[GrillConstants::JSON_ROTATION].is<int>()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_INVALID_JSON);
+            return;
+        }
+
+        int grades = pose[GrillConstants::JSON_ROTATION];
+        if (grades < 0 || grades >= 360) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ROTATION_OUT_OF_RANGE);
+            return;
+        }
+
+        // The manoeuvre reads the tilt it starts from, so it cannot begin on top of another one.
+        if (programManager->is_program_running() || movement->has_any_active_target()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ROTOR_BUSY);
+            return;
+        }
+
+        if (sensor->get_encoder_value() == (long)GrillConstants::ENCODER_ERROR) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ROTATION_UNSAFE);
+            return;
+        }
+
+        int position = pose[GrillConstants::JSON_POSITION];
+        if (movement->go_to_rotor(grades, request.id, request.command, position)) { mqtt->defer(request); }
+    }
+
+    if (topic == GrillConstants::TOPIC_CMD_RESET_ROTATION)
+    {
+        if (!movement->has_rotor()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_NO_ROTOR);
+            return;
+        }
+
+        // The headroom guard sizes its lift from the reported angle. Moving the zero while a
+        // turn or a program is in flight would leave it measuring against a frame that is gone.
+        if (programManager->is_program_running() || movement->has_any_active_target()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ROTOR_BUSY);
+            return;
+        }
+
+        reset_rotor_encoder();
+        mqtt->print("Rotor zero moved to the current tilt");
     }
 
     if (topic == GrillConstants::TOPIC_CMD_REQ_PROG_STATUS) {

@@ -3,7 +3,9 @@
 
 GrillSensor::GrillSensor(int index, GrillMQTT* mqtt, HardwareManager* hardware, ModeManager* modeManager):
     grillIndex(index), mqtt(mqtt), hardware(hardware), modeManager(modeManager),
-    lastEncoderValue(GrillConstants::ENCODER_ERROR), lastRotorEncoderValue(0), lastTemperatureValue(0) {}
+    lastEncoderValue(GrillConstants::ENCODER_ERROR), lastRotorEncoderValue(0),
+    lastPublishedRotorValue(GrillConstants::NO_TARGET), lastRotorChangeAt(0), temperatureError(false),
+    temperatureSampleCount(0), temperatureSampleNext(0) {}
 
 
 // ------------- ENCODER ------------- //
@@ -55,43 +57,84 @@ int GrillSensor::get_rotor_encoder_value()
 void GrillSensor::update_rotor_encoder() { 
 
     int rotorEncoderValue = get_rotor_encoder_value();
-    
-    if (rotorEncoderValue == lastRotorEncoderValue) { return; }
-    lastRotorEncoderValue = rotorEncoderValue;
 
-    // Only prints every 5th value.
-    if (rotorEncoderValue % 5 == 0)
-    {
-        Serial.println("Rotor Encoder = " + String(rotorEncoderValue));
-        String topic = mqtt->parse_topic(GrillConstants::TOPIC_STATE_SENSOR_ROTATION);
-        mqtt->publish_message(topic, String(rotorEncoderValue), true);
+    if (rotorEncoderValue != lastRotorEncoderValue) {
+        lastRotorEncoderValue = rotorEncoderValue;
+        lastRotorChangeAt = millis();
     }
+
+    if (rotorEncoderValue == lastPublishedRotorValue) { return; }
+
+    // Nothing published yet also counts: the retained value may be from before a reboot.
+    bool settled = millis() - lastRotorChangeAt >= GrillConstants::ROTOR_SETTLE_MS;
+    bool bigStep = abs(rotorEncoderValue - lastPublishedRotorValue) >= GrillConstants::ROTOR_PUBLISH_STEP;
+    if (!settled && !bigStep) { return; }
+
+    lastPublishedRotorValue = rotorEncoderValue;
+    Serial.println("Rotor Encoder = " + String(rotorEncoderValue));
+    String topic = mqtt->parse_topic(GrillConstants::TOPIC_STATE_SENSOR_ROTATION);
+    mqtt->publish_message(topic, String(rotorEncoderValue), true);
+}
+
+void GrillSensor::reset_rotor_encoder() {
+
+    hardware->reset_rotor_encoder();
+    lastRotorEncoderValue = 0;
+    lastPublishedRotorValue = 0;
+
+    Serial.println("Rotor Encoder zeroed");
+    String topic = mqtt->parse_topic(GrillConstants::TOPIC_STATE_SENSOR_ROTATION);
+    mqtt->publish_message(topic, "0", true);
 }
 
 
-// ------------- PT 100 ------------- //
+// ------------- THERMOCOUPLE ------------- //
 
 int GrillSensor::get_temperature() {
+    if (!hardware->thermocouple) { return -1; }
+
+    // NaN when the MAX31855 flags a fault, e.g. the thermocouple is unplugged.
     double temperature = hardware->thermocouple->readCelsius();
-    if (isnan(temperature)) {
-        mqtt->print("Error reading temperature!");
-        return -1;
-    }
+    if (isnan(temperature)) { return -1; }
+
     return (int) temperature;
 }
 
 void GrillSensor::update_temperature() {
     int temperature = get_temperature();
-    if (temperature == lastTemperatureValue || temperature < 0) { return; }
-    lastTemperatureValue = temperature;
+
+    if (!is_valid_temperature(temperature)) {
+        if (!temperatureError) { mqtt->print("Error reading temperature!"); }
+        temperatureError = true;
+        // Old readings would let a regulator keep moving on a sensor that no longer answers.
+        temperatureSampleCount = 0;
+        return;
+    }
+    temperatureError = false;
+
+    temperatureSamples[temperatureSampleNext] = temperature;
+    temperatureSampleNext = (temperatureSampleNext + 1) % GrillConstants::TEMPERATURE_AVERAGE_SAMPLES;
+    if (temperatureSampleCount < GrillConstants::TEMPERATURE_AVERAGE_SAMPLES) { temperatureSampleCount++; }
 
     String temperatureStr = String(temperature);
     Serial.println("Temperature = " + temperatureStr);
     String topic = mqtt->parse_topic(GrillConstants::TOPIC_STATE_SENSOR_TEMP);
-    mqtt->publish_message(topic, temperatureStr, true);
+    mqtt->publish_message(topic, temperatureStr);
 }
 
 bool GrillSensor::is_valid_temperature(int temperature) 
 {
     return (temperature != -1);
+}
+
+bool GrillSensor::has_thermocouple() {
+    return hardware->thermocouple != nullptr;
+}
+
+int GrillSensor::get_average_temperature() {
+    if (temperatureSampleCount == 0) { return -1; }
+
+    long sum = 0;
+    for (int i = 0; i < temperatureSampleCount; i++) { sum += temperatureSamples[i]; }
+    return (int) lround((double) sum / temperatureSampleCount);
 } 

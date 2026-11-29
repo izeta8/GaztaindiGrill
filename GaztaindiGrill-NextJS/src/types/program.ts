@@ -5,7 +5,8 @@ export interface Program {
   categoryId?: number;
   stepsJson: string;
   usageCount: number;
-  creatorName: string;
+  userId: number;
+  userName: string;
   creationDate: string;
   updateDate: string;
   isActive: boolean;
@@ -27,7 +28,7 @@ export interface CreateProgramRequest {
   description?: string;
   categoryId: number;
   stepsJson: string;
-  creatorName: string;
+  userId: number;
   referenceType: ReferenceType;
 }
 
@@ -39,13 +40,28 @@ export interface UpdateProgramRequest {
   stepsJson?: string;
   usageCount?: number;
   updateDate?: string;
-  creatorName?: string;
+  userId?: number;
   isActive?: number;
   referenceType: ReferenceType;
 }
 
 export interface RunningProgramStep extends ProgramStep {
   stepStartUnix?: number;
+}
+
+// How the firmware is doing at holding a temperature step, while it holds one.
+export type TemperatureHoldStatus =
+  | 'reaching'
+  | 'holding'
+  | 'fire_too_weak'
+  | 'fire_too_strong'
+  | 'not_reached'
+  | 'sensor_failed';
+
+export interface TemperatureHold {
+  temperature: number;
+  band: number;
+  status: TemperatureHoldStatus;
 }
 
 // Type for the data that a grill has when executing a program
@@ -60,6 +76,9 @@ export interface RunningProgram {
   elapsedTime: number;
   steps: RunningProgramStep[];
   referenceType?: ReferenceType;
+  // Only on relative programs: the height their steps are added to.
+  positionAnchor?: number;
+  hold?: TemperatureHold;
 }
 
 // Final state consumed in RunningProgramsContext 

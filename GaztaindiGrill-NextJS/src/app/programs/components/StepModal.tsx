@@ -5,9 +5,14 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'
 import type { Dispatch, SetStateAction } from 'react'
-import { ReferenceType } from '@/types'
+import { ReferenceType, type ProgramStep } from '@/types'
+import type { GrillPose } from '@/utils'
+import { StepPreview } from './StepPreview'
 
-export type StepType = 'temperature' | 'position' | 'rotation' | ''
+// Close enough to a full turn to be flat again. The firmware refuses 360 and above.
+export const ROTATION_WRAPS_AT = 356
+
+export type StepType = 'temperature' | 'position' | 'rotation' | 'wait' | ''
 
 export type StepFormState = {
   type: StepType
@@ -25,6 +30,23 @@ type StepModalProps = {
   setStepForm: Dispatch<SetStateAction<StepFormState>>
   onSubmit: () => void
   editingStep: number | null
+  // Without both, no 3D preview: e.g. editing a step of a program already running.
+  previousSteps?: ProgramStep[]
+  simulationStart?: GrillPose
+  // The step keeps its type: only its value may change.
+  lockedType?: boolean
+  // Shown under the fields, e.g. that a wait already under way counts from now.
+  note?: string
+  // How the value typed will really run, when there is no preview to show it.
+  notice?: { text: string; warning: boolean } | null
+}
+
+// The step being typed, once it is a number the preview can place.
+const draftStep = (stepForm: StepFormState): ProgramStep | null => {
+  const typed = stepForm.type === 'position' ? stepForm.position : stepForm.rotation
+  const value = Number(typed)
+  if (typed === '' || typed === '-' || Number.isNaN(value)) return null
+  return stepForm.type === 'position' ? { position: value } : { rotation: value }
 }
 
 export function StepModal({
@@ -34,9 +56,15 @@ export function StepModal({
   stepForm,
   setStepForm,
   onSubmit,
-  editingStep
+  editingStep,
+  previousSteps,
+  simulationStart,
+  lockedType = false,
+  note,
+  notice
 }: StepModalProps) {
-  
+  const showsPreview = (stepForm.type === 'position' || stepForm.type === 'rotation') && previousSteps && simulationStart
+
   const totalSeconds = Number(stepForm.time)
   const hasTime = !Number.isNaN(totalSeconds) && stepForm.time !== ''
   const minutesStr = hasTime ? String(Math.floor(totalSeconds / 60)) : ''
@@ -69,10 +97,12 @@ export function StepModal({
             label="Tipo de Paso"
             value={stepForm.type}
             onChange={(value) => setStepForm(prev => ({ ...prev, type: value as StepType }))}
+            disabled={lockedType}
             options={[
               { value: 'temperature', label: 'Temperatura' },
               { value: 'position', label: 'Posición' },
-              { value: 'rotation', label: 'Rotación' }
+              { value: 'rotation', label: 'Rotación' },
+              { value: 'wait', label: 'Espera' }
             ]}
             required
           />
@@ -89,27 +119,6 @@ export function StepModal({
                 max={500}
                 required
               />
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  label="Minutos"
-                  type="number"
-                  value={minutesStr}
-                  onChange={onMinutesChange}
-                  placeholder="1"
-                  min={0}
-                  required
-                />
-                <Input
-                  label="Segundos"
-                  type="number"
-                  value={secondsStr}
-                  onChange={onSecondsChange}
-                  placeholder="0"
-                  min={0}
-                  max={59}
-                  required
-                />
-              </div>
             </>
           )}
 
@@ -135,27 +144,6 @@ export function StepModal({
                 max={100}
                 required
               />
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  label="Minutos"
-                  type="number"
-                  value={minutesStr}
-                  onChange={onMinutesChange}
-                  placeholder="0"
-                  min={0}
-                  required
-                />
-                <Input
-                  label="Segundos"
-                  type="number"
-                  value={secondsStr}
-                  onChange={onSecondsChange}
-                  placeholder="30"
-                  min={0}
-                  max={59}
-                  required
-                />
-              </div>
             </>
           )}
 
@@ -171,36 +159,51 @@ export function StepModal({
                     setStepForm(prev => ({ ...prev, rotation: '' }))
                     return
                   }
-                  const clamped = Math.max(0, Math.min(360, Math.floor(n)))
-                  setStepForm(prev => ({ ...prev, rotation: String(clamped) }))
+                  const degrees = Math.max(0, Math.floor(n))
+                  setStepForm(prev => ({ ...prev, rotation: String(degrees >= ROTATION_WRAPS_AT ? 0 : degrees) }))
                 }}
                 placeholder="45"
                 min={0}
-                max={360}
+                max={ROTATION_WRAPS_AT - 1}
                 required
               />
-              <div className="grid grid-cols-2 gap-3">
-                <Input
-                  label="Minutos"
-                  type="number"
-                  value={minutesStr}
-                  onChange={onMinutesChange}
-                  placeholder="0"
-                  min={0}
-                  required
-                />
-                <Input
-                  label="Segundos"
-                  type="number"
-                  value={secondsStr}
-                  onChange={onSecondsChange}
-                  placeholder="30"
-                  min={0}
-                  max={59}
-                  required
-                />
-              </div>
             </>
+          )}
+
+          {stepForm.type === 'wait' && (
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Minutos"
+                type="number"
+                value={minutesStr}
+                onChange={onMinutesChange}
+                placeholder="2"
+                min={0}
+                required
+              />
+              <Input
+                label="Segundos"
+                type="number"
+                value={secondsStr}
+                onChange={onSecondsChange}
+                placeholder="30"
+                min={0}
+                max={59}
+                required
+              />
+            </div>
+          )}
+
+          {note && <p className="text-xs text-gray-500">{note}</p>}
+          {notice && <p className={`text-xs ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>}
+
+          {showsPreview && (
+            <StepPreview
+              previousSteps={previousSteps}
+              step={draftStep(stepForm)}
+              referenceType={referenceType}
+              start={simulationStart}
+            />
           )}
         </div>
 
@@ -217,9 +220,10 @@ export function StepModal({
             className="flex-1"
             disabled={
               !stepForm.type ||
-              (stepForm.type === 'temperature' && (!stepForm.temperature || !stepForm.time)) ||
-              (stepForm.type === 'position' && (!stepForm.position || !stepForm.time)) ||
-              (stepForm.type === 'rotation' && (!stepForm.rotation || !stepForm.time))
+              (stepForm.type === 'temperature' && !stepForm.temperature) ||
+              (stepForm.type === 'position' && !stepForm.position) ||
+              (stepForm.type === 'rotation' && !stepForm.rotation) ||
+              (stepForm.type === 'wait' && !stepForm.time)
             }
           >
             {editingStep !== null ? 'Actualizar' : 'Añadir'}

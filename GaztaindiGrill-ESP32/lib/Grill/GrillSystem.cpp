@@ -40,6 +40,9 @@ bool GrillSystem::initialize_system(StatusLED* statusLed) {
     // Now that all objects are created, subscribe to everything at once
     resubscribe_all();
 
+    // Before the reset wait, so clients drop a program lost in the reboot straight away.
+    publish_all_program_status();
+
     // Wait for all grills to complete reset (non-blocking wait)
     Serial.println("Waiting for all grills to reach top position...");
     bool allResetted = false;
@@ -126,24 +129,24 @@ void GrillSystem::handle_rotor_operations() {
     // Only the left grill has a rotor
     if (grills[0]) {
         grills[0]->handle_rotor_stop();
+
+        // After handle_rotor_stop() so the guard sees this loop's targets, not the last one's.
+        grills[0]->update_rotation_guard();
+
         grills[0]->update_rotor_encoder();
     }
 }
 
 void GrillSystem::handle_temperature_updates() {
-    // Temperature handling (currently commented out in original)
-    // Uncomment and modify as needed:
-    
-    // if (grills[0]) {
-    //     grills[0]->handle_temperature_stop(); 
-    //     
-    //     // Temperatura irakutzeko pausa, MQTT ez kargatzeko.
-    //     unsigned long currentMillisTemp = millis();
-    //     if (currentMillisTemp - previousMillisTemp >= intervalTemp) {
-    //         previousMillisTemp = currentMillisTemp;
-    //         grills[0]->update_temperature(); // Kontuan euki ezkerreko parrillak bakarrik eukikoula pt100
-    //     }
-    // }
+
+    // Only the left grill has a thermocouple
+    if (grills[0]) {
+        unsigned long currentMillisTemp = millis();
+        if (currentMillisTemp - previousMillisTemp >= GrillConstants::TEMPERATURE_UPDATE_INTERVAL) {
+            previousMillisTemp = currentMillisTemp;
+            grills[0]->update_temperature();
+        }
+    }
 }
 
 void GrillSystem::set_system_mode(Mode newMode) {
@@ -279,6 +282,14 @@ void GrillSystem::resubscribe_all() {
     for (int i = 0; i < GrillConstants::NUM_GRILLS; ++i) {
         if (grills[i]) {
             grills[i]->subscribe_to_topics();
+        }
+    }
+}
+
+void GrillSystem::publish_all_program_status() {
+    for (int i = 0; i < GrillConstants::NUM_GRILLS; ++i) {
+        if (grills[i]) {
+            grills[i]->publish_program_status();
         }
     }
 }

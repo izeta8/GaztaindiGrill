@@ -1,26 +1,5 @@
 # TODO
 
-## 0. Despliegue — funcionando desde el 29/11
-
-Plan y motivos: `.claude/plans/api-into-nextjs.md`; montaje y uso: `GaztaindiGrill-NextJS/docs/deploy.md`.
-Merge a `main` → job `checks` en GitHub (lint, typecheck, build) → job `deploy` en el runner
-self-hosted `parrilla-web` del CT 103 (`docker compose up --build --wait`). Sin GHCR.
-
-Hecho:
-- Fase 1 (API dentro de Next.js, FastAPI borrado), 12/10.
-- ESP32 por DHCP en `192.168.1.70`, broker en `192.168.1.102` con el login `grill-esp32`
-  (credenciales en `include/secrets.h`, fuera de git), 29/11.
-- GitHub: ruleset de `main` y aprobación obligatoria para PRs externos, 29/11.
-- CT 103 montado (2 cores, 3 GB, usuario `github-runner`, `/etc/gaztaindigrill-web.env`, runner), 29/11.
-- Primer despliegue por el workflow tras el merge a `main`: `checks` y `deploy` en verde, web
-  `healthy` en `http://192.168.1.103:3000`, 29/11.
-
-Falta:
-1. Ruleset de `main`: «Require status checks to pass» con `Lint, typecheck and build`.
-2. Workflow: limpiar también la caché de build de Docker (`docker builder prune`); el disco del
-   CT es de 10 GB.
-3. HA: desinstalar el add-on `gaztaindigrill_api` y, si nada más lo usa, Apache2.
-
 ## 1. Temperatura — en orden, ya desbloqueado por el termopar
 
 Cada punto depende del anterior. Todo es solo para la parrilla 0: es la única con termopar.

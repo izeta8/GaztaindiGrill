@@ -50,8 +50,14 @@ const PENDING_COMMAND_TTL_MS = 30_000
 
 const MqttContext = createContext<MqttContextValue | undefined>(undefined)
 
-// Without a configured host the broker is taken to live where the page came from.
+// Without a configured host the broker is reached through the page's own origin
+// (Home Assistant's ingress proxy, at MQTT_PATH), so it works wherever the page does.
 const brokerHostOf = (config: MqttConfig) => config.host || window.location.hostname
+
+const defaultPort = (config: MqttConfig, protocol: string) => {
+  if (!config.host) return window.location.port || (window.location.protocol === 'https:' ? '443' : '80')
+  return protocol === 'wss' ? '8884' : '1884'
+}
 
 function buildUrlAndOptions(config: MqttConfig) {
   const host = brokerHostOf(config)
@@ -60,7 +66,7 @@ function buildUrlAndOptions(config: MqttConfig) {
   const username = config.username
   const password = config.password
 
-  const port = config.port || (protocol === 'wss' ? '8884' : '1884')
+  const port = config.port || defaultPort(config, protocol)
   const normalizedPath = path ? (path.startsWith('/') ? path : `/${path}`) : ''
   const url = `${protocol}://${host}:${port}${normalizedPath}`
 

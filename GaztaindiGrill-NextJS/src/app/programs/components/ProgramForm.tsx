@@ -18,6 +18,7 @@ import { ProgramSimulator } from './ProgramSimulator'
 import { useSimulationStart } from '@/app/programs/hooks/useSimulationStart'
 import { EMPTY_STEP_FORM, formToStep, stepToForm } from '@/app/programs/utils/stepForm'
 import { useCurrentUser } from '@/contexts/CurrentUserContext'
+import { withBasePath } from '@/constants/basePath'
 
 export type Category = { id: number; name: string }
 
@@ -142,7 +143,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const res = await fetch('/api/categories')
+        const res = await fetch(withBasePath('/api/categories'))
         if (!res.ok) throw new Error('No se pudieron cargar las categorías')
         const data = await res.json()
         if (Array.isArray(data)) {
@@ -278,7 +279,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
     }
     setIsCreatingCategory(true)
     try {
-      const res = await fetch('/api/categories', {
+      const res = await fetch(withBasePath('/api/categories'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: newCategoryName.trim() })

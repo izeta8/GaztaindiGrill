@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import type { User } from "@/types";
+import { withBasePath } from '@/constants/basePath'
 
 const STORAGE_KEY = "gaztaindigrill.user";
 
@@ -25,7 +26,7 @@ export function CurrentUserProvider({ children }: { children: React.ReactNode })
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
 
   const fetchUsers = useCallback(async (): Promise<User[]> => {
-    const res = await fetch("/api/users");
+    const res = await fetch(withBasePath("/api/users"));
     if (!res.ok) throw new Error("No se pudieron cargar los usuarios");
     const data = await res.json();
     return Array.isArray(data) ? data.map((u) => ({ id: u.id, name: u.name })) : [];
@@ -68,7 +69,7 @@ export function CurrentUserProvider({ children }: { children: React.ReactNode })
 
   const createUser = useCallback(async (name: string): Promise<User | undefined> => {
     try {
-      const res = await fetch("/api/users", {
+      const res = await fetch(withBasePath("/api/users"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name }),

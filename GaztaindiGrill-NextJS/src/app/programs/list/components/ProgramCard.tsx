@@ -8,6 +8,7 @@ import { useState } from "react"
 import { Modal } from "@/components/ui/Modal"
 import { toast } from "sonner"
 import { useRunningPrograms } from "@/contexts/RunningProgramsContext"
+import { withBasePath } from '@/constants/basePath'
 
 interface Props {
   program: Program
@@ -40,7 +41,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, onViewSteps,
     }
     try {
       setDeleting(true)
-      const res = await fetch(`/api/programs/${p.id}`, {
+      const res = await fetch(withBasePath(`/api/programs/${p.id}`), {
         method: 'DELETE',
       })
       if (!res.ok) throw new Error('No se pudo eliminar el programa') // User text in Spanish

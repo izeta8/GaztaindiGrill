@@ -79,7 +79,7 @@ cliente. Nada de `NEXT_PUBLIC_*` para hosts: cambiar una IP no obliga a recompil
 | 9 | Borrar `GaztaindiGrill-API` | `chore: remove the fastapi service now that the web serves its own api` |
 | 10 | Herramientas de `.claude/` sin la API | `chore: drop the api project from the claude tooling` |
 
-Manual pendiente en HA: desinstalar el add-on `gaztaindigrill_api` y, si nada más lo usa, Apache2.
+Hecho en HA (29/11): desinstalados los add-ons `gaztaindigrill_api` y Apache2.
 
 ## Fase 2: CI/CD (lo escribe el usuario; aquí solo el objetivo de cada tarea)
 
@@ -91,26 +91,26 @@ flowchart LR
     D --> W["docker compose up<br/>--build --wait"]
 ```
 
-Escrito el 26/11 (lo picó Claude; Julen decide y revisa). Falta probarlo de verdad.
+Escrito el 26/11 (lo picó Claude; Julen decide y revisa). Funcionando desde el 29/11: primer despliegue tras el merge a `main`, web `healthy` y conectada a la parrilla.
 
-### 11. Job `checks` (runner de GitHub) — escrito
+### 11. Job `checks` (runner de GitHub) — hecho
 - `.github/workflows/web.yml`: `push` y `pull_request` hacia `main` que toquen `GaztaindiGrill-NextJS/**` o el workflow, y `workflow_dispatch`.
 - `npm ci`, `lint`, `typecheck`, `build`, con caché de npm y Node desde `.nvmrc`.
 - **Verificación:** un PR que toca la web sale en verde; con un error de tipos a propósito, en rojo.
 
-### 12. Runner self-hosted en el CT 103 — falta
+### 12. Runner self-hosted en el CT 103 — hecho (`parrilla-web`, 29/11)
 - Docker instalado, usuario `github-runner` en el grupo `docker`, runner como servicio con etiqueta `homelab`.
 - `/etc/gaztaindigrill-web.env` con los valores reales. Pasos en `docs/deploy.md`.
 - **Verificación:** «Idle» en Settings → Actions → Runners, también después de reiniciar el CT.
 
 ### 13. (quitada: era el servicio systemd, sustituido por Docker)
 
-### 14. Job `deploy` (runner self-hosted) — escrito
+### 14. Job `deploy` (runner self-hosted) — hecho
 - Solo con `push` a `main` o a mano en `main`; depende de `checks`; nunca dos a la vez.
 - `compose.yml` construye y arranca; probado en local el 26/11 (llega a `healthy`).
 - **Verificación:** mergear un cambio visible y verlo en la web sin entrar al CT; un PR sin mergear no lanza `deploy`.
 
-### 15. Ruleset de `main`
+### 15. Ruleset de `main` — hecho (status check obligatorio desde el 29/11)
 - «Restrict deletions», «Block force pushes», «Require a pull request before merging» (0 aprobaciones), sin bypass.
 - «Require status checks to pass» con el job `checks`, cuando haya corrido una vez.
 - **Verificación:** un PR con `checks` en rojo no deja mergear.

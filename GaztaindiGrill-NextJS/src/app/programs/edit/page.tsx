@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { ProgramForm, type ProgramFormInitialValues, type ProgramFormSubmitPayload } from '@/app/programs/components/ProgramForm'
 import { parseSteps } from '@/utils'
 import { Button } from '@/components/ui/Button'
+import { withBasePath } from '@/constants/basePath'
 
 
 function EditProgramPageContent() {
@@ -21,7 +22,7 @@ function EditProgramPageContent() {
     const load = async () => {
       setLoading(true)
       try {
-        const res = await fetch(`/api/programs/${id}`)
+        const res = await fetch(withBasePath(`/api/programs/${id}`))
         if (!res.ok) {
           toast.error('No se pudo cargar el programa')
           setLoading(false)
@@ -69,7 +70,7 @@ function EditProgramPageContent() {
           usageCount: payload.usageCount,
           referenceType: payload.referenceType,
         }
-        const res = await fetch(`/api/programs/${id}`, {
+        const res = await fetch(withBasePath(`/api/programs/${id}`), {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(body),

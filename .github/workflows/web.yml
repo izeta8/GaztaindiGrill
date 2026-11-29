@@ -64,3 +64,6 @@ jobs:
 
       # Images older than 30 days go; newer ones stay for rollbacks by commit.
       - run: docker image prune -af --filter "until=720h"
+
+      # Build cache unused for 7 days goes; recent layers stay so the next build is fast.
+      - run: docker builder prune -f --filter "until=168h"

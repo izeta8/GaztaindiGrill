@@ -19,15 +19,15 @@ interface ControlColumnProps {
 export function ControlColumn({ label, isConnected, isRunning, commands, grillState, grillIndex }: ControlColumnProps) {
   return (
     <div className="flex flex-col items-center">
-      <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">{label}</span>
+      <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-[16px]">{label}</span>
 
       <div className="relative">
         
-        <div className="flex flex-col items-center gap-8">
+        <div className="flex flex-col items-center gap-[32px]">
           
           {/* --- PADS DE CONTROL --- */}
           {/* The zero button is out of flow: in flow it widens the row and the pads stop sitting under the 3D model. */}
-          <div className="relative flex items-center justify-center gap-3">
+          <div className="relative flex items-center justify-center gap-[12px]">
             {grillIndex === 0 && (
               <>
                 {/* The firmware refuses to move the zero while a program runs (rotor_busy). */}
@@ -35,9 +35,9 @@ export function ControlColumn({ label, isConnected, isRunning, commands, grillSt
                   onClick={commands.handleResetRotation}
                   disabled={!isConnected || isRunning}
                   ariaLabel="Poner a cero la rotación"
-                  className="absolute right-full top-1/2 -translate-y-1/2 mr-3 h-12 w-12 rounded-full p-0 border-none shadow-sm bg-blue-600 hover:bg-blue-700 text-white"
+                  className="absolute right-full top-1/2 -translate-y-1/2 mr-[8px] h-[48px] w-[48px] rounded-full px-[0px] py-[0px] border-none shadow-sm bg-blue-600 hover:bg-blue-700 text-white"
                 >
-                  <Crosshair className="h-5 w-5" />
+                  <Crosshair className="h-[20px] w-[20px]" />
                 </Button>
 
                 <ControlPad

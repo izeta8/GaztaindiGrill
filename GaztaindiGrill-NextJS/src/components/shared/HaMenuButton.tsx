@@ -39,9 +39,9 @@ export function HaMenuButton() {
       type="button"
       onClick={toggleMenu}
       aria-label="Abrir menú"
-      className="shrink-0 mr-1 p-2 rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground min-[870px]:hidden"
+      className="shrink-0 mr-[4px] p-[8px] rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground min-[870px]:hidden"
     >
-      <Menu className="h-5 w-5" />
+      <Menu className="h-[20px] w-[20px]" />
     </button>
   );
 }

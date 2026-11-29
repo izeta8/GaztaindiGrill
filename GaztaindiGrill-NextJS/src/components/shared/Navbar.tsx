@@ -35,10 +35,10 @@ export function Navbar() {
   const { isPublishing } = useMqtt();
 
   return (
-    <nav className="sticky top-0 z-50 h-14 flex items-center w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <nav className="sticky top-[0px] z-50 h-[56px] flex items-center w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="flex flex-1 items-center justify-center overflow-hidden">
           <HaMenuButton />
-          <div className="flex items-center sm:space-x-2 overflow-x-auto no-scrollbar py-1">
+          <div className="flex items-center sm:space-x-[8px] overflow-x-auto no-scrollbar py-[4px]">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
@@ -48,25 +48,25 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex items-center space-x-2 px-2 sm:px-3 py-2 rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground shrink-0",
+                    "flex items-center space-x-[8px] px-[8px] sm:px-[12px] py-[8px] rounded-md text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground shrink-0",
                     isActive 
                       ? "bg-accent text-accent-foreground border border-gray-200" 
                       : "text-muted-foreground"
                   )}
                 >
-                  <Icon className="h-4 w-4" />
-                  <span className="inline-block text-xs">{item.label}</span>
+                  <Icon className="h-[16px] w-[16px]" />
+                  <span className="inline-block text-[12px]">{item.label}</span>
                 </Link>
               );
             })}
           </div>
 
           {/* Indicador de transmisión (Feedback pasivo) */}
-          <div className="flex items-center ml-4 shrink-0">
+          <div className="flex items-center ml-[16px] shrink-0">
             <div className="relative flex items-center justify-center">
               <div 
                 className={cn(
-                  "w-2 h-2 rounded-full bg-white transition-all duration-150 shadow-[0_0_10px_rgba(255,255,255,0.8)]",
+                  "w-[8px] h-[8px] rounded-full bg-white transition-all duration-150 shadow-[0_0_10px_rgba(255,255,255,0.8)]",
                   isPublishing ? "opacity-100 scale-125 bg-blue-400 shadow-blue-400" : "opacity-20 scale-100 bg-gray-400 shadow-none"
                 )} 
               />

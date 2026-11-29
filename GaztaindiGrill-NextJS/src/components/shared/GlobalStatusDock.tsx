@@ -20,32 +20,32 @@ export const GlobalStatusDock = () => {
   const isGrillRunning = (idx: 0 | 1) => runningPrograms[idx]?.isRunning;
 
   return (
-    <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] w-fit">
-      <div className="flex items-center gap-3 px-4 py-2 bg-white/70 backdrop-blur-md border border-white/20 shadow-lg rounded-full ring-1 ring-black/5">
+    <div className="fixed bottom-[20px] left-1/2 -translate-x-1/2 z-[100] w-fit">
+      <div className="flex items-center gap-[12px] px-[16px] py-[8px] bg-white/70 backdrop-blur-md border border-white/20 shadow-lg rounded-full ring-1 ring-black/5">
         
         {/* Conectividad */}
-        <div className="flex gap-3">
-          <StatusDot status={clientConnectionStatus} icon={<Smartphone className="w-4 h-4 text-white" />} title="App" />
-          <StatusDot status={espConnectionStatus} icon={<Heater className="w-4 h-4 text-white" />} title="Parrilla" />
+        <div className="flex gap-[12px]">
+          <StatusDot status={clientConnectionStatus} icon={<Smartphone className="w-[16px] h-[16px] text-white" />} title="App" />
+          <StatusDot status={espConnectionStatus} icon={<Heater className="w-[16px] h-[16px] text-white" />} title="Parrilla" />
         </div>
 
-        <div className="h-4 w-px bg-gray-500 mx-1" />
+        <div className="h-[16px] w-px bg-gray-500 mx-[4px]" />
 
         {/* Modo */}
         <div className="flex items-center" title={currentMode ? `Modo: ${currentMode}` : "Obteniendo modo..."}>
           {!currentMode ? (
-            <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+            <Loader2 className="w-[20px] h-[20px] text-gray-400 animate-spin" />
           ) : currentMode === GrillModes.Dual ? (
-            <ArrowsUpFromLine className={`w-5 h-5 text-${COLORS.SINGLE_MODE}-600`} />
+            <ArrowsUpFromLine className={`w-[20px] h-[20px] text-${COLORS.SINGLE_MODE}-600`} />
           ) : (
-            <ArrowDownUp className={`w-5 h-5 text-${COLORS.DUAL_MODE}-600`} />
+            <ArrowDownUp className={`w-[20px] h-[20px] text-${COLORS.DUAL_MODE}-600`} />
           )}
         </div>
 
-        <div className="h-4 w-px bg-gray-500 mx-1" />
+        <div className="h-[16px] w-px bg-gray-500 mx-[4px]" />
 
         {/* Programas Ejecutando */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-[8px]">
           <GrillIndicator side="I" isRunning={isGrillRunning(0)} />
           <GrillIndicator side="D" isRunning={isGrillRunning(1)} />
         </div>
@@ -63,7 +63,7 @@ const StatusDot = ({ status, icon, title }: { status: ConnectionStatus, icon: Re
   };
 
   return (
-    <div className={cn("relative p-1 rounded-full shadow-sm", colors[status])} title={title}>
+    <div className={cn("relative p-[4px] rounded-full shadow-sm", colors[status])} title={title}>
       {icon}
     </div>
   );
@@ -71,12 +71,12 @@ const StatusDot = ({ status, icon, title }: { status: ConnectionStatus, icon: Re
 
 // Indicador minimalista para cada parrilla
 const GrillIndicator = ({ side, isRunning }: { side: string, isRunning?: boolean }) => (
-  <div className="flex items-center gap-1">
+  <div className="flex items-center gap-[4px]">
     <span className="text-[12px] font-bold text-gray-500">{side}</span>
     {isRunning ? (
-      <Flame className="w-4 h-4 text-orange-500 animate-pulse" />
+      <Flame className="w-[16px] h-[16px] text-orange-500 animate-pulse" />
     ) : (
-      <Hand className="w-4 h-4 text-gray-800" />
+      <Hand className="w-[16px] h-[16px] text-gray-800" />
     )}
   </div>
 );

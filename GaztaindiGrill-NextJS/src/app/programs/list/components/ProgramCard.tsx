@@ -65,8 +65,8 @@ export function ProgramCard({ program: p, categoryName, stepsCount, onViewSteps,
         {/* Program Info Section */}
         <div className="md:col-span-2 min-w-0">
           <div className="flex flex-wrap justify-between items-center gap-2">
-            {/* Name and ID */}
-            <div className="flex items-center gap-2 min-w-0 flex-1">
+            {/* Name and ID. The basis makes the badges wrap below before the name shrinks to nothing. */}
+            <div className="flex items-center gap-2 min-w-0 flex-[1_1_12rem]">
               <div className="flex text-md px-4 gap-2 py-0.5 rounded-full bg-gray-200 w-fit max-w-full text-base items-center">
                 <h3 className="italic font-semibold text-gray-900 truncate" title={p.name}>{p.name}</h3>
                 <span className="italic opacity-75 text-xs whitespace-nowrap"># {p.id}</span>
@@ -94,8 +94,8 @@ export function ProgramCard({ program: p, categoryName, stepsCount, onViewSteps,
             {p.description}
           </p>
 
-          {/* Metadata */}
-          <div className="my-6 grid grid-cols-2 gap-x-4 gap-y-2 text-xs text-gray-700">
+          {/* Metadata: two columns while they fit, one with a large font */}
+          <div className="my-6 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-4 gap-y-2 text-xs text-gray-700">
             <div className="flex items-center gap-2">
               <User className="h-3.5 w-3.5 text-gray-500" />
               <span className="font-medium">Creador:</span> {p.userName}
@@ -116,7 +116,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, onViewSteps,
         </div>
 
         {/* Action Buttons Section */}
-        <div className="grid grid-cols-2 md:flex-col gap-2 md:justify-start justify-end md:items-stretch items-end">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] md:flex-col gap-2 md:justify-start justify-end md:items-stretch items-end">
                              
         
           {/* Execute Button */}

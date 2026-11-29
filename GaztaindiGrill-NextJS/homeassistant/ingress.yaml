@@ -2,12 +2,11 @@
 # from HACS (lovelylain/hass_ingress). Nothing deploys this: paste it into HA's
 # configuration.yaml by hand and reload Ingress (or restart HA) after changing it.
 #
-# HA proxies both entries with its own login, so the web works from outside through
-# ha.gaztaindi.com without exposing the CT or the broker to the internet.
-# - parrilla: the web. The url keeps the /api/ingress/parrilla path because the app is
-#   built with that basePath (src/constants/basePath.ts).
-# - parrilla_mqtt: the broker's WebSocket listener, which the page reaches at
-#   /api/ingress/parrilla_mqtt/ (MQTT_PATH). Hidden from the sidebar.
+# HA proxies the web with its own login, so it works from outside through
+# ha.gaztaindi.com without exposing the CT or the broker to the internet. The url keeps
+# the /api/ingress/parrilla path because the app is built with that basePath
+# (src/constants/basePath.ts). The broker's WebSocket goes through this same entry, at
+# /api/ingress/parrilla/mqtt (nginx.conf): a second entry would need its own cookie.
 ingress:
   parrilla:
     title: Parrilla
@@ -15,9 +14,3 @@ ingress:
     work_mode: ingress
     url: http://192.168.1.103:3000/api/ingress/parrilla
     index: /control
-  parrilla_mqtt:
-    title: Parrilla MQTT
-    icon: mdi:lan
-    work_mode: ingress
-    show_in_sidebar: false
-    url: http://192.168.1.102:1884

@@ -3,7 +3,7 @@
 La web (páginas y API) corre como contenedor Docker en el CT 103 de Proxmox (puerto 3000). Se abre
 **a través de Home Assistant**: la integración «Ingress» de HACS la sirve en el panel «Parrilla» con
 el login de HA, igual en casa que desde fuera (`ha.gaztaindi.com`), sin exponer el CT a internet. El
-WebSocket del broker también pasa por HA. Configuración de HA: `homeassistant/ingress.yaml`.
+WebSocket del broker también pasa por HA, por la misma entrada (`/api/ingress/parrilla/mqtt`). Configuración de HA: `homeassistant/ingress.yaml`.
 MariaDB y Mosquitto siguen en Home Assistant (`192.168.1.102`).
 
 ## Cómo funciona
@@ -21,7 +21,7 @@ flowchart LR
 |---|---|
 | Workflow | `.github/workflows/web.yml` |
 | Imagen | `Dockerfile` (multi-stage, `standalone`, `HEALTHCHECK` contra `/api/ingress/parrilla/api/health`) |
-| Contenedor | `compose.yml`, proyecto `gaztaindigrill`, servicio `web` |
+| Contenedores | `compose.yml`, proyecto `gaztaindigrill`: `web` (Next.js) y `proxy` (nginx, `nginx.conf`) en el puerto 3000, que manda `/api/ingress/parrilla/mqtt` al WebSocket del broker y el resto a `web` |
 | Variables (`DB_*`, `MQTT_*`) | `/etc/gaztaindigrill-web.env` en el CT (plantilla: `.env.example`) |
 | Versión de Node | `.nvmrc` en el CI; `node:22-alpine` en el Dockerfile |
 
@@ -93,7 +93,7 @@ Los comandos `docker compose`, desde la carpeta de arriba.
 |---|---|
 | El job `deploy` no arranca | El runner sale «Offline» en Settings → Actions → Runners: `systemctl status 'actions.runner.*'` en el CT |
 | `deploy` falla en `--wait` | `docker compose logs web`; el contenedor no llegó a `healthy` |
+| La web carga pero la parrilla sale desconectada | `docker compose logs proxy` (la ruta `/api/ingress/parrilla/mqtt`) y `MQTT_PATH` en `/etc/gaztaindigrill-web.env` |
 | El build muere en el CT | Falta RAM: 3 GB |
 | Los programas no cargan, `/api/programs` da 500 | El mensaje trae el error de MariaDB. `ECONNREFUSED` = IP de HA cambiada o 3306 sin exponer |
-| La parrilla sale desconectada | `MQTT_HOST` y `MQTT_PORT` en `/etc/gaztaindigrill-web.env`; el broker acepta WebSocket en 1884 |
 | Cambié una variable | `docker compose up -d` (recrea el contenedor sin compilar) |

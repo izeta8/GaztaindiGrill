@@ -1,9 +1,10 @@
 import * as THREE from 'three'
 import { GLTF } from 'three-stdlib'
+import { withBasePath } from '@/constants/basePath'
 
 // What every 3D grill needs to know about the .glb: node names, heights and framing.
 
-export const MODEL_URL = '/models/parrilla_model_v5.glb'
+export const MODEL_URL = withBasePath('/models/parrilla_model_v5.glb')
 
 export type GLTFResult = GLTF & {
   nodes: { [key: string]: THREE.Object3D }

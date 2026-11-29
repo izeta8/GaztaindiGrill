@@ -1,8 +1,10 @@
 # Despliegue en el home lab
 
-La web (páginas y API) corre como contenedor Docker en el CT 103 de Proxmox, en
-`http://192.168.1.103:3000`. MariaDB y Mosquitto siguen en Home Assistant (`192.168.1.102`) y se
-alcanzan por la LAN.
+La web (páginas y API) corre como contenedor Docker en el CT 103 de Proxmox (puerto 3000). Se abre
+**a través de Home Assistant**: la integración «Ingress» de HACS la sirve en el panel «Parrilla» con
+el login de HA, igual en casa que desde fuera (`ha.gaztaindi.com`), sin exponer el CT a internet. El
+WebSocket del broker también pasa por HA. Configuración de HA: `homeassistant/ingress.yaml`.
+MariaDB y Mosquitto siguen en Home Assistant (`192.168.1.102`).
 
 ## Cómo funciona
 
@@ -18,7 +20,7 @@ flowchart LR
 | Pieza | Dónde |
 |---|---|
 | Workflow | `.github/workflows/web.yml` |
-| Imagen | `Dockerfile` (multi-stage, `standalone`, `HEALTHCHECK` contra `/api/health`) |
+| Imagen | `Dockerfile` (multi-stage, `standalone`, `HEALTHCHECK` contra `/api/ingress/parrilla/api/health`) |
 | Contenedor | `compose.yml`, proyecto `gaztaindigrill`, servicio `web` |
 | Variables (`DB_*`, `MQTT_*`) | `/etc/gaztaindigrill-web.env` en el CT (plantilla: `.env.example`) |
 | Versión de Node | `.nvmrc` en el CI; `node:22-alpine` en el Dockerfile |

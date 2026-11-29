@@ -4,6 +4,7 @@ import React, { createContext, Suspense, useContext, useLayoutEffect, useMemo, u
 import { createPortal } from 'react-dom'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stage, Center, ContactShadows, Html } from '@react-three/drei'
+import { withBasePath } from '@/constants/basePath'
 
 // What a scene asks the shared canvas to show while it holds it.
 export interface GrillSlotProps {
@@ -127,7 +128,7 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
           <Suspense fallback={<Loader />}>
             <Stage
               // Served locally: the "city" preset fetches this file from a CDN at runtime, and without it the model never loads.
-              environment={{ files: '/hdri/potsdamer_platz_256.hdr' }}
+              environment={{ files: withBasePath('/hdri/potsdamer_platz_256.hdr') }}
               intensity={0.5}
               adjustCamera={false}
             >

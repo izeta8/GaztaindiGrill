@@ -16,6 +16,7 @@ import type { Program } from '@/types'
 import { TOPICS } from '@/constants/mqtt'
 import { GlobalStatusDock } from '@/components/shared/GlobalStatusDock'
 import { parseSteps } from '@/utils'
+import { withBasePath } from '@/constants/basePath'
 
 type Category = { id: number; name: string }
 
@@ -90,7 +91,7 @@ function ProgramsPageContent() {
     if (selectedCategory !== 'all') params.set('category', String(selectedCategory))
 
     const qs = params.toString()
-    const path = typeof window !== 'undefined' ? window.location.pathname : '/programs/list'
+    const path = '/programs/list'
     router.replace(qs ? `${path}?${qs}` : path)
   }, [searchId, searchName, searchCreator, selectedCategory, initializedFromUrl, router])
 
@@ -99,7 +100,7 @@ function ProgramsPageContent() {
     setSearchName('')
     setSearchCreator('')
     setSelectedCategory('all')
-    const path = typeof window !== 'undefined' ? window.location.pathname : '/programs/list'
+    const path = '/programs/list'
     router.replace(path)
   }
 
@@ -108,7 +109,7 @@ function ProgramsPageContent() {
       setLoading(true)
       setError(null)
       try {
-        const res = await fetch('/api/programs')
+        const res = await fetch(withBasePath('/api/programs'))
         if (!res.ok) throw new Error('No se pudieron cargar los programas')
         const data: unknown = await res.json()
         const arr = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
@@ -155,7 +156,7 @@ function ProgramsPageContent() {
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const res = await fetch('/api/categories')
+        const res = await fetch(withBasePath('/api/categories'))
         if (!res.ok) return
         const data = await res.json()
         const arr: ApiCategory[] = Array.isArray(data) ? data : (data?.results || data?.data || [])

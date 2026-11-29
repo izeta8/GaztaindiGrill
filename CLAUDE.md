@@ -43,16 +43,16 @@ The FastAPI service `GaztaindiGrill-API/` and its Home Assistant add-on were rem
 
 ### Deploying the web
 
-The web runs as a Docker container on a Proxmox LXC in the home lab, at `http://192.168.1.103:3000`.
-MariaDB and Mosquitto stay as Home Assistant add-ons, reached over the LAN. `GaztaindiGrill-NextJS/docs/deploy.md`
+The web runs as a Docker container on a Proxmox LXC in the home lab (CT 103, port 3000), and people open it through Home Assistant: the "Ingress" integration (HACS) proxies it at `/api/ingress/parrilla/` with HA's login, from the LAN and from outside alike. MariaDB and Mosquitto stay as Home Assistant add-ons, reached over the LAN. `GaztaindiGrill-NextJS/docs/deploy.md`
 is the whole runbook (LXC, Docker install, first deploy, updates, troubleshooting), in Spanish.
 
-- `next.config.ts` sets `output: 'standalone'`; the multi-stage `Dockerfile` copies only `server.js`, the traced `node_modules` and the static files. `compose.yml` starts it with `restart: unless-stopped`, its variables from `/etc/gaztaindigrill-web.env`, and the healthcheck hits `/api/health`.
+- `next.config.ts` sets `output: 'standalone'`; the multi-stage `Dockerfile` copies only `server.js`, the traced `node_modules` and the static files. `compose.yml` starts it with `restart: unless-stopped`, its variables from `/etc/gaztaindigrill-web.env`, and the healthcheck hits `/api/ingress/parrilla/api/health`.
+- **`basePath` is `/api/ingress/parrilla`** (`src/constants/basePath.ts`), because the ingress proxy forwards that path unchanged. Next adds it to links and its own files; `fetch()` and files loaded by URL (model, HDRI, font) go through `withBasePath()`. In dev the app is at `http://localhost:3000/api/ingress/parrilla/`.
 - **Every setting is read by the server at runtime**, from `/etc/gaztaindigrill-web.env` on the server (`.env.local` in dev): `DB_*` for MariaDB and `MQTT_*` for the broker. None is `NEXT_PUBLIC_*`, so the image holds no host or credential and a change needs a restart, never a rebuild. The root layout calls `connection()` so pages render per request instead of freezing the build's environment.
 - Deployment: a merge to `main` runs lint, typecheck and build on GitHub (`.github/workflows/web.yml`), then a self-hosted runner on CT 103 runs `docker compose up -d --build --wait`. The image is built on the CT and tagged with the commit SHA; no GHCR. Variables live in `/etc/gaztaindigrill-web.env`. See `docs/deploy.md`.
 - Home Assistant's IP has come from DHCP and changed more than once; `DB_HOST` and `MQTT_HOST` break when it does, so give it a fixed one.
 
-`GaztaindiGrill-NextJS/homeassistant/dashboard-card.yaml` is the HA dashboard view that embeds the web in an iframe (pasted into the dashboard by hand). Its URL names the home lab's fixed address, which the browser resolves, so it only works from the LAN.
+`GaztaindiGrill-NextJS/homeassistant/ingress.yaml` is the HA configuration that serves the web and the broker's WebSocket through HA (pasted into `configuration.yaml` by hand). With `MQTT_HOST` empty, the page reaches the broker on its own origin at `MQTT_PATH` (`/api/ingress/parrilla_mqtt/`), so MQTT also goes through HA.
 
 ## System architecture (cross-project)
 

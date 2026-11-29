@@ -1,0 +1,23 @@
+# Source of truth for how Home Assistant serves the web, with the "Ingress" integration
+# from HACS (lovelylain/hass_ingress). Nothing deploys this: paste it into HA's
+# configuration.yaml by hand and reload Ingress (or restart HA) after changing it.
+#
+# HA proxies both entries with its own login, so the web works from outside through
+# ha.gaztaindi.com without exposing the CT or the broker to the internet.
+# - parrilla: the web. The url keeps the /api/ingress/parrilla path because the app is
+#   built with that basePath (src/constants/basePath.ts).
+# - parrilla_mqtt: the broker's WebSocket listener, which the page reaches at
+#   /api/ingress/parrilla_mqtt/ (MQTT_PATH). Hidden from the sidebar.
+ingress:
+  parrilla:
+    title: Parrilla
+    icon: mdi:grill
+    work_mode: ingress
+    url: http://192.168.1.103:3000/api/ingress/parrilla
+    index: /control
+  parrilla_mqtt:
+    title: Parrilla MQTT
+    icon: mdi:lan
+    work_mode: ingress
+    show_in_sidebar: false
+    url: http://192.168.1.102:1884

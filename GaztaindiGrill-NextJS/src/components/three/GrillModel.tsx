@@ -17,6 +17,7 @@ import {
   fadeAllButGrill,
   type GLTFResult,
 } from './grillRig'
+import { withBasePath } from '@/constants/basePath'
 
 export interface GrillModelProps {
   position?: [number, number, number]
@@ -493,7 +494,7 @@ function LabelText({ text, size, color, position }: LabelTextProps) {
   return (
     <Text3D
       position={position}
-      font="/fonts/Geist_Regular.json" 
+      font={withBasePath("/fonts/Geist_Regular.json")} 
       size={size}
       height={0.05}
       curveSegments={12}
@@ -525,4 +526,4 @@ function LabelText({ text, size, color, position }: LabelTextProps) {
   )
 }
 
-useGLTF.preload('/models/parrilla_model_v5.glb')
+useGLTF.preload(withBasePath('/models/parrilla_model_v5.glb'))

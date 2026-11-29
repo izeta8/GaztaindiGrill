@@ -10,7 +10,7 @@
 ingress:
   parrilla:
     title: Parrilla
-    icon: mdi:grill
+    icon: mdi:gas-burner
     work_mode: ingress
     url: http://192.168.1.103:3000/api/ingress/parrilla
     index: /control

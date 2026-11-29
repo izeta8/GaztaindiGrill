@@ -15,12 +15,14 @@ export function Providers({ mqttConfig, children }: { mqttConfig: MqttConfig, ch
   return (
     <MqttProvider config={mqttConfig}>
       <GrillStateProvider>
-        <ResettingOverlay />
         <RunningProgramsProvider>
           <CurrentModeProvider>
             <CurrentUserProvider>
             <SharedGrillCanvasProvider>
             {children}
+            {/* Inside the provider, since it shows the 3D grill; mounted last, it takes the
+                shared canvas while the reset lasts and hands it back after. */}
+            <ResettingOverlay />
             </SharedGrillCanvasProvider>
             <UserSelectionModal />
             <Toaster position="top-center" richColors closeButton />

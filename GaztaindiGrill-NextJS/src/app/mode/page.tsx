@@ -1,107 +1,101 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { ArrowsUpFromLine, ArrowDownUp } from 'lucide-react'
+import { Loader2 } from 'lucide-react'
 import { useMqtt } from '@/hooks/useMqtt'
-import { ModeCard } from './components/ModeCard'
-import { CurrentModeDisplay } from './components/CurrentModeDisplay'
-import { ModeApplyButton } from './components/ModeApplyButton'
+import { ModeOption, type ModeOptionInfo } from './components/ModeOption'
 import type { GrillMode } from '@/types'
 import { TOPICS } from '@/constants/mqtt'
 import { ConnectionStatus as ConnectionStatusEnum, GrillModes } from '@/types'
 import { useRunningPrograms } from '@/contexts/RunningProgramsContext'
 import { useCurrentMode } from '@/contexts/CurrentModeContext'
-import { COLORS } from '@/constants'
 import { GlobalStatusDock } from '@/components/shared/GlobalStatusDock'
 
+const MODES: ModeOptionInfo[] = [
+  {
+    value: GrillModes.Single,
+    label: 'Banaka',
+    description: 'Parrilla bakoitza bere aldetik mugitzen da.',
+    useCase: 'Ohikoa: gauza bat parrilla bakoitzean',
+  },
+  {
+    value: GrillModes.Dual,
+    label: 'Batera',
+    description: 'Biak batera mugitzen dira, altuera berean.',
+    useCase: 'Burruntzientzat',
+  },
+]
+
+// How long to wait for the grill to report the new mode before giving up.
+const CHANGE_TIMEOUT_MS = 10_000
+
 export default function ModePage() {
-
   const { sendCommand, espConnectionStatus, clientConnectionStatus } = useMqtt()
-  const { isAnyProgramRunning } = useRunningPrograms();
-  const { currentMode } = useCurrentMode();
+  const { isAnyProgramRunning } = useRunningPrograms()
+  const { currentMode } = useCurrentMode()
 
-  const [selectedMode, setSelectedMode] = useState<GrillMode>(currentMode || GrillModes.Single)
-  const isTrulyConnected = espConnectionStatus === ConnectionStatusEnum.Online && clientConnectionStatus === ConnectionStatusEnum.Online;
+  const [changingTo, setChangingTo] = useState<GrillMode | null>(null)
 
-  const modes = [
-    {
-      value: 'single' as GrillMode,
-      label: 'Independiente',
-      description: 'Funcionamiento independiente de cada parrilla',
-      icon: ArrowDownUp,
-      color: COLORS.SINGLE_MODE
-    },
-    {
-      value: 'dual' as GrillMode,
-      label: 'Dual',
-      description: 'Ambas parrillas sincronizadas',
-      icon: ArrowsUpFromLine,
-      color: COLORS.DUAL_MODE
-    }
-  ]
+  const isConnected = espConnectionStatus === ConnectionStatusEnum.Online && clientConnectionStatus === ConnectionStatusEnum.Online
+  const isRunning = isAnyProgramRunning()
+  // Shown on the disabled button, so it stays short.
+  const disabledReason = !isConnected ? 'Konexiorik gabe' : isRunning ? 'Programa martxan dago' : null
 
-  const handleModeChange = async (selectedMode: GrillMode) => {
+  // The change is done once the grill reports the new mode.
+  useEffect(() => {
+    if (changingTo && currentMode === changingTo) setChangingTo(null)
+  }, [changingTo, currentMode])
 
-    if (!isTrulyConnected) {
-      toast.error('El móvil o la parrilla no está conectada al sistema domótico.')
-      return
-    }
+  useEffect(() => {
+    if (!changingTo) return
+    const timer = setTimeout(() => {
+      setChangingTo(null)
+      toast.error('Parrillak ez du modua aldatu. Saiatu berriro.')
+    }, CHANGE_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [changingTo])
 
-    if (isAnyProgramRunning()) {
-      toast.warning('No se puede cambiar de modo si algun programa se está ejecutando')
-      return
-    }
-
+  const handleApply = async (mode: GrillMode) => {
+    if (disabledReason) return
+    setChangingTo(mode)
     try {
-      await sendCommand(`grill/${TOPICS.MODE.REQUEST_MODE_CHANGE}`, selectedMode)
+      await sendCommand(`grill/${TOPICS.MODE.REQUEST_MODE_CHANGE}`, mode)
     } catch (error) {
-      toast.error('Error al cambiar modo')
+      setChangingTo(null)
+      toast.error('Ezin izan da modua aldatu.')
       console.error('Mode change error:', error)
     }
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-4 px-4">
-      <div className="max-w-2xl mx-auto">
+    <div className="bg-gray-50 px-4 font-sans">
+      <GlobalStatusDock />
 
-        {/* Status Bar */}
-        <GlobalStatusDock />
+      {/* The viewport minus the navbar (56px): the cards share the height. The bottom padding keeps the dock clear. */}
+      <section className="mx-auto flex min-h-[calc(100dvh-56px)] max-w-3xl flex-col pt-4 pb-[80px]">
+        <h1 className="mb-3 text-2xl font-semibold text-slate-900">Parrillen modua</h1>
 
-        {/* Header */}
-        {/* <PageHeader
-          pageTitle='Modo de Funcionamiento'
-          pageDescription='Selecciona cómo quieres que funcionen las parrillas'
-        />  */}
-
-        <CurrentModeDisplay currentMode={currentMode} />
-
-        {currentMode !== undefined && (
-          <>
-    
-            <hr className='bg-zinc-400 my-6' />
-
-            {/* Mode Selection */}
-            <div className="space-y-4 mb-6">
-              {modes.map((mode) => (
-                <ModeCard
-                  key={mode.value}
-                  mode={mode}
-                  isSelected={selectedMode === mode.value}
-                  onSelect={setSelectedMode}
-                />
-              ))}
-            </div>
-
-            {/* Apply Button */}
-            <ModeApplyButton
-              onApply={() => handleModeChange(selectedMode)}
-              isConnected={isTrulyConnected}
-            />
-          </>
+        {currentMode === undefined ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-3 text-slate-500">
+            <Loader2 className="h-8 w-8 animate-spin text-blue-500" aria-hidden="true" />
+            <p className="text-base">Modua kargatzen…</p>
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col gap-3 md:flex-row">
+            {MODES.map((mode) => (
+              <ModeOption
+                key={mode.value}
+                mode={mode}
+                isCurrent={currentMode === mode.value}
+                isChanging={changingTo === mode.value}
+                disabledReason={disabledReason}
+                onApply={() => handleApply(mode.value)}
+              />
+            ))}
+          </div>
         )}
-
-      </div>
+      </section>
     </div>
   )
 }

@@ -52,7 +52,7 @@ is the whole runbook (LXC, Docker install, first deploy, updates, troubleshootin
 - Deployment: a merge to `main` runs lint, typecheck and build on GitHub (`.github/workflows/web.yml`), then a self-hosted runner on CT 103 runs `docker compose up -d --build --wait`. The image is built on the CT and tagged with the commit SHA; no GHCR. Variables live in `/etc/gaztaindigrill-web.env`. See `docs/deploy.md`.
 - Home Assistant's IP has come from DHCP and changed more than once; `DB_HOST` and `MQTT_HOST` break when it does, so give it a fixed one.
 
-`GaztaindiGrill-NextJS/homeassistant/ingress.yaml` is the HA configuration that serves the web and the broker's WebSocket through HA (pasted into `configuration.yaml` by hand). With `MQTT_HOST` empty, the page reaches the broker on its own origin at `MQTT_PATH` (`/api/ingress/parrilla_mqtt/`), so MQTT also goes through HA.
+`GaztaindiGrill-NextJS/homeassistant/ingress.yaml` is the HA configuration that serves the web and the broker's WebSocket through HA (pasted into `configuration.yaml` by hand). With `MQTT_HOST` empty, the page reaches the broker on its own origin at `MQTT_PATH` (`/api/ingress/parrilla/mqtt`), so MQTT also goes through HA. That path is not the app: `compose.yml` puts nginx (`nginx.conf`) in front of the web on port 3000, which sends it to the broker's WebSocket listener. It has to share the web's single ingress entry, because a second entry needs its own cookie and the browser never gets it.
 
 ## System architecture (cross-project)
 

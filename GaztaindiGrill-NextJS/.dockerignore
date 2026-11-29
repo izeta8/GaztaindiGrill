@@ -10,3 +10,4 @@ docs
 homeassistant
 *.md
 *.tsbuildinfo
+nginx.conf

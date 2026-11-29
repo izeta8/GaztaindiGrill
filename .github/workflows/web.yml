@@ -9,11 +9,10 @@ on:
     paths:
       - 'GaztaindiGrill-NextJS/**'
       - '.github/workflows/web.yml'
+  # No paths filter: "checks" is required by the main ruleset, so it must report on every PR,
+  # or a PR that only touches the firmware would wait for it forever.
   pull_request:
     branches: [main]
-    paths:
-      - 'GaztaindiGrill-NextJS/**'
-      - '.github/workflows/web.yml'
   workflow_dispatch:
 
 permissions:
@@ -64,3 +63,6 @@ jobs:
 
       # Images older than 30 days go; newer ones stay for rollbacks by commit.
       - run: docker image prune -af --filter "until=720h"
+
+      # Build cache unused for 7 days goes; recent layers stay so the next build is fast.
+      - run: docker builder prune -f --filter "until=168h"

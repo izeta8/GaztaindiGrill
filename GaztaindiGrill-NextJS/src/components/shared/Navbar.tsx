@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/utils/styles";
 import { AlignHorizontalDistributeCenter, ArrowUpDown, List, PlusCircle, Flame, Radio } from "lucide-react";
 import { useMqtt } from "@/hooks/useMqtt";
+import { HaMenuButton } from "@/components/shared/HaMenuButton";
 
 const NAV_ITEMS = [
   {
@@ -36,6 +37,7 @@ export function Navbar() {
   return (
     <nav className="sticky py-2 top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="flex flex-1 items-center justify-center overflow-hidden">
+          <HaMenuButton />
           <div className="flex items-center sm:space-x-2 overflow-x-auto no-scrollbar py-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;

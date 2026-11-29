@@ -11,6 +11,9 @@ export interface GrillSlotProps {
   cameraPosition: [number, number, number]
   controls: boolean
   content: React.ReactNode
+  // Keeps the model at this height in pixels however tall the slot is, centred with the rest
+  // as margin. Without it the model scales with the slot.
+  modelHeight?: number
 }
 
 interface Slot {
@@ -57,6 +60,26 @@ function CameraReset({ position }: { position: [number, number, number] }) {
   return null
 }
 
+// Share of the slot the model may take at most: the rest stays as margin for the labels above
+// the towers and for the shadow when the grill is turned.
+const MAX_MODEL_SHARE = 0.86
+
+// Where the camera looks. The base of the grill by default; with a fixed model height, the middle
+// of the grill with its labels and shadow, so the model sits centred in a tall slot.
+const ORBIT_TARGET_Y = 0.1
+const CENTRED_TARGET_Y = 0.35
+
+// Zoom scales the drawing without moving the camera, so orbit and framing stay as they are.
+function ModelHeight({ height }: { height?: number }) {
+  const camera = useThree((state) => state.camera)
+  const slotHeight = useThree((state) => state.size.height)
+  useLayoutEffect(() => {
+    camera.zoom = height && slotHeight > 0 ? Math.min(MAX_MODEL_SHARE, height / slotHeight) : 1
+    camera.updateProjectionMatrix()
+  }, [camera, height, slotHeight])
+  return null
+}
+
 // Frames to draw in a new slot before showing it: the modal's framing settles over the first few.
 const REVEAL_AFTER_FRAMES = 4
 
@@ -84,8 +107,9 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
   const [host] = useState(() => {
     if (typeof document === 'undefined') return null
     const element = document.createElement('div')
-    element.style.width = '100%'
-    element.style.height = '100%'
+    // Absolute, so it fills a slot sized by flex too, where a percentage height resolves to nothing.
+    element.style.position = 'absolute'
+    element.style.inset = '0'
     element.style.transition = 'opacity 150ms ease-out'
     return element
   })
@@ -136,6 +160,7 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
                 // Keyed by slot so the model, its camera framing and the controls start clean.
                 <React.Fragment key={active.id}>
                   <CameraReset position={active.props.cameraPosition} />
+                  <ModelHeight height={active.props.modelHeight} />
                   <RevealWhenReady host={host} slot={active.element} />
                   <Center top>
                     {active.props.content}
@@ -154,7 +179,7 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
                 maxAzimuthAngle={Math.PI / 6}
                 enableZoom={true}
                 autoRotate={false}
-                target={[0, 0.1, 0]}
+                target={[0, active.props.modelHeight ? CENTRED_TARGET_Y : ORBIT_TARGET_Y, 0]}
               />
             )}
 

@@ -52,7 +52,8 @@ export function FiltersBar({
       </div>
 
       {/* Program name + Creator name */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Two columns while the placeholders fit, one with a large font */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-3">
         <input
           type="text"
           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"

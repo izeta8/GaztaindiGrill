@@ -120,6 +120,13 @@
 }
 
 @layer base {
+  html {
+    /* Follows a larger font chosen on the phone (see the text-scale meta in layout.tsx), up to
+       125 %: past that the controls no longer fit a phone screen. */
+    font-size: min(100%, 20px);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
   * {
     @apply border-border outline-ring/50;
   }

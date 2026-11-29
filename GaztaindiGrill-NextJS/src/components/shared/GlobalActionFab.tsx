@@ -66,12 +66,12 @@ export function GlobalActionFab() {
   }, [isOpen])
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col items-end" ref={menuRef}>
+    <div className="fixed bottom-[24px] right-[24px] z-50 flex flex-col items-end" ref={menuRef}>
       
       {/* MENÚ DESPLEGABLE */}
       {isOpen && (
-        <div className="mb-3 bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.2)] border border-gray-100 p-1.5 min-w-[180px] animate-in fade-in slide-in-from-bottom-2 duration-200">
-          <div className="flex flex-col gap-0.5">
+        <div className="mb-[12px] bg-white rounded-xl shadow-[0_8px_30px_rgb(0,0,0,0.2)] border border-gray-100 p-[6px] min-w-[180px] animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="flex flex-col gap-[2px]">
             {actions.map((item) => (
               <button
                 key={item.label}
@@ -81,7 +81,7 @@ export function GlobalActionFab() {
                   setIsOpen(false)
                 }}
                 className={cn(
-                  "w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-lg text-xs font-medium transition-colors",
+                  "w-full flex items-center gap-[10px] px-[14px] py-[10px] rounded-lg text-xs font-medium transition-colors",
                   item.disabled 
                     ? "text-gray-300 cursor-not-allowed" 
                     : item.danger 
@@ -89,7 +89,7 @@ export function GlobalActionFab() {
                       : "text-gray-600 hover:bg-gray-50 active:bg-gray-100"
                 )}
               >
-                <item.icon className="w-3.5 h-3.5" />
+                <item.icon className="w-[14px] h-[14px]" />
                 {item.label}
               </button>
             ))}
@@ -101,13 +101,13 @@ export function GlobalActionFab() {
       <button
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          "w-11 h-11 rounded-full flex items-center justify-center shadow-[0_8px_30px_rgb(0,0,0,0.15)] transition-all duration-300 active:scale-95 border border-gray-50",
+          "w-[44px] h-[44px] rounded-full flex items-center justify-center shadow-[0_8px_30px_rgb(0,0,0,0.15)] transition-all duration-300 active:scale-95 border border-gray-50",
           isOpen 
             ? "bg-gray-800 text-white rotate-90" 
             : "bg-white text-gray-500 hover:bg-gray-50"
         )}
       >
-        {isOpen ? <X className="w-5 h-5" /> : <MoreVertical className="w-5 h-5" />}
+        {isOpen ? <X className="w-[20px] h-[20px]" /> : <MoreVertical className="w-[20px] h-[20px]" />}
       </button>
     </div>
   )

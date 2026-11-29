@@ -42,42 +42,42 @@ export function ControlPad({ onUp, onStop, onDown, isConnected, movement, holdTo
   const downHandlers = holdToMove ? holdHandlers(onDown) : { onClick: onDown };
 
   return (
-    <div className="bg-white p-2 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-1.5 w-full max-w-[80px]">
+    <div className="bg-white p-[8px] rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-[6px] w-[64px]">
       <Button
         {...upHandlers}
         disabled={!isConnected}
-        className={`h-12 rounded-xl transition-all group p-0 border-none ${holdToMove ? 'touch-none' : ''} ${
+        className={`w-full h-[48px] px-[0px] rounded-xl transition-all group p-[0px] border-none ${holdToMove ? 'touch-none' : ''} ${
           isUpActive
             ? 'bg-gray-700 text-white hover:bg-gray-600 shadow-lg scale-[1.02]'
             : 'bg-slate-50 hover:bg-blue-50 text-black'
         }`}
       >
-        <IconUp className={`h-5 w-5 group-active:scale-125 transition-transform ${isUpActive ? 'text-white' : 'text-black'}`} />
+        <IconUp className={`h-[20px] w-[20px] group-active:scale-125 transition-transform ${isUpActive ? 'text-white' : 'text-black'}`} />
       </Button>
 
       <Button
         onClick={onStop}
         disabled={!isConnected}
         variant="secondary"
-        className={`h-12 rounded-xl border-none transition-all p-0 ${
+        className={`w-full h-[48px] px-[0px] rounded-xl border-none transition-all p-[0px] ${
           isStopActive
             ? 'bg-gray-700 text-white shadow-lg'
             : 'bg-slate-100 text-black'
         }`}
       >
-        <IconStop className={`h-5 w-5 transition-colors ${isStopActive ? 'text-white' : 'text-black'}`} />
+        <IconStop className={`h-[20px] w-[20px] transition-colors ${isStopActive ? 'text-white' : 'text-black'}`} />
       </Button>
 
       <Button
         {...downHandlers}
         disabled={!isConnected}
-        className={`h-12 rounded-xl transition-all group p-0 border-none ${holdToMove ? 'touch-none' : ''} ${
+        className={`w-full h-[48px] px-[0px] rounded-xl transition-all group p-[0px] border-none ${holdToMove ? 'touch-none' : ''} ${
           isDownActive
             ? 'bg-gray-700 text-white hover:bg-gray-600 shadow-lg scale-[1.02]'
             : 'bg-slate-50 hover:bg-blue-50 text-black'
         }`}
       >
-        <IconDown className={`h-5 w-5 group-active:scale-125 transition-transform ${isDownActive ? 'text-white' : 'text-black'}`} />
+        <IconDown className={`h-[20px] w-[20px] group-active:scale-125 transition-transform ${isDownActive ? 'text-white' : 'text-black'}`} />
       </Button>
     </div>
   );

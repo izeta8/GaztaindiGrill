@@ -21,6 +21,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Gaztaindi Grill",
   description: "Sistema de control de parrilla inteligente",
+  // The phone's font size sets the root font size (rem) instead of enlarging text on its own,
+  // so globals.css can cap it.
+  other: { "text-scale": "scale" },
 };
 
 export default async function RootLayout({

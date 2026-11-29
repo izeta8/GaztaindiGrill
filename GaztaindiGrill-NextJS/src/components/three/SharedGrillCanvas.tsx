@@ -69,14 +69,20 @@ const MAX_MODEL_SHARE = 0.86
 const ORBIT_TARGET_Y = 0.1
 const CENTRED_TARGET_Y = 0.35
 
+// The model with its shadow is about this much wider than tall: on a narrow slot its height is
+// capped by the width, so the sides are not cut.
+const MODEL_HEIGHT_PER_WIDTH = 0.88
+
 // Zoom scales the drawing without moving the camera, so orbit and framing stay as they are.
 function ModelHeight({ height }: { height?: number }) {
   const camera = useThree((state) => state.camera)
+  const slotWidth = useThree((state) => state.size.width)
   const slotHeight = useThree((state) => state.size.height)
   useLayoutEffect(() => {
-    camera.zoom = height && slotHeight > 0 ? Math.min(MAX_MODEL_SHARE, height / slotHeight) : 1
+    const wanted = height ? Math.min(height, slotWidth * MODEL_HEIGHT_PER_WIDTH) : 0
+    camera.zoom = wanted && slotHeight > 0 ? Math.min(MAX_MODEL_SHARE, wanted / slotHeight) : 1
     camera.updateProjectionMatrix()
-  }, [camera, height, slotHeight])
+  }, [camera, height, slotWidth, slotHeight])
   return null
 }
 

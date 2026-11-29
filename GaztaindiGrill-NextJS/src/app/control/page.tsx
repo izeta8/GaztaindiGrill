@@ -49,7 +49,7 @@ function GrillControlContent() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 px-2 pb-20 font-sans">
+    <div className="bg-gray-50 px-2 font-sans">
       <div className="max-w-4xl mx-auto">
 
         {/* Dock */}
@@ -61,10 +61,15 @@ function GrillControlContent() {
           pageDescription="Monitoreo de sensores y actuadores en tiempo real"
         /> */}
 
-        {/* Viewport minus the navbar (~3.75rem); the bottom padding keeps the dock off the centre. */}
-        <section className="min-h-[calc(100dvh-3.75rem)] flex flex-col justify-center pt-4 pb-20">
-          {/* Modelo 3D */}
-          <GrillScene onGrillSelect={currentMode === undefined ? undefined : handleGrillSelect} />
+        {/* Exactly the viewport minus the navbar (h-14), so nothing scrolls until a program runs.
+            The bottom padding keeps the controls clear of the dock. */}
+        <section className="min-h-[calc(100dvh-3.5rem)] flex flex-col justify-center pt-4 pb-20">
+          {/* Modelo 3D: takes the height left over and draws the model centred in it, the same size on every screen */}
+          <GrillScene
+            className="w-full flex-1 min-h-[260px] max-h-[440px]"
+            modelHeight={250}
+            onGrillSelect={currentMode === undefined ? undefined : handleGrillSelect}
+          />
 
           {/* Esperar a que se fetcheé el modo */}
           {currentMode === undefined && (
@@ -114,12 +119,14 @@ function GrillControlContent() {
 
         {/* Ejecucion de programas */}
         {isAnyProgramRunning() && (
+          <div className="pb-20">
           <ProgramExecutionStatus
             handleCancelPrograms={[commands0.handleCancelProgram, commands1.handleCancelProgram]}
             handleSkipSteps={[commands0.handleSkipStep, commands1.handleSkipStep]}
             handleEditSteps={[commands0.handleEditStep, commands1.handleEditStep]}
             isConnected={isConnected}
           />
+          </div>
         )}
       </div>
 
@@ -135,7 +142,7 @@ function GrillControlContent() {
 
 export default function GrillControlPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gray-50 flex items-center justify-center italic text-gray-400">Sincronizando sistemas...</div>}>
+    <Suspense fallback={<div className="min-h-[calc(100dvh-3.5rem)] bg-gray-50 flex items-center justify-center italic text-gray-400">Sincronizando sistemas...</div>}>
       <GrillControlContent />
     </Suspense>
   )

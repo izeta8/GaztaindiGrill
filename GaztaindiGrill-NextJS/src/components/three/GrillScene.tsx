@@ -12,6 +12,7 @@ interface GrillSceneProps {
   onGrillSelect?: (index: 0 | 1) => void
   focusGrill?: 0 | 1
   target?: GrillModelProps['target']
+  modelHeight?: number
 }
 
 const DEFAULT_CAMERA: [number, number, number] = [0, 6.2, 9]
@@ -25,6 +26,7 @@ export default function GrillScene({
   onGrillSelect,
   focusGrill,
   target,
+  modelHeight,
 }: GrillSceneProps) {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
@@ -39,6 +41,7 @@ export default function GrillScene({
       props: {
         cameraPosition,
         controls,
+        modelHeight,
         content: (
           <GrillModel
             scale={1}
@@ -55,5 +58,5 @@ export default function GrillScene({
   // Layout too, so the canvas is back in the page before the closed modal is painted away.
   useLayoutEffect(() => () => remove(id), [id, remove])
 
-  return <div ref={ref} className={className} />
+  return <div ref={ref} className={`relative ${className}`} />
 }

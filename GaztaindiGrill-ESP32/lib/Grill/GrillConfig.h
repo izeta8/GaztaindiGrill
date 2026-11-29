@@ -66,8 +66,12 @@ const IPAddress ETH_DNS     (8, 8, 8, 8);
 // MQTT broker
 const char * const MQTT_SERVER   = "192.168.1.102"; // Home Assistant (Mosquitto add-on)
 const int          MQTT_PORT     = 1883;
-const char * const MQTT_USER     = "gaztaindi";
-const char * const MQTT_PASSWORD = "gaztaindi";
+// MQTT_USER and MQTT_PASSWORD live in include/secrets.h, which git ignores.
+#if __has_include("secrets.h")
+#include "secrets.h"
+#else
+#error "Missing include/secrets.h: copy include/secrets.example.h and fill in the broker login"
+#endif
 
 // HTTP OTA endpoint port (POST /update)
 const int          OTA_PORT      = 3232;

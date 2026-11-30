@@ -436,11 +436,18 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
 
           {/* Steps Section */}
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Programaren pausoak ({steps.length})</h2>
-              <Button onClick={openAddStepModal} size="sm" ariaLabel="Pausoa gehitu">
-                <Plus className="h-4 w-4 mr-2" />
-                Pausoa gehitu
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-semibold text-slate-900">
+                Pausoak <span className="text-sm font-normal text-slate-500 tabular-nums">({steps.length})</span>
+              </h2>
+              <Button
+                onClick={openAddStepModal}
+                size="sm"
+                ariaLabel="Pausoa gehitu"
+                className="shrink-0 whitespace-nowrap rounded-xl gap-1.5 px-3 py-2"
+              >
+                <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>Pausoa gehitu</span>
               </Button>
             </div>
             <StepsList

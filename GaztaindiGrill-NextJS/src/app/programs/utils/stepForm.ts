@@ -23,7 +23,7 @@ export const formToStep = (
     if (!stepForm.time) return null
     const secs = parseInt(stepForm.time)
     // The firmware skips a step with time 0.
-    if (isNaN(secs) || secs <= 0) return { error: 'La espera tiene que ser mayor que cero' }
+    if (isNaN(secs) || secs <= 0) return { error: 'Itxaronaldiak zero baino handiagoa izan behar du' }
     return { step: { time: secs } }
   }
   if (stepForm.type === 'temperature') {
@@ -36,8 +36,8 @@ export const formToStep = (
     if (isNaN(pos) || (referenceType === "absolute" && (pos < 0 || pos > 100))) {
       return {
         error: referenceType === "absolute"
-          ? 'La posición debe estar entre 0 y 100'
-          : 'La posición debe ser un número válido'
+          ? 'Posizioak 0 eta 100 artean egon behar du'
+          : 'Posizioak baliozko zenbaki bat izan behar du'
       }
     }
     return { step: { position: pos } }
@@ -46,7 +46,7 @@ export const formToStep = (
     if (!stepForm.rotation) return null
     const inc = parseInt(stepForm.rotation)
     if (isNaN(inc) || inc < 0 || inc >= ROTATION_WRAPS_AT) {
-      return { error: `La rotación debe estar entre 0 y ${ROTATION_WRAPS_AT - 1}` }
+      return { error: `Biraketak 0 eta ${ROTATION_WRAPS_AT - 1} artean egon behar du` }
     }
     return { step: { rotation: inc } }
   }

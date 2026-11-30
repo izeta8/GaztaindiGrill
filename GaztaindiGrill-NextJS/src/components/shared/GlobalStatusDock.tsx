@@ -25,14 +25,17 @@ export const GlobalStatusDock = () => {
         
         {/* Conectividad */}
         <div className="flex gap-[12px]">
-          <StatusDot status={clientConnectionStatus} icon={<Smartphone className="w-[16px] h-[16px] text-white" />} title="App" />
+          <StatusDot status={clientConnectionStatus} icon={<Smartphone className="w-[16px] h-[16px] text-white" />} title="Aplikazioa" />
           <StatusDot status={espConnectionStatus} icon={<Heater className="w-[16px] h-[16px] text-white" />} title="Parrilla" />
         </div>
 
         <div className="h-[16px] w-px bg-gray-500 mx-[4px]" />
 
         {/* Modo */}
-        <div className="flex items-center" title={currentMode ? `Modo: ${currentMode}` : "Obteniendo modo..."}>
+        <div
+          className="flex items-center"
+          title={currentMode ? `Modua: ${currentMode === GrillModes.Dual ? 'Batera' : 'Banaka'}` : "Modua eskuratzen..."}
+        >
           {!currentMode ? (
             <Loader2 className="w-[20px] h-[20px] text-gray-400 animate-spin" />
           ) : currentMode === GrillModes.Dual ? (
@@ -46,8 +49,8 @@ export const GlobalStatusDock = () => {
 
         {/* Programas Ejecutando */}
         <div className="flex items-center gap-[8px]">
-          <GrillIndicator side="I" isRunning={isGrillRunning(0)} />
-          <GrillIndicator side="D" isRunning={isGrillRunning(1)} />
+          <GrillIndicator side="Ezk" isRunning={isGrillRunning(0)} />
+          <GrillIndicator side="Esk" isRunning={isGrillRunning(1)} />
         </div>
       </div>
     </div>

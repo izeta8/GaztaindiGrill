@@ -122,18 +122,18 @@ export const planSimulation = (
 // what was written; otherwise it only tells what the grill does on its own.
 export const stepNotice = (step: SimulatedStep): { text: string; warning: boolean } | null => {
   if (step.clamped) {
-    return { text: `Se sale del recorrido: ${step.clamped.requested}% se quedará en ${step.clamped.applied}%`, warning: true }
+    return { text: `Ibilbidetik kanpo: ${step.clamped.requested}% balioa ${step.clamped.applied}% mailan geratuko da`, warning: true }
   }
   if (step.raised) {
-    return { text: `Con esa inclinación no puede bajar de ${step.raised.applied}%: se quedará ahí`, warning: true }
+    return { text: `Inklinazio horrekin ezin da ${step.raised.applied}% mailatik jaitsi: hor geratuko da`, warning: true }
   }
   const lift = step.phases.find((current) => current.kind === 'lift')
   if (lift) {
     const comesDown = step.end.position < lift.to.position
-    const text = `La parrilla subirá sola al ${lift.to.position}% antes de girar, para no tocar las brasas`
+    const text = `Biratu aurretik parrilla bakarrik igoko da ${lift.to.position}% mailara, txingarrak ez ukitzeko`
     const after = comesDown
-      ? `, y luego bajará al ${step.end.position}%`
-      : ', y se quedará ahí: con esa inclinación no es seguro bajar más'
+      ? `, eta gero ${step.end.position}% mailara jaitsiko da`
+      : ', eta hor geratuko da: inklinazio horrekin ez da segurua gehiago jaistea'
     return { text: text + after, warning: false }
   }
   return null

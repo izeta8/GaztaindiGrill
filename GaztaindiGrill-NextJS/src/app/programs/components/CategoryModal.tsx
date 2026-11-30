@@ -24,13 +24,13 @@ export function CategoryModal({
   return (
     <Modal isOpen={isOpen} onClose={() => !isCreating && onClose()}>
       <div className="p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">Crear Categoría</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-4">Kategoria sortu</h3>
         <div className="space-y-4">
           <Input
-            label="Nombre de la categoría"
+            label="Kategoriaren izena"
             value={newCategoryName}
             onChange={setNewCategoryName}
-            placeholder="Ej: Carne"
+            placeholder="Adib.: Haragia"
             required
           />
         </div>
@@ -41,14 +41,14 @@ export function CategoryModal({
             className="flex-1"
             disabled={isCreating}
           >
-            Cancelar
+            Utzi
           </Button>
           <Button
             onClick={onCreate}
             className="flex-1"
             disabled={isCreating || !newCategoryName.trim()}
           >
-            {isCreating ? 'Creando...' : 'Crear'}
+            {isCreating ? 'Sortzen...' : 'Sortu'}
           </Button>
         </div>
       </div>

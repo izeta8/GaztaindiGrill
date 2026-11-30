@@ -26,7 +26,7 @@ export function CurrentModeProvider({ children }: { children: React.ReactNode })
       setCurrentMode(mode);
     } catch (error) {
       console.error("[MQTT Handler] Error processing status message:", error);
-      toast.error("Error processing MQTT data.");
+      toast.error("Errorea MQTT datuak prozesatzean.");
     }
   }, []);
 

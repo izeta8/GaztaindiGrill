@@ -24,7 +24,7 @@ function EditProgramPageContent() {
       try {
         const res = await fetch(withBasePath(`/api/programs/${id}`))
         if (!res.ok) {
-          toast.error('No se pudo cargar el programa')
+          toast.error('Ezin izan da programa kargatu')
           setLoading(false)
           return
         }
@@ -47,7 +47,7 @@ function EditProgramPageContent() {
         }
         setInitial(initialValues)
       } catch {
-        toast.error('Error de conexión al cargar el programa')
+        toast.error('Konexio-errorea programa kargatzean')
       } finally {
         setLoading(false)
       }
@@ -77,13 +77,13 @@ function EditProgramPageContent() {
         })
         if (!res.ok) {
           const err = await res.json().catch(() => ({}))
-          toast.error(err?.message || 'No se pudo actualizar el programa')
+          toast.error(err?.message || 'Ezin izan da programa eguneratu')
           return
         }
-        toast.success('Programa actualizado correctamente')
+        toast.success('Programa behar bezala eguneratu da')
         router.push(`/programs/list?id=${encodeURIComponent(String(id))}`)
       } catch {
-        toast.error('Error de conexión al actualizar el programa')
+        toast.error('Konexio-errorea programa eguneratzean')
       }
     },
     [id, router]
@@ -93,8 +93,8 @@ function EditProgramPageContent() {
     return (
       <Status
         type="error"
-        title="Falta el parámetro id"
-        description="Añade ?id=... a la URL para editar un programa específico."
+        title="id parametroa falta da"
+        description="Gehitu ?id=... URLari programa jakin bat editatzeko."
       />
     )
   }
@@ -103,8 +103,8 @@ function EditProgramPageContent() {
     return (
       <Status
         type="loading"
-        title="Cargando programa"
-        description="Por favor, espera mientras obtenemos los datos."
+        title="Programa kargatzen"
+        description="Itxaron mesedez datuak eskuratzen ditugun bitartean."
       />
     )
   }
@@ -113,8 +113,8 @@ function EditProgramPageContent() {
     return (
       <Status
         type="error"
-        title="Programa no encontrado"
-        description="No se encontraron datos del programa solicitado."
+        title="Ez da programa aurkitu"
+        description="Ez da eskatutako programaren daturik aurkitu."
       />
     )
   }
@@ -124,7 +124,7 @@ function EditProgramPageContent() {
       mode="edit"
       initialValues={initial}
       onSubmit={onSubmit}
-      submitLabel="Guardar cambios"
+      submitLabel="Aldaketak gorde"
     />
   )
 }
@@ -133,8 +133,8 @@ export default function EditProgramPage() {
   return (
     <Suspense fallback={<Status
       type="loading"
-      title="Cargando programa"
-      description="Por favor, espera mientras obtenemos los datos."
+      title="Programa kargatzen"
+      description="Itxaron mesedez datuak eskuratzen ditugun bitartean."
     />}>
       <EditProgramPageContent />
     </Suspense>
@@ -174,7 +174,7 @@ function Status({
                 onClick={() => router.push('/programs/list')}
                 variant={type === 'loading' ? 'secondary' : 'primary'}
               >
-                Volver a la lista
+                Itzuli zerrendara
               </Button>
             </div>
           </div>

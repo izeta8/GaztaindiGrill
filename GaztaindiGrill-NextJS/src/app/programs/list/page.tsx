@@ -110,7 +110,7 @@ function ProgramsPageContent() {
       setError(null)
       try {
         const res = await fetch(withBasePath('/api/programs'))
-        if (!res.ok) throw new Error('No se pudieron cargar los programas')
+        if (!res.ok) throw new Error('Ezin izan dira programak kargatu')
         const data: unknown = await res.json()
         const arr = Array.isArray(data) ? (data as Record<string, unknown>[]) : []
 
@@ -142,7 +142,7 @@ function ProgramsPageContent() {
           }))
         setPrograms(mapped)
       } catch (e) {
-        const msg = e instanceof Error ? e.message : 'Error desconocido al cargar programas'
+        const msg = e instanceof Error ? e.message : 'Errore ezezaguna programak kargatzean'
         setError(msg)
         toast.error(msg)
       } finally {
@@ -167,7 +167,7 @@ function ProgramsPageContent() {
             const name = (maybe.name as string) ?? ''
             if (typeof id === 'number' && name) return { id, name }
           }
-          return { id: -1, name: 'Desconocida' }
+          return { id: -1, name: 'Ezezaguna' }
         })
         setCategories(mapped)
       } catch {
@@ -215,7 +215,7 @@ function ProgramsPageContent() {
       const topic = `grill/${side}/${TOPICS.ACTION.PROGRAM.EXECUTE}`
       await sendCommand(topic, programToRun)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Error desconocido ejecutando programa'
+      const msg = e instanceof Error ? e.message : 'Errore ezezaguna programa exekutatzean'
       toast.error(msg)
     } finally {
       setIsSelectOpen(false)
@@ -229,8 +229,8 @@ function ProgramsPageContent() {
   }
 
   const getCategoryName = (categoryId?: number) => {
-    if (!categoryId) return 'Sin categoría'
-    return categories.find(c => c.id === categoryId)?.name || `Categoría #${categoryId}`
+    if (!categoryId) return 'Kategoriarik gabe'
+    return categories.find(c => c.id === categoryId)?.name || `${categoryId}. kategoria`
   }
 
   const filteredPrograms = programs
@@ -250,7 +250,7 @@ function ProgramsPageContent() {
       return (
         <div className="text-center py-10 text-gray-500">
           <Clock className="h-10 w-10 mx-auto mb-3 text-gray-300" />
-          Cargando programas...
+          Programak kargatzen...
         </div>
       )
     }
@@ -286,7 +286,7 @@ function ProgramsPageContent() {
       return (
         <div className="text-center py-8 text-gray-500">
           <List className="h-8 w-8 mx-auto mb-2 text-gray-300" />
-          No hay programas que coincidan con el filtro
+          Ez dago iragazkiarekin bat datorren programarik
         </div>
       )
     }
@@ -353,8 +353,8 @@ function ProgramsPageContent() {
 
         <ProcessingModal
           isOpen={isExecuting}
-          title="Procesando..."
-          message="Conectando al broker y publicando el programa. Por favor, espera."
+          title="Prozesatzen..."
+          message="Brokerrera konektatzen eta programa argitaratzen. Itxaron mesedez."
         />
       </div>
     </div>
@@ -366,7 +366,7 @@ export default function ProgramsPage() {
     <Suspense fallback={<div className="flex items-center justify-center min-h-screen">
       <div className="text-center">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-        <p className="text-gray-600">Cargando programas...</p>
+        <p className="text-gray-600">Programak kargatzen...</p>
       </div>
     </div>}>
       <ProgramsPageContent />

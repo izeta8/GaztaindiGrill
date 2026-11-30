@@ -19,7 +19,7 @@ interface Props {
 function WarningLine() {
   return (
     <p className="mt-2 text-xs text-amber-700">
-      Hay pasos que no harán lo escrito. Míralos en Control, en la ejecución del programa.
+      Pauso batzuek ez dute idatzitakoa egingo. Ikusi xehetasunak Kontrola atalean, programaren exekuzioan.
     </p>
   )
 }
@@ -48,27 +48,27 @@ export function SelectGrillModal({ isOpen, onClose, onSelect, program, loading =
 
   // Determine button text based on loading or data presence
   const leftGrillButtonText = () => {
-    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Conectando...</span>;
-    if (isGrill0Busy) return <span className="truncate" title={leftGrillState?.name || `Program ${leftGrillState.programId}`}>Ocupado: {leftGrillState.name || `Programa: ${leftGrillState?.programId}`}</span>;
-    return 'Izquierda';
+    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Konektatzen...</span>;
+    if (isGrill0Busy) return <span className="truncate" title={leftGrillState?.name || `${leftGrillState.programId}. programa`}>Okupatuta: {leftGrillState.name || `Programa: ${leftGrillState?.programId}`}</span>;
+    return 'Ezkerrekoa';
   };
 
   const rightGrillButtonText = () => {
-    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Conectando...</span>;
-    if (isGrill1Busy) return <span className="truncate" title={rightGrillState.name || `Program ${rightGrillState?.programId}`}>Ocupado: {rightGrillState.name || `Programa: ${rightGrillState.programId}`}</span>;
-    return 'Derecha';
+    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Konektatzen...</span>;
+    if (isGrill1Busy) return <span className="truncate" title={rightGrillState.name || `${rightGrillState?.programId}. programa`}>Okupatuta: {rightGrillState.name || `Programa: ${rightGrillState.programId}`}</span>;
+    return 'Eskuinekoa';
   };
 
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Seleccionar parrilla</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">Parrilla aukeratu</h3>
         <p className="text-sm text-gray-700 mb-4">
           {program ? (
-            <>¿En qué parrilla quieres ejecutar &quot;{program.name}&quot;?</>
+            <>Zein parrillatan exekutatu nahi duzu &quot;{program.name}&quot;?</>
           ) : (
-            '¿En qué parrilla quieres ejecutar el programa?'
+            'Zein parrillatan exekutatu nahi duzu programa?'
           )}
         </p>
         <div className="grid grid-cols-2 gap-3">
@@ -96,7 +96,7 @@ export function SelectGrillModal({ isOpen, onClose, onSelect, program, loading =
           </div>
         </div>
         <div className="flex gap-3 mt-6">
-          <Button onClick={onClose} variant="secondary" className="flex-1" disabled={loading}>Cancelar</Button>
+          <Button onClick={onClose} variant="secondary" className="flex-1" disabled={loading}>Utzi</Button>
         </div>
       </div>
     </Modal>

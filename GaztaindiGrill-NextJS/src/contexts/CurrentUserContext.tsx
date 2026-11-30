@@ -27,7 +27,7 @@ export function CurrentUserProvider({ children }: { children: React.ReactNode })
 
   const fetchUsers = useCallback(async (): Promise<User[]> => {
     const res = await fetch(withBasePath("/api/users"));
-    if (!res.ok) throw new Error("No se pudieron cargar los usuarios");
+    if (!res.ok) throw new Error("Ezin izan dira erabiltzaileak kargatu");
     const data = await res.json();
     return Array.isArray(data) ? data.map((u) => ({ id: u.id, name: u.name })) : [];
   }, []);
@@ -54,7 +54,7 @@ export function CurrentUserProvider({ children }: { children: React.ReactNode })
         setIsUserModalOpen(true);
       } catch (error) {
         console.error("[CurrentUserContext] Error loading the users:", error);
-        toast.error("No se pudieron cargar los usuarios");
+        toast.error("Ezin izan dira erabiltzaileak kargatu");
       }
     };
 
@@ -77,7 +77,7 @@ export function CurrentUserProvider({ children }: { children: React.ReactNode })
       const data = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        toast.error(data?.message || "No se pudo crear el usuario");
+        toast.error(data?.message || "Ezin izan da erabiltzailea sortu");
         return undefined;
       }
 
@@ -86,7 +86,7 @@ export function CurrentUserProvider({ children }: { children: React.ReactNode })
       return created;
     } catch (error) {
       console.error("[CurrentUserContext] Error creating the user:", error);
-      toast.error("Error de conexión al crear el usuario");
+      toast.error("Konexio-errorea erabiltzailea sortzean");
       return undefined;
     }
   }, []);

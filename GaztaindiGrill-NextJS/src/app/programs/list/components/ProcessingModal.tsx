@@ -8,7 +8,7 @@ interface Props {
   message?: string
 }
 
-export function ProcessingModal({ isOpen, title = 'Procesando...', message = 'Conectando al broker y publicando el programa. Por favor, espera.' }: Props) {
+export function ProcessingModal({ isOpen, title = 'Prozesatzen...', message = 'Brokerrera konektatzen eta programa argitaratzen. Itxaron mesedez.' }: Props) {
   return (
     <Modal isOpen={isOpen} onClose={() => { /* block closing while processing */ }}>
       <div className="p-6 flex flex-col items-center text-center">

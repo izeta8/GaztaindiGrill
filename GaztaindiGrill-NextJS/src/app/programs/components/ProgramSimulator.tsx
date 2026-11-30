@@ -42,35 +42,35 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
       {holding !== null && (
         <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-600">
           <Thermometer className="h-3.5 w-3.5" />
-          <span>Manteniendo {holding} ±{TEMPERATURE_BAND}°C</span>
-          <span className="font-medium opacity-70">· salta el paso para seguir</span>
+          <span>{holding} ±{TEMPERATURE_BAND}°C mantentzen</span>
+          <span className="font-medium opacity-70">· saltatu pausoa jarraitzeko</span>
         </div>
       )}
 
       <div className="flex gap-2">
         {status === 'running' ? (
-          <Button onClick={pause} className="flex-1" ariaLabel="Pausar simulación">
+          <Button onClick={pause} className="flex-1" ariaLabel="Pausatu simulazioa">
             <Pause className="h-4 w-4 mr-2" />
-            Pausar
+            Pausatu
           </Button>
         ) : (
-          <Button onClick={play} className="flex-1" disabled={plan.length === 0} ariaLabel="Iniciar simulación">
+          <Button onClick={play} className="flex-1" disabled={plan.length === 0} ariaLabel="Hasi simulazioa">
             <Play className="h-4 w-4 mr-2" />
-            {status === 'paused' ? 'Reanudar' : 'Iniciar'}
+            {status === 'paused' ? 'Jarraitu' : 'Hasi'}
           </Button>
         )}
         <Button
           onClick={skip}
           variant="secondary"
           disabled={status !== 'running' && status !== 'paused'}
-          ariaLabel="Saltar paso"
+          ariaLabel="Pausoa saltatu"
         >
           <SkipForward className="h-4 w-4 sm:mr-2" />
-          <span className="max-sm:hidden">Saltar paso</span>
+          <span className="max-sm:hidden">Pausoa saltatu</span>
         </Button>
-        <Button onClick={reset} variant="secondary" disabled={status === 'idle'} ariaLabel="Reiniciar simulación">
+        <Button onClick={reset} variant="secondary" disabled={status === 'idle'} ariaLabel="Berrabiarazi simulazioa">
           <RotateCcw className="h-4 w-4 sm:mr-2" />
-          <span className="max-sm:hidden">Reiniciar</span>
+          <span className="max-sm:hidden">Berrabiarazi</span>
         </Button>
       </div>
 
@@ -91,7 +91,7 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
         <div className="flex items-end gap-2">
           <div className="flex-1">
             <Input
-              label="Punto de partida (%)"
+              label="Abiapuntua (%)"
               type="number"
               value={simulationStart.input}
               onChange={simulationStart.setInput}
@@ -103,17 +103,17 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
             onClick={simulationStart.followRealGrill}
             variant="secondary"
             disabled={simulationStart.followsRealGrill}
-            ariaLabel="Usar la altura actual de la parrilla"
+            ariaLabel="Erabili parrillaren uneko altuera"
             className="h-10"
           >
             <LocateFixed className="h-4 w-4 sm:mr-2" />
-            <span className="max-sm:hidden">Altura actual</span>
+            <span className="max-sm:hidden">Uneko altuera</span>
           </Button>
         </div>
       )}
 
       {plan.length === 0 && (
-        <p className="text-sm text-gray-500 text-center">Añade pasos para simular el programa</p>
+        <p className="text-sm text-gray-500 text-center">Gehitu pausoak programa simulatzeko</p>
       )}
 
       <div className="space-y-2">
@@ -134,7 +134,7 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
                 <span className="flex-1 text-sm font-medium">{getStepDescription(steps[index])}</span>
                 {isCurrent && waitLeft !== null && (
                   <span className="text-xs font-semibold text-blue-700 whitespace-nowrap">
-                    quedan {formatSeconds(waitLeft)}
+                    {formatSeconds(waitLeft)} falta
                   </span>
                 )}
               </div>
@@ -145,7 +145,7 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
       </div>
 
       {status === 'finished' && (
-        <p className="text-sm text-gray-500 text-center">Simulación terminada</p>
+        <p className="text-sm text-gray-500 text-center">Simulazioa amaituta</p>
       )}
     </div>
   )

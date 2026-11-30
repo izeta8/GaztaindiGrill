@@ -31,7 +31,7 @@ const backToBackPairs = (steps: ProgramStep[]): string[] => {
   const pairs: string[] = []
   for (let i = 0; i < steps.length - 1; i++) {
     if (!isWaitStep(steps[i]) && !isWaitStep(steps[i + 1])) {
-      pairs.push(`${i + 1} y ${i + 2}`)
+      pairs.push(`${i + 1} eta ${i + 2}`)
     }
   }
   return pairs
@@ -144,7 +144,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
     const loadCategories = async () => {
       try {
         const res = await fetch(withBasePath('/api/categories'))
-        if (!res.ok) throw new Error('No se pudieron cargar las categorías')
+        if (!res.ok) throw new Error('Ezin izan dira kategoriak kargatu')
         const data = await res.json()
         if (Array.isArray(data)) {
           setCategories(data as Category[])
@@ -153,7 +153,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
           setCategories(Array.isArray(arr) ? arr : [])
         }
       } catch (error) {
-        const message = error instanceof Error ? error.message : 'Error al cargar categorías'
+        const message = error instanceof Error ? error.message : 'Errorea kategoriak kargatzean'
         toast.error(message)
       }
     }
@@ -231,7 +231,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (steps.length === 0) {
-      toast.error('Debes añadir al menos un paso al programa')
+      toast.error('Gutxienez pauso bat gehitu behar diozu programari')
       return
     }
     setIsSubmitting(true)
@@ -266,7 +266,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
       }
     } catch {
       // onSubmit should handle toasts ideally; fallback here
-      toast.error('No se pudo enviar el formulario')
+      toast.error('Ezin izan da formularioa bidali')
     } finally {
       setIsSubmitting(false)
     }
@@ -274,7 +274,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
 
   const handleCreateCategory = async () => {
     if (!newCategoryName.trim()) {
-      toast.error('El nombre de la categoría es obligatorio')
+      toast.error('Kategoriaren izena derrigorrezkoa da')
       return
     }
     setIsCreatingCategory(true)
@@ -286,7 +286,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
       })
       const data = await res.json()
       if (!res.ok || data?.success === false) {
-        toast.error(data?.message || 'No se pudo crear la categoría')
+        toast.error(data?.message || 'Ezin izan da kategoria sortu')
         return
       }
       const newCat: Category = { id: data?.id ?? data?.categoryId ?? data?.data?.id, name: newCategoryName.trim() }
@@ -297,9 +297,9 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
       if (newCat.id) setSelectedCategoryId(newCat.id)
       setIsCategoryModalOpen(false)
       setNewCategoryName('')
-      toast.success(data?.message || 'Categoría creada')
+      toast.success(data?.message || 'Kategoria sortuta')
     } catch {
-      toast.error('Error de conexión al crear la categoría')
+      toast.error('Konexio-errorea kategoria sortzean')
     } finally {
       setIsCreatingCategory(false)
     }
@@ -317,25 +317,25 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Basic Information */}
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Información Básica</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Oinarrizko informazioa</h2>
             <div className="space-y-4">
               <Input
-                label="Nombre del Programa"
+                label="Programaren izena"
                 value={formData.name}
                 onChange={(value) => setFormData(prev => ({ ...prev, name: value }))}
-                placeholder="Ej: Chuletón"
+                placeholder="Adib.: Txuleta"
                 required
               />
 
               <div className="flex items-end gap-2">
                 <div className="flex-1">
                   <Select
-                    label="Modo de Ejecución"
+                    label="Exekuzio modua"
                     value={referenceType}
                     onChange={(val) => setReferenceType(val as ReferenceType)}
                     options={[
-                      { value: 'absolute', label: 'Absoluto (Valores Fijos)' },
-                      { value: 'relative', label: 'Relativo (Desde posición inicial)' }
+                      { value: 'absolute', label: 'Absolutua (Balio finkoak)' },
+                      { value: 'relative', label: 'Erlatiboa (Aurreko posiziotik)' }
                     ]}
                   />
                 </div>
@@ -343,7 +343,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
                   type="button"
                   variant="secondary"
                   onClick={() => setIsReferenceInfoOpen(true)}
-                  ariaLabel="Qué significa el modo de ejecución"
+                  ariaLabel="Zer esan nahi du exekuzio moduak"
                   className="h-10"
                 >
                   <Info className="h-4 w-4" />
@@ -354,17 +354,17 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
                     <Select
-                      label="Categoría"
+                      label="Kategoria"
                       value={selectedCategoryId ? String(selectedCategoryId) : ''}
                       onChange={(value) => setSelectedCategoryId(value ? Number(value) : null)}
-                      options={[{ value: '', label: 'Sin categoría' }, ...categories.map(c => ({ value: String(c.id), label: c.name }))]}
+                      options={[{ value: '', label: 'Kategoriarik gabe' }, ...categories.map(c => ({ value: String(c.id), label: c.name }))]}
                     />
                   </div>
                   <Button
                     type="button"
                     variant="secondary"
                     onClick={() => setIsCategoryModalOpen(true)}
-                    ariaLabel="Crear categoría"
+                    ariaLabel="Kategoria sortu"
                     className="h-10"
                   >
                     <Plus className="h-4 w-4" />
@@ -373,10 +373,10 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
               </div>
 
               <Textarea
-                label="Descripción"
+                label="Deskribapena"
                 value={formData.description}
                 onChange={(value) => setFormData(prev => ({ ...prev, description: value }))}
-                placeholder="Describe brevemente tu programa..."
+                placeholder="Deskribatu labur zure programa..."
                 rows={2}
               />
 
@@ -384,7 +384,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
                     <Select
-                      label="Creador"
+                      label="Egilea"
                       value={selectedUserId ? String(selectedUserId) : ''}
                       onChange={(value) => setSelectedUserId(value ? Number(value) : null)}
                       options={users.map(u => ({ value: String(u.id), label: u.name }))}
@@ -395,7 +395,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
                     type="button"
                     variant="secondary"
                     onClick={() => setIsUserModalOpen(true)}
-                    ariaLabel="Crear usuario"
+                    ariaLabel="Erabiltzailea sortu"
                     className="h-10"
                   >
                     <Plus className="h-4 w-4" />
@@ -407,24 +407,24 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
 
           {mode === 'edit' && (
             <div className="bg-white rounded-lg shadow-sm p-6">
-              <h2 className="text-lg font-semibold text-gray-900 mb-4">Metadatos</h2>
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Metadatuak</h2>
               <div className="grid grid-cols-1 gap-4">
                 <Input
                   disabled
-                  label="Fecha de creación"
+                  label="Sortze-data"
                   type="date"
                   value={creationDate}
                   onChange={setCreationDate}
                 />
                 <Input
                   disabled
-                  label="Última fecha de actualización"
+                  label="Azken eguneratze-data"
                   type="date"
                   value={updateDate}
                   onChange={setUpdateDate}
                 />
                 <Input
-                  label="Usos"
+                  label="Erabilerak"
                   type="number"
                   value={usageCount}
                   onChange={setUsageCount}
@@ -437,10 +437,10 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
           {/* Steps Section */}
           <div className="bg-white rounded-lg shadow-sm p-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-gray-900">Pasos del Programa ({steps.length})</h2>
-              <Button onClick={openAddStepModal} size="sm" ariaLabel="Añadir paso">
+              <h2 className="text-lg font-semibold text-gray-900">Programaren pausoak ({steps.length})</h2>
+              <Button onClick={openAddStepModal} size="sm" ariaLabel="Pausoa gehitu">
                 <Plus className="h-4 w-4 mr-2" />
-                Añadir Paso
+                Pausoa gehitu
               </Button>
             </div>
             <StepsList
@@ -452,13 +452,13 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
 
             {chainedSteps.length > 0 && (
               <p className="mt-3 text-xs text-gray-500">
-                Los pasos {chainedSteps.join(', ')} se encadenan sin pausa entre medias.
+                Pauso hauek jarraian egingo dira, tartean etenik gabe: {chainedSteps.join(', ')}.
               </p>
             )}
           </div>
 
           <div className="bg-white rounded-lg shadow-sm p-6">
-            <h2 className="text-lg font-semibold text-gray-900 mb-4">Simulación</h2>
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Simulazioa</h2>
             <ProgramSimulator steps={steps} referenceType={referenceType} simulationStart={simulationStart} />
           </div>
 
@@ -470,7 +470,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
               className="w-full"
               size="lg"
             >
-              {isSubmitting ? (mode === 'edit' ? 'Guardando...' : 'Creando Programa...') : (submitLabel || (mode === 'edit' ? 'Guardar cambios' : 'Crear Programa'))}
+              {isSubmitting ? (mode === 'edit' ? 'Gordetzen...' : 'Programa sortzen...') : (submitLabel || (mode === 'edit' ? 'Aldaketak gorde' : 'Programa sortu'))}
             </Button>
           </div>
         </form>

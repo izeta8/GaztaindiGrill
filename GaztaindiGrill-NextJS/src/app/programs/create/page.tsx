@@ -27,14 +27,14 @@ export default function CreateProgram() {
 
       if (response.ok) {
 
-        toast.success('¡Programa creado correctamente!')
+        toast.success('Programa behar bezala sortu da!')
 
       } else {
         const errorData = await response.json().catch(() => ({}))
-        toast.error('Error al crear el programa: ' + (errorData?.message || 'Error desconocido'))
+        toast.error('Errorea programa sortzean: ' + (errorData?.message || 'Errore ezezaguna'))
       }
     } catch {
-      toast.error('Error de conexión. Inténtalo de nuevo.')
+      toast.error('Konexio-errorea. Saiatu berriro.')
     }
   }
 
@@ -43,7 +43,7 @@ export default function CreateProgram() {
       mode="create"
       initialValues={{ name: '', description: '', steps: [] }}
       onSubmit={onSubmit}
-      submitLabel="Crear Programa"
+      submitLabel="Programa sortu"
     />
   )
 }

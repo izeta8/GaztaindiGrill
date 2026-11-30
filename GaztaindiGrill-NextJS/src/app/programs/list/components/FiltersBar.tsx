@@ -37,7 +37,7 @@ export function FiltersBar({
         <input
           type="text"
           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="Filtrar por ID"
+          placeholder="Iragazi IDaren arabera"
           value={searchId}
           onChange={(e) => onSearchIdChange(e.target.value)}
         />
@@ -45,9 +45,9 @@ export function FiltersBar({
           type="button"
           onClick={onClearFilters}
           className="shrink-0 rounded-md border border-gray-300 px-3 py-2 text-sm bg-gray-100 hover:bg-gray-200 text-gray-700"
-          title="Limpiar filtros"
+          title="Garbitu iragazkiak"
         >
-          Limpiar
+          Garbitu
         </button>
       </div>
 
@@ -57,14 +57,14 @@ export function FiltersBar({
         <input
           type="text"
           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="Filtrar por nombre"
+          placeholder="Iragazi izenaren arabera"
           value={searchName}
           onChange={(e) => onSearchNameChange(e.target.value)}
         />
         <input
           type="text"
           className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          placeholder="Filtrar por creador"
+          placeholder="Iragazi egilearen arabera"
           value={searchCreator}
           onChange={(e) => onSearchCreatorChange(e.target.value)}
         />
@@ -79,7 +79,7 @@ export function FiltersBar({
           onCategoryChange(val === 'all' ? 'all' : Number(val))
         }}
       >
-        <option value="all">Todas las categorías</option>
+        <option value="all">Kategoria guztiak</option>
         {categories.map((c) => (
           <option key={c.id} value={c.id}>{c.name}</option>
         ))}

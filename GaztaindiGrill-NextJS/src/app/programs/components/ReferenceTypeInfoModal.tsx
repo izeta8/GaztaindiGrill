@@ -12,44 +12,44 @@ export function ReferenceTypeInfoModal({ isOpen, onClose }: ReferenceTypeInfoMod
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6 space-y-4 text-sm text-gray-700">
-        <h3 className="text-lg font-semibold text-gray-900">Modo de ejecución</h3>
+        <h3 className="text-lg font-semibold text-gray-900">Exekuzio modua</h3>
 
         <div>
-          <p className="font-medium text-gray-900">Absoluto</p>
+          <p className="font-medium text-gray-900">Absolutua</p>
           <p>
-            Cada paso de altura lleva la parrilla a un valor fijo, teniendo en cuenta que 100% es arriba del todo y 0% es en las brasas.
-            Un paso de 20% la deja siempre al 20%.
+            Altuera-pauso bakoitzak balio finko batera eramaten du parrilla, kontuan hartuta % 100 goi-goian dela eta % 0 txingarretan.
+            % 20ko pauso batek beti % 20an uzten du.
           </p>
         </div>
 
         <div>
-          <p className="font-medium text-gray-900">Relativo</p>
+          <p className="font-medium text-gray-900">Erlatiboa</p>
           <p>
-            Cada paso de altura se suma a la altura que tiene la parrilla al pulsar Ejecutar.
-            Con la parrilla al 40 %, un paso de +20 la sube al 60 % y uno de -20 la baja al 20 %.
-            Si la suma pasa de 0 o de 100, se queda en el límite.
+            Altuera-pauso bakoitza Abiarazi sakatzean parrillak duen altuerari gehitzen zaio.
+            Parrilla % 40an badago, +20ko pauso batek % 60ra igoko du eta -20ko batek % 20ra jaitsiko du.
+            Batura 0tik behera edo 100etik gora badoa, mugan geratuko da.
           </p>
         </div>
 
         <div>
-          <p className="font-medium text-gray-900">Qué cambia según el modo</p>
+          <p className="font-medium text-gray-900">Zer aldatzen da moduaren arabera</p>
           <ul className="mt-1 space-y-1 list-disc pl-5">
             <li>
-              <span className="font-medium">Altura (actuador):</span> es lo único que cambia.
-              0 % es abajo del todo, junto a las brasas, y 100 % arriba del todo.
+              <span className="font-medium">Altuera (aktuadorea):</span> aldatzen den gauza bakarra da.
+              % 0 behe-behean da, txingarren ondoan, eta % 100 goi-goian.
             </li>
             <li>
-              <span className="font-medium">Giro (rotor):</span> siempre absoluto. 0° es la
-              rejilla plana y 180° dada la vuelta.
+              <span className="font-medium">Inklinazio motorra:</span> beti absolutua da. 0° parrilla
+              horizontalean dago eta 180° buelta emanda.
             </li>
             <li>
-              <span className="font-medium">Temperatura y esperas:</span> igual en los dos modos.
+              <span className="font-medium">Tenperatura eta itxaronaldiak:</span> berdinak dira bi moduetan.
             </li>
           </ul>
         </div>
 
         <Button onClick={onClose} className="w-full">
-          Entendido
+          Ados
         </Button>
       </div>
     </Modal>

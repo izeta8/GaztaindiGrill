@@ -75,7 +75,7 @@ function GrillControlContent() {
           {currentMode === undefined && (
             <div className="flex flex-col items-center justify-center py-20 gap-4 animate-in fade-in duration-700">
               <Loader2 className="h-8 w-8 text-blue-500 animate-spin" />
-              <p className="text-sm font-medium text-gray-400 animate-pulse uppercase tracking-widest">Sincronizando modo...</p>
+              <p className="text-sm font-medium text-gray-400 animate-pulse uppercase tracking-widest">Modua sinkronizatzen...</p>
             </div>
           )}
 
@@ -84,7 +84,7 @@ function GrillControlContent() {
               
               {isDualMode ? (
                 <ControlColumn
-                  label="Parrilla Dual"
+                  label="Parrillak batera"
                   isConnected={isConnected}
                   isRunning={isAnyProgramRunning()}
                   commands={commands0}
@@ -94,7 +94,7 @@ function GrillControlContent() {
               ) : (
                 <>
                   <ControlColumn
-                    label="Parrilla I"
+                    label="Ezkerrekoa"
                     isConnected={isConnected}
                     isRunning={!!runningPrograms[0]}
                     commands={commands0}
@@ -103,7 +103,7 @@ function GrillControlContent() {
                   />
 
                   <ControlColumn
-                    label="Parrilla D"
+                    label="Eskuinekoa"
                     isConnected={isConnected}
                     isRunning={!!runningPrograms[1]}
                     commands={commands1}
@@ -142,7 +142,7 @@ function GrillControlContent() {
 
 export default function GrillControlPage() {
   return (
-    <Suspense fallback={<div className="min-h-[calc(100dvh-56px)] bg-gray-50 flex items-center justify-center italic text-gray-400">Sincronizando sistemas...</div>}>
+    <Suspense fallback={<div className="min-h-[calc(100dvh-56px)] bg-gray-50 flex items-center justify-center italic text-gray-400">Sistemak sinkronizatzen...</div>}>
       <GrillControlContent />
     </Suspense>
   )

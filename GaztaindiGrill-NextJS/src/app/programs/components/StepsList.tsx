@@ -17,8 +17,8 @@ export function StepsList({ steps, onMove, onEdit, onDelete }: StepsListProps) {
     return (
       <div className="text-center py-8 text-gray-500">
         <Clock className="h-12 w-12 mx-auto mb-3 text-gray-300" />
-        <p>No hay pasos añadidos</p>
-        <p className="text-sm">Haz clic en &quot;Añadir Paso&quot; para comenzar</p>
+        <p>Ez dago pausorik gehituta</p>
+        <p className="text-sm">Sakatu &quot;Pausoa gehitu&quot; hasteko</p>
       </div>
     )
   }
@@ -48,7 +48,7 @@ export function StepsList({ steps, onMove, onEdit, onDelete }: StepsListProps) {
               size="sm"
               disabled={index === 0}
               className="p-2"
-              ariaLabel={`Mover paso ${index + 1} arriba`}
+              ariaLabel={`Mugitu ${index + 1}. pausoa gora`}
             >
               <ArrowUp className="h-3 w-3" />
             </Button>
@@ -59,7 +59,7 @@ export function StepsList({ steps, onMove, onEdit, onDelete }: StepsListProps) {
               size="sm"
               disabled={index === steps.length - 1}
               className="p-2 rotate-180"
-              ariaLabel={`Mover paso ${index + 1} abajo`}
+              ariaLabel={`Mugitu ${index + 1}. pausoa behera`}
             >
               <ArrowUp className="h-3 w-3" />
             </Button>
@@ -69,7 +69,7 @@ export function StepsList({ steps, onMove, onEdit, onDelete }: StepsListProps) {
               variant="secondary"
               size="sm"
               className="p-2"
-              ariaLabel={`Editar paso ${index + 1}`}
+              ariaLabel={`Editatu ${index + 1}. pausoa`}
             >
               <Edit2 className="h-3 w-3" />
             </Button>
@@ -79,7 +79,7 @@ export function StepsList({ steps, onMove, onEdit, onDelete }: StepsListProps) {
               variant="danger"
               size="sm"
               className="p-2"
-              ariaLabel={`Eliminar paso ${index + 1}`}
+              ariaLabel={`Ezabatu ${index + 1}. pausoa`}
             >
               <Trash2 className="h-3 w-3" />
             </Button>

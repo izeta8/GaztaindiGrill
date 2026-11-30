@@ -15,24 +15,24 @@ export function GlobalActionFab() {
   // --- CONFIGURACIÓN DE ACCIONES ---
   const actions = [
     {
-      label: 'Resetear sistema',
+      label: 'Sistema berrezarri',
       icon: RotateCcw,
       danger: false,
       disabled: !isConnected,
       onClick: async () => {
-        const confirmed = window.confirm("¿Estás seguro de que quieres resetear todo el sistema? Los actuadores se moverán al tope superior.")
+        const confirmed = window.confirm("Ziur zaude sistema osoa berrezarri nahi duzula? Aktuadoreak goiko mugara igoko dira.")
         if (confirmed) {
           await handleSystemReset()
         }
       }
     },
     {
-      label: 'Parada de emergencia',
+      label: 'Larrialdiko geldialdia',
       icon: AlertOctagon,
       danger: true,
       disabled: !isConnected,
       onClick: async () => {
-        const confirmed = window.confirm("¿PARADA DE EMERGENCIA? Se detendrán todos los movimientos inmediatamente.")
+        const confirmed = window.confirm("LARRIALDIKO GELDIALDIA? Mugimendu guztiak berehala geldituko dira.")
         if (confirmed) {
           await handleEmergencyStop()
         }
@@ -40,7 +40,7 @@ export function GlobalActionFab() {
     },
     {
       // Not MQTT-backed, so it stays available while the grill is offline.
-      label: 'Cambiar usuario',
+      label: 'Erabiltzailea aldatu',
       icon: UserRound,
       danger: false,
       disabled: false,

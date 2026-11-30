@@ -25,47 +25,47 @@ const getStepIcon = (step: ProgramStep) => {
 const getStepDescription = (step: ProgramStep): ReactNode => {
   if (step.action) {
     const actionLabels: Record<string, string> = {
-      rotate_90: 'Girar 90°',
-      rotate_180: 'Girar 180°',
-      move_up: 'Subir arriba',
-      move_down: 'Bajar abajo',
-      reset_position: 'Resetear posición',
+      rotate_90: '90° biratu',
+      rotate_180: '180° biratu',
+      move_up: 'Gora igo',
+      move_down: 'Behera jaitsi',
+      reset_position: 'Posizioa berrezarri',
     }
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Acción:</span> {actionLabels[step.action] ?? step.action}</div>
+        <div><span className="font-medium">Ekintza:</span> {actionLabels[step.action] ?? step.action}</div>
       </div>
     )
   }
   if (step.temperature != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Temperatura:</span> {step.temperature}°C</div>
+        <div><span className="font-medium">Tenperatura:</span> {step.temperature}°C</div>
       </div>
     )
   }
   if (step.position != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Posición:</span> {step.position}</div>
+        <div><span className="font-medium">Posizioa:</span> {step.position}</div>
       </div>
     )
   }
   if (step.rotation != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Inclinación:</span> {step.rotation}°</div>
+        <div><span className="font-medium">Inklinazioa:</span> {step.rotation}°</div>
       </div>
     )
   }
   if (step.time != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Espera:</span> {formatSeconds(step.time)}</div>
+        <div><span className="font-medium">Itxaronaldia:</span> {formatSeconds(step.time)}</div>
       </div>
     )
   }
-  return <div className="leading-tight">Paso desconocido</div>
+  return <div className="leading-tight">Pauso ezezaguna</div>
 }
 
 export function StepsModal({ isOpen, onClose, program, steps }: Props) {
@@ -73,13 +73,13 @@ export function StepsModal({ isOpen, onClose, program, steps }: Props) {
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6">
         <h3 className="text-lg font-semibold text-gray-900 mb-4">
-          {program ? `Pasos: ${program.name}` : 'Pasos del programa'}
+          {program ? `Pausoak: ${program.name}` : 'Programaren pausoak'}
         </h3>
 
         {steps.length === 0 ? (
           <div className="text-center py-8 text-gray-500">
             <Clock className="h-10 w-10 mx-auto mb-3 text-gray-300" />
-            Este programa no tiene pasos
+            Programa honek ez du pausorik
           </div>
         ) : (
           <div className="space-y-3 max-h-[60vh] overflow-auto pr-1">
@@ -94,7 +94,7 @@ export function StepsModal({ isOpen, onClose, program, steps }: Props) {
         )}
 
         <div className="mt-6">
-          <Button onClick={onClose} className="w-full">Cerrar</Button>
+          <Button onClick={onClose} className="w-full">Itxi</Button>
         </div>
       </div>
     </Modal>

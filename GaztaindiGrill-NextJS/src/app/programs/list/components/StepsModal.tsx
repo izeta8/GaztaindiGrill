@@ -15,11 +15,11 @@ interface Props {
 }
 
 const getStepIcon = (step: ProgramStep) => {
-  if (step.action) return <Target className="h-5 w-5" />
-  if (step.temperature != null) return <Thermometer className="h-6 w-6" />
-  if (step.position != null) return <MoveVertical className="h-5 w-5" />
-  if (step.rotation != null) return <RotateCw className="h-5 w-5" />
-  return <Clock className="h-5 w-5" />
+  if (step.action) return <Target className="h-5 w-5 shrink-0 text-slate-500" />
+  if (step.temperature != null) return <Thermometer className="h-5 w-5 shrink-0 text-slate-500" />
+  if (step.position != null) return <MoveVertical className="h-5 w-5 shrink-0 text-slate-500" />
+  if (step.rotation != null) return <RotateCw className="h-5 w-5 shrink-0 text-slate-500" />
+  return <Clock className="h-5 w-5 shrink-0 text-slate-500" />
 }
 
 const getStepDescription = (step: ProgramStep): ReactNode => {
@@ -33,35 +33,35 @@ const getStepDescription = (step: ProgramStep): ReactNode => {
     }
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Ekintza:</span> {actionLabels[step.action] ?? step.action}</div>
+        <div><span className="font-medium text-slate-900">Ekintza:</span> {actionLabels[step.action] ?? step.action}</div>
       </div>
     )
   }
   if (step.temperature != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Tenperatura:</span> {step.temperature}°C</div>
+        <div><span className="font-medium text-slate-900">Tenperatura:</span> {step.temperature}°C</div>
       </div>
     )
   }
   if (step.position != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Posizioa:</span> {step.position}</div>
+        <div><span className="font-medium text-slate-900">Posizioa:</span> {step.position}</div>
       </div>
     )
   }
   if (step.rotation != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Inklinazioa:</span> {step.rotation}°</div>
+        <div><span className="font-medium text-slate-900">Inklinazioa:</span> {step.rotation}°</div>
       </div>
     )
   }
   if (step.time != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Itxaronaldia:</span> {formatSeconds(step.time)}</div>
+        <div><span className="font-medium text-slate-900">Itxaronaldia:</span> {formatSeconds(step.time)}</div>
       </div>
     )
   }
@@ -72,29 +72,31 @@ export function StepsModal({ isOpen, onClose, program, steps }: Props) {
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-4">
+        <h3 className="mb-4 text-lg font-semibold text-slate-900 break-words">
           {program ? `Pausoak: ${program.name}` : 'Programaren pausoak'}
         </h3>
 
         {steps.length === 0 ? (
-          <div className="text-center py-8 text-gray-500">
-            <Clock className="h-10 w-10 mx-auto mb-3 text-gray-300" />
+          <div className="py-8 text-center text-slate-500">
+            <Clock className="mx-auto mb-3 h-10 w-10 text-slate-300" />
             Programa honek ez du pausorik
           </div>
         ) : (
-          <div className="space-y-3 max-h-[60vh] overflow-auto pr-1">
+          <div className="max-h-[60vh] space-y-2 overflow-auto pr-1">
             {steps.map((step, index) => (
-              <div key={index} className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg bg-gray-50">
-                <span className="text-xs text-gray-500 font-medium w-6">#{index + 1}</span>
+              <div key={index} className="flex items-center gap-3 rounded-xl border border-gray-200/90 bg-white p-3">
+                <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-semibold text-blue-600 tabular-nums">
+                  {index + 1}
+                </span>
                 {getStepIcon(step)}
-                <div className="text-sm">{getStepDescription(step)}</div>
+                <div className="min-w-0 text-sm text-slate-700">{getStepDescription(step)}</div>
               </div>
             ))}
           </div>
         )}
 
         <div className="mt-6">
-          <Button onClick={onClose} className="w-full">Itxi</Button>
+          <Button onClick={onClose} className="min-h-[44px] w-full rounded-xl">Itxi</Button>
         </div>
       </div>
     </Modal>

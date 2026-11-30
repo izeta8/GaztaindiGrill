@@ -2,9 +2,9 @@
 
 import { Modal } from "@/components/ui/Modal"
 import { Button } from "@/components/ui/Button"
-import type { Program } from "@/types" 
+import type { Program } from "@/types"
 import { Loader } from "lucide-react"
-import { useRunningPrograms } from "@/contexts/RunningProgramsContext" // Import the hook
+import { useRunningPrograms } from "@/contexts/RunningProgramsContext"
 import { useSimulatedGrill } from "@/app/control/hooks/useRunningStepNotices"
 import { parseSteps, planSimulation, stepNotice } from "@/utils"
 
@@ -25,69 +25,69 @@ function WarningLine() {
 }
 
 export function SelectGrillModal({ isOpen, onClose, onSelect, program, loading = false }: Props) {
-  // Use the context hook directly
-  const { runningPrograms } = useRunningPrograms();
+  const { runningPrograms } = useRunningPrograms()
 
-  const leftGrillState = runningPrograms[0];
-  const rightGrillState = runningPrograms[1];
+  const leftGrillState = runningPrograms[0]
+  const rightGrillState = runningPrograms[1]
 
-  const isGrill0Busy = !!leftGrillState;
-  const isGrill1Busy = !!rightGrillState;
+  const isGrill0Busy = !!leftGrillState
+  const isGrill1Busy = !!rightGrillState
 
   // Whether a step will not do what it says from where that grill is now. The steps themselves
   // are listed on /control once the program runs.
-  const grill0 = useSimulatedGrill(0);
-  const grill1 = useSimulatedGrill(1);
+  const grill0 = useSimulatedGrill(0)
+  const grill1 = useSimulatedGrill(1)
   const hasWarning = ({ pose, hasRotor }: typeof grill0) => {
-    if (!program || !pose) return false;
+    if (!program || !pose) return false
     return planSimulation(parseSteps(program.stepsJson), program.referenceType, pose, { hasRotor })
-      .some((simulated) => stepNotice(simulated)?.warning);
-  };
-  const warns0 = !loading && !isGrill0Busy && hasWarning(grill0);
-  const warns1 = !loading && !isGrill1Busy && hasWarning(grill1);
+      .some((simulated) => stepNotice(simulated)?.warning)
+  }
+  const warns0 = !loading && !isGrill0Busy && hasWarning(grill0)
+  const warns1 = !loading && !isGrill1Busy && hasWarning(grill1)
 
-  // Determine button text based on loading or data presence
   const leftGrillButtonText = () => {
-    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Konektatzen...</span>;
-    if (isGrill0Busy) return <span className="truncate" title={leftGrillState?.name || `${leftGrillState.programId}. programa`}>Okupatuta: {leftGrillState.name || `Programa: ${leftGrillState?.programId}`}</span>;
-    return 'Ezkerrekoa';
-  };
+    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Konektatzen...</span>
+    if (isGrill0Busy) return <span className="truncate" title={leftGrillState?.name || `${leftGrillState.programId}. programa`}>Okupatuta: {leftGrillState.name || `Programa: ${leftGrillState?.programId}`}</span>
+    return 'Ezkerrekoa'
+  }
 
   const rightGrillButtonText = () => {
-    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Konektatzen...</span>;
-    if (isGrill1Busy) return <span className="truncate" title={rightGrillState.name || `${rightGrillState?.programId}. programa`}>Okupatuta: {rightGrillState.name || `Programa: ${rightGrillState.programId}`}</span>;
-    return 'Eskuinekoa';
-  };
-
+    if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Konektatzen...</span>
+    if (isGrill1Busy) return <span className="truncate" title={rightGrillState.name || `${rightGrillState?.programId}. programa`}>Okupatuta: {rightGrillState.name || `Programa: ${rightGrillState.programId}`}</span>
+    return 'Eskuinekoa'
+  }
 
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
-      <div className="p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">Parrilla aukeratu</h3>
-        <p className="text-sm text-gray-700 mb-4">
+      <div className="p-5">
+        <h3 className="mb-2 text-lg font-semibold text-slate-900">Parrilla aukeratu</h3>
+        <p className="mb-4 text-sm text-slate-600">
           {program ? (
             <>Zein parrillatan exekutatu nahi duzu &quot;{program.name}&quot;?</>
           ) : (
             'Zein parrillatan exekutatu nahi duzu programa?'
           )}
         </p>
-        <div className="grid grid-cols-2 gap-3">
-          <div>
+        {/* Always 50/50 so left and right match the physical grills; each column keeps its own warning below. */}
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="min-w-0">
             <Button
               onClick={() => onSelect(0)}
-              className="w-full"
-              disabled={loading || isGrill0Busy} // Disable if busy or loading state
+              size="sm"
+              className="min-h-[44px] w-full rounded-xl px-2.5"
+              disabled={loading || isGrill0Busy}
               variant={isGrill0Busy ? "secondary" : "primary"}
             >
               {leftGrillButtonText()}
             </Button>
             {warns0 && <WarningLine />}
           </div>
-          <div>
+          <div className="min-w-0">
             <Button
               onClick={() => onSelect(1)}
-              className="w-full"
-              disabled={loading || isGrill1Busy} // Disable if busy or loading state
+              size="sm"
+              className="min-h-[44px] w-full rounded-xl px-2.5"
+              disabled={loading || isGrill1Busy}
               variant={isGrill1Busy ? "secondary" : "primary"}
             >
               {rightGrillButtonText()}
@@ -95,8 +95,8 @@ export function SelectGrillModal({ isOpen, onClose, onSelect, program, loading =
             {warns1 && <WarningLine />}
           </div>
         </div>
-        <div className="flex gap-3 mt-6">
-          <Button onClick={onClose} variant="secondary" className="flex-1" disabled={loading}>Utzi</Button>
+        <div className="mt-6 flex gap-3">
+          <Button onClick={onClose} variant="secondary" className="min-h-[44px] flex-1 rounded-xl" disabled={loading}>Utzi</Button>
         </div>
       </div>
     </Modal>

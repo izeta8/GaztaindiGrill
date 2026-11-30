@@ -52,15 +52,15 @@ export function UserSelectionModal() {
       dismissible={dismissible}
     >
       <div className="p-6">
-        <h3 className="text-lg font-semibold text-gray-900 mb-1">¿Quién eres?</h3>
+        <h3 className="text-lg font-semibold text-gray-900 mb-1">Nor zara?</h3>
         <p className="text-sm text-gray-500 mb-4">
-          Se recordará en este navegador para no volver a preguntártelo.
+          Nabigatzaile honetan gordeko da berriro ez galdetzeko.
         </p>
 
         <div className="flex items-end gap-2">
           <div className="flex-1">
             <Select
-              label="Usuario"
+              label="Erabiltzailea"
               value={selectedId}
               onChange={setSelectedId}
               options={users.map((u) => ({ value: String(u.id), label: u.name }))}
@@ -70,7 +70,7 @@ export function UserSelectionModal() {
           <Button
             onClick={() => setShowCreateField(!showCreateField)}
             variant="secondary"
-            ariaLabel="Crear usuario"
+            ariaLabel="Erabiltzailea sortu"
           >
             <Plus className="w-4 h-4" />
           </Button>
@@ -80,10 +80,10 @@ export function UserSelectionModal() {
           <div className="mt-4 flex items-end gap-2">
             <div className="flex-1">
               <Input
-                label="Nombre del nuevo usuario"
+                label="Erabiltzaile berriaren izena"
                 value={newUserName}
                 onChange={setNewUserName}
-                placeholder="Ej: Julen"
+                placeholder="Adib.: Julen"
                 required
               />
             </div>
@@ -91,7 +91,7 @@ export function UserSelectionModal() {
               onClick={handleCreate}
               disabled={isCreating || !newUserName.trim()}
             >
-              {isCreating ? 'Creando...' : 'Crear'}
+              {isCreating ? 'Sortzen...' : 'Sortu'}
             </Button>
           </div>
         )}
@@ -99,11 +99,11 @@ export function UserSelectionModal() {
         <div className="flex gap-3 mt-6">
           {dismissible && (
             <Button onClick={closeUserModal} variant="secondary" className="flex-1">
-              Cancelar
+              Utzi
             </Button>
           )}
           <Button onClick={handleConfirm} className="flex-1" disabled={!selectedId}>
-            Continuar
+            Jarraitu
           </Button>
         </div>
       </div>

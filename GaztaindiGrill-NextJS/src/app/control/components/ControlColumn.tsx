@@ -34,7 +34,7 @@ export function ControlColumn({ label, isConnected, isRunning, commands, grillSt
                 <Button
                   onClick={commands.handleResetRotation}
                   disabled={!isConnected || isRunning}
-                  ariaLabel="Poner a cero la rotación"
+                  ariaLabel="Biraketa zeroan jarri"
                   className="absolute right-full top-1/2 -translate-y-1/2 mr-[8px] h-[48px] w-[48px] rounded-full px-[0px] py-[0px] border-none shadow-sm bg-blue-600 hover:bg-blue-700 text-white"
                 >
                   <Crosshair className="h-[20px] w-[20px]" />

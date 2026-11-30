@@ -24,30 +24,30 @@ export const getStepDescription = (step: ProgramStep): ReactNode => {
   if (step.temperature != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Temperatura:</span> {step.temperature}°C</div>
+        <div><span className="font-medium">Tenperatura:</span> {step.temperature}°C</div>
       </div>
     )
   }
   if (step.position != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Posición:</span> {step.position}</div>
+        <div><span className="font-medium">Posizioa:</span> {step.position}</div>
       </div>
     )
   }
   if (step.rotation != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Inclinación:</span> {step.rotation}°</div>
+        <div><span className="font-medium">Inklinazioa:</span> {step.rotation}°</div>
       </div>
     )
   }
   if (step.time != null) {
     return (
       <div className="leading-tight">
-        <div><span className="font-medium">Espera:</span> {formatSeconds(step.time)}</div>
+        <div><span className="font-medium">Itxaronaldia:</span> {formatSeconds(step.time)}</div>
       </div>
     )
   }
-  return <div className="leading-tight">Paso desconocido</div>
+  return <div className="leading-tight">Pauso ezezaguna</div>
 }

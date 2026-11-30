@@ -42,7 +42,7 @@ function Loader() {
     <Html center>
       <div className="flex flex-col items-center justify-center">
         <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mb-2"></div>
-        <p className="text-blue-600 font-medium whitespace-nowrap">Cargando parrilla...</p>
+        <p className="text-blue-600 font-medium whitespace-nowrap">Parrilla kargatzen...</p>
       </div>
     </Html>
   )

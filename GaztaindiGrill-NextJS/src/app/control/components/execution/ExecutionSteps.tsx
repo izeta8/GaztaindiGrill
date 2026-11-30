@@ -23,7 +23,7 @@ function WaitCountdown({ step }: { step: RunningProgramStep }) {
 
   return (
     <span className="flex-shrink-0 text-[11px] font-bold tabular-nums text-blue-600">
-      quedan {formatDuration(Math.max(0, step.time! - elapsed))}
+      {formatDuration(Math.max(0, step.time! - elapsed))} falta
     </span>
   );
 }
@@ -36,7 +36,7 @@ const isEditable = (step: RunningProgramStep, index: number, currentStepIndex: n
 export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: ExecutionStepsProps) {
   return (
     <div className="mb-6">
-      <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 px-1">Secuencia</h4>
+      <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 px-1">Sekuentzia</h4>
       <div className="space-y-1.5 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
         {steps.map((step, index) => {
           const isPast = index < currentStepIndex;
@@ -77,7 +77,7 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
                   <button
                     type="button"
                     onClick={() => onEdit(index)}
-                    aria-label={`Editar paso ${index + 1} en esta ejecución`}
+                    aria-label={`Editatu ${index + 1}. pausoa exekuzio honetan`}
                     className="flex-shrink-0 p-1.5 rounded-md text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
                   >
                     <Pencil className="h-3.5 w-3.5" />

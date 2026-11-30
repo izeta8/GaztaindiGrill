@@ -6,19 +6,19 @@ export async function GET() {
   try {
     return Response.json(await listCategories())
   } catch (e) {
-    return fail(`Error obteniendo las categorias: ${describe(e)}`, 500)
+    return fail(`Errorea kategoriak eskuratzean: ${describe(e)}`, 500)
   }
 }
 
 export async function POST(request: Request) {
   const parsed = createNamedSchema.safeParse(await readJson(request))
-  if (!parsed.success) return fail('El nombre es requerido', 400)
+  if (!parsed.success) return fail('Izena derrigorrezkoa da', 400)
 
   try {
     const id = await createCategory(parsed.data.name)
-    return Response.json({ success: true, message: 'Categoria creada correctamente', id }, { status: 201 })
+    return Response.json({ success: true, message: 'Kategoria behar bezala sortu da', id }, { status: 201 })
   } catch (e) {
-    if (isDuplicateEntry(e)) return fail('Ya existe una categoría con ese nombre', 409)
-    return fail(`Error creando la categoria: ${describe(e)}`, 500)
+    if (isDuplicateEntry(e)) return fail('Badago izen hori duen kategoria bat', 409)
+    return fail(`Errorea kategoria sortzean: ${describe(e)}`, 500)
   }
 }

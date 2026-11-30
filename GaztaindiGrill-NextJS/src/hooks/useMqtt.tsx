@@ -195,7 +195,7 @@ export function MqttProvider({ config, children }: { config: MqttConfig, childre
     
     if (espStatusRef.current !== ConnectionStatus.Online && topic !== TOPICS.GLOBAL.LWT) {
       console.warn(`[MQTT] Attempting to publish to "${topic}" while ESP32 status is ${espStatusRef.current}`)
-      toast.warning(`Se ha enviado una orden a la parrilla pero está apagada: ${topic}`)
+      toast.warning(`Agindua bidali zaio parrillari, baina itzalita dago: ${topic}`)
     }
 
     console.log(`[MQTT] Publishing to "${topic}": ${payload.substring(0, 50)}${payload.length > 50 ? '...' : ''}`)

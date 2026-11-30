@@ -22,7 +22,7 @@ export function ExecutionTabs({ activeTab, hasProgram0, hasProgram1, onTabChange
         }`}
       >
         {!hasProgram0 && <Lock className="h-3 w-3" />}
-        Parrilla Izquierda 
+        Ezkerreko parrilla 
         {hasProgram0 && <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />}
       </button>
 
@@ -38,7 +38,7 @@ export function ExecutionTabs({ activeTab, hasProgram0, hasProgram1, onTabChange
         }`}
       >
         {!hasProgram1 && <Lock className="h-3 w-3" />}
-        Parrilla Derecha
+        Eskuineko parrilla
         {hasProgram1 && <span className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse" />}
       </button>
     </div>

@@ -6,19 +6,19 @@ export async function GET() {
   try {
     return Response.json(await listActiveUsers())
   } catch (e) {
-    return fail(`Error obteniendo los usuarios: ${describe(e)}`, 500)
+    return fail(`Errorea erabiltzaileak eskuratzean: ${describe(e)}`, 500)
   }
 }
 
 export async function POST(request: Request) {
   const parsed = createNamedSchema.safeParse(await readJson(request))
-  if (!parsed.success) return fail('El nombre es requerido', 400)
+  if (!parsed.success) return fail('Izena derrigorrezkoa da', 400)
 
   try {
     const id = await createUser(parsed.data.name)
-    return Response.json({ success: true, message: 'Usuario creado correctamente', id }, { status: 201 })
+    return Response.json({ success: true, message: 'Erabiltzailea behar bezala sortu da', id }, { status: 201 })
   } catch (e) {
-    if (isDuplicateEntry(e)) return fail('Ya existe un usuario con ese nombre', 409)
-    return fail(`Error creando el usuario: ${describe(e)}`, 500)
+    if (isDuplicateEntry(e)) return fail('Badago izen hori duen erabiltzaile bat', 409)
+    return fail(`Errorea erabiltzailea sortzean: ${describe(e)}`, 500)
   }
 }

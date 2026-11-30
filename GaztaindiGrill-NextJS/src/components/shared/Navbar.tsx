@@ -9,22 +9,22 @@ import { HaMenuButton } from "@/components/shared/HaMenuButton";
 
 const NAV_ITEMS = [
   {
-    label: "Control",
+    label: "Kontrola",
     href: "/control",
     icon: ArrowUpDown,
   },
   {
-    label: "Modos",
+    label: "Moduak",
     href: "/mode",
     icon: AlignHorizontalDistributeCenter,
   },
   {
-    label: "Lista",
+    label: "Zerrenda",
     href: "/programs/list",
     icon: List,
   },
   {
-    label: "Crear",
+    label: "Sortu",
     href: "/programs/create",
     icon: PlusCircle,
   },
@@ -70,7 +70,7 @@ export function Navbar() {
                   isPublishing ? "opacity-100 scale-125 bg-blue-400 shadow-blue-400" : "opacity-20 scale-100 bg-gray-400 shadow-none"
                 )} 
               />
-              <span className="sr-only">MQTT Activity</span>
+              <span className="sr-only">MQTT jarduera</span>
             </div>
           </div>
         </div>

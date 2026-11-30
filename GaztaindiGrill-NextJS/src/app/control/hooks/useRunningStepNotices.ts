@@ -42,7 +42,7 @@ const simulateNotices = (
     const approximate = held || simulated.holding !== null;
 
     const notice = stepNotice(simulated);
-    return notice && approximate ? { ...notice, text: `${notice.text} (aproximado)` } : notice;
+    return notice && approximate ? { ...notice, text: `${notice.text} (gutxi gorabehera)` } : notice;
   });
 };
 

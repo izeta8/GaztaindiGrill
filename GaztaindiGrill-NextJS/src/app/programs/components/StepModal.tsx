@@ -89,20 +89,20 @@ export function StepModal({
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6">
         <h3 className="text-lg font-semibold text-gray-900 mb-4" id="step-modal-title">
-          {editingStep !== null ? 'Editar Paso' : 'Añadir Nuevo Paso'}
+          {editingStep !== null ? 'Pausoa editatu' : 'Pauso berria gehitu'}
         </h3>
 
         <div className="space-y-4">
           <Select
-            label="Tipo de Paso"
+            label="Pauso mota"
             value={stepForm.type}
             onChange={(value) => setStepForm(prev => ({ ...prev, type: value as StepType }))}
             disabled={lockedType}
             options={[
-              { value: 'temperature', label: 'Temperatura' },
-              { value: 'position', label: 'Posición' },
-              { value: 'rotation', label: 'Rotación' },
-              { value: 'wait', label: 'Espera' }
+              { value: 'temperature', label: 'Tenperatura' },
+              { value: 'position', label: 'Posizioa' },
+              { value: 'rotation', label: 'Biraketa' },
+              { value: 'wait', label: 'Itxaronaldia' }
             ]}
             required
           />
@@ -110,7 +110,7 @@ export function StepModal({
           {stepForm.type === 'temperature' && (
             <>
               <Input
-                label="Temperatura (°C)"
+                label="Tenperatura (°C)"
                 type="number"
                 value={stepForm.temperature}
                 onChange={(value) => setStepForm(prev => ({ ...prev, temperature: value }))}
@@ -125,7 +125,7 @@ export function StepModal({
           {stepForm.type === 'position' && (
             <>
               <Input
-                label={referenceType === 'relative' ? "Posición Relativa (%)" : "Posición (%)"}
+                label={referenceType === 'relative' ? "Posizio erlatiboa (%)" : "Posizioa (%)"}
                 type="number"
                 value={stepForm.position}
                 onChange={(value) => {
@@ -150,7 +150,7 @@ export function StepModal({
           {stepForm.type === 'rotation' && (
             <>
               <Input
-                label="Rotación (°)"
+                label="Biraketa (°)"
                 type="number"
                 value={stepForm.rotation}
                 onChange={(value) => {
@@ -173,7 +173,7 @@ export function StepModal({
           {stepForm.type === 'wait' && (
             <div className="grid grid-cols-2 gap-3">
               <Input
-                label="Minutos"
+                label="Minutuak"
                 type="number"
                 value={minutesStr}
                 onChange={onMinutesChange}
@@ -182,7 +182,7 @@ export function StepModal({
                 required
               />
               <Input
-                label="Segundos"
+                label="Segundoak"
                 type="number"
                 value={secondsStr}
                 onChange={onSecondsChange}
@@ -213,7 +213,7 @@ export function StepModal({
             variant="secondary"
             className="flex-1"
           >
-            Cancelar
+            Utzi
           </Button>
           <Button
             onClick={onSubmit}
@@ -226,7 +226,7 @@ export function StepModal({
               (stepForm.type === 'wait' && !stepForm.time)
             }
           >
-            {editingStep !== null ? 'Actualizar' : 'Añadir'}
+            {editingStep !== null ? 'Eguneratu' : 'Gehitu'}
           </Button>
         </div>
       </div>

@@ -100,15 +100,15 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
   return (
     <div className="p-6">
       <h3 className="text-lg font-semibold text-gray-900 mb-1">
-        {hasRotor ? 'Parrilla izquierda' : 'Parrilla derecha'}
+        {hasRotor ? 'Ezkerreko parrilla' : 'Eskuineko parrilla'}
       </h3>
       <p className="text-sm text-gray-500 mb-4">
-        Posición actual: {grillState.position}%{hasRotor && ` · ${grillState.rotation}°`}
+        Uneko posizioa: {grillState.position}%{hasRotor && ` · ${grillState.rotation}°`}
       </p>
 
       {hasRotor && (
         <div className="flex gap-1 p-1 mb-3 bg-gray-100 rounded-xl">
-          {([['height', 'Altura'], ['rotation', 'Giro']] as const).map(([value, label]) => (
+          {([['height', 'Altuera'], ['rotation', 'Bira']] as const).map(([value, label]) => (
             <button
               key={value}
               onClick={() => setMode(value)}
@@ -139,7 +139,7 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
         <div className="absolute bottom-3 left-1/2 -translate-x-1/2">
           {mode === 'height' || !hasRotor ? (
             <ValueField
-              label="Posición objetivo"
+              label="Helburuko posizioa"
               value={positionDraft}
               unit="%"
               onChange={handlePositionDraft}
@@ -147,7 +147,7 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
             />
           ) : (
             <ValueField
-              label="Inclinación objetivo"
+              label="Helburuko inklinazioa"
               value={rotationDraft}
               unit="°"
               onChange={handleRotationDraft}
@@ -159,10 +159,10 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
 
       <div className="flex gap-3 mt-6">
         <Button onClick={onClose} variant="secondary" className="flex-1">
-          Cancelar
+          Utzi
         </Button>
         <Button onClick={handleMove} className="flex-1" disabled={isLocked}>
-          Mover
+          Mugitu
         </Button>
       </div>
     </div>

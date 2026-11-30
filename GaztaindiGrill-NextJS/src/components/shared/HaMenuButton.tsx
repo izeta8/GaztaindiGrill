@@ -38,7 +38,7 @@ export function HaMenuButton() {
     <button
       type="button"
       onClick={toggleMenu}
-      aria-label="Abrir menú"
+      aria-label="Ireki menua"
       className="shrink-0 mr-[4px] p-[8px] rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground min-[870px]:hidden"
     >
       <Menu className="h-[20px] w-[20px]" />

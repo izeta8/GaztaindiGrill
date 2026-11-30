@@ -37,7 +37,7 @@ export const Select: React.FC<SelectProps> = ({
         disabled ? 'bg-gray-100 text-gray-500 cursor-not-allowed opacity-70' : ''
       }`}
     >
-      <option value="">Seleccionar...</option>
+      <option value="">Hautatu...</option>
       {options.map((option) => (
         <option key={option.value} value={option.value}>
           {option.label}

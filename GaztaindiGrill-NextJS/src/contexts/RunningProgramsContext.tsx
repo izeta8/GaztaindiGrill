@@ -47,7 +47,7 @@ export function RunningProgramsProvider({ children }: { children: React.ReactNod
 
     } catch (error) {
       console.error("[MQTT Handler] Error processing status message:", error);
-      toast.error("Error processing MQTT data.");
+      toast.error("Errorea MQTT datuak prozesatzean.");
     }
   }, []);
 

@@ -51,14 +51,14 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
     return (
       <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-8 mt-8 text-center flex flex-col items-center gap-3 animate-in fade-in duration-500">
         <LayoutGrid className="h-8 w-8 text-gray-200" />
-        <p className="text-gray-400 font-medium text-sm italic">No hay programas en ejecución actualmente.</p>
+        <p className="text-gray-400 font-medium text-sm italic">Une honetan ez dago programarik martxan.</p>
       </div>
     );
   }
 
   const runningProgram = runningPrograms[activeTab];
   const currentStepIndex = runningProgram?.currentStepIndex ?? -1;
-  const programName = runningProgram?.name || (runningProgram?.programId ? `Programa #${runningProgram.programId}` : 'Desconocido');
+  const programName = runningProgram?.name || (runningProgram?.programId ? `${runningProgram.programId}. programa` : 'Ezezaguna');
 
   const referenceType = runningProgram?.referenceType ?? 'absolute';
 
@@ -109,7 +109,7 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
         {!runningProgram ? (
           <div className="py-12 text-center flex flex-col items-center gap-3">
              <div className="w-10 h-10 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
-             <p className="text-gray-400 text-sm italic">Cargando detalles...</p>
+             <p className="text-gray-400 text-sm italic">Xehetasunak kargatzen...</p>
           </div>
         ) : (
           <>
@@ -118,7 +118,7 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
                 {programName}
               </h3>
               <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
-                Paso {currentStepIndex + 1} de {runningProgram.steps.length}
+                {currentStepIndex + 1} / {runningProgram.steps.length} pausoa
               </p>
               {runningProgram.hold && (
                 <TemperatureHoldLine hold={runningProgram.hold} grillIndex={activeTab} />
@@ -140,12 +140,12 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
               variant="secondary"
               className="w-full py-3 mb-2 rounded-lg text-[10px] font-black uppercase tracking-widest active:scale-95 transition-all"
             >
-              <SkipForward className="h-3.5 w-3.5 mr-2" /> Saltar Paso
+              <SkipForward className="h-3.5 w-3.5 mr-2" /> Pausoa saltatu
             </Button>
 
             <Button
               onClick={() => {
-                if (window.confirm(`¿Cancelar programa en parrilla ${activeTab === 0 ? 'Izquierda' : 'Derecha'}?`)) {
+                if (window.confirm(`${activeTab === 0 ? 'Ezkerreko' : 'Eskuineko'} parrillako programa bertan behera utzi?`)) {
                   handleCancelPrograms[activeTab]();
                 }
               }}
@@ -153,7 +153,7 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
               variant="danger"
               className="w-full py-3 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md shadow-red-500/5 hover:shadow-red-500/10 active:scale-95 transition-all"
             >
-              <Pause className="h-3.5 w-3.5 mr-2" /> Cancelar Programa
+              <Pause className="h-3.5 w-3.5 mr-2" /> Programa bertan behera utzi
             </Button>
           </>
         )}
@@ -168,7 +168,7 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
         onSubmit={handleEditSubmit}
         editingStep={editingStep}
         lockedType
-        note={editsWaitUnderWay ? 'Esta espera ya está en marcha: empezará de nuevo con el tiempo que pongas.' : undefined}
+        note={editsWaitUnderWay ? 'Itxaronaldi hau martxan dago jada: jartzen duzun denborarekin berriro hasiko da.' : undefined}
         notice={editNotice}
       />
     </div>

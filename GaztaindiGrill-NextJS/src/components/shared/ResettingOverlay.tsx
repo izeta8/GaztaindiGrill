@@ -22,13 +22,13 @@ export const ResettingOverlay = () => {
         {/* Content */}
         <div className="text-center">
           <h2 className="text-2xl font-bold tracking-tight text-foreground">
-            Reseteando la parrilla
+            Parrilla berrezartzen
           </h2>
 
           <GrillScene />
 
           <p className="text-muted-foreground w-full text-center text-sm">
-            Los actuadores se están reseteando. Por favor, espera.
+            Aktuadoreak berrezartzen ari dira. Itxaron mesedez.
           </p>
         </div>
 

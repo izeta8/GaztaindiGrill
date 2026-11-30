@@ -1,9 +1,9 @@
 "use client"
 
-import { BarChart3, Calendar, Pencil, Play, Tag, Eye, Trash2, User, FlameKindling, MoveVertical } from "lucide-react"
+import { BarChart3, Eye, FlameKindling, MoveVertical, Pencil, Play, Tag, Trash2, User } from "lucide-react"
 import { Button } from "@/components/ui/Button"
 import type { Program } from "@/types"
-import { formatDate } from "@/utils"
+import { cn } from "@/utils"
 import { useState } from "react"
 import { Modal } from "@/components/ui/Modal"
 import { toast } from "sonner"
@@ -14,25 +14,26 @@ interface Props {
   program: Program
   categoryName: string
   stepsCount: number
+  isConnected: boolean
   onViewSteps: (program: Program) => void
   onExecute: (program: Program) => void
   onEdit: (program: Program) => void
+  onDeleted: (programId: number) => void
 }
 
-export function ProgramCard({ program: p, categoryName, stepsCount, onViewSteps, onExecute, onEdit }: Props) {
-  const { runningPrograms, isProgramRunning } = useRunningPrograms();
+export function ProgramCard({ program: p, categoryName, stepsCount, isConnected, onViewSteps, onExecute, onEdit, onDeleted }: Props) {
+  const { runningPrograms, isProgramRunning } = useRunningPrograms()
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmChecked, setConfirmChecked] = useState(false)
 
-  // Check current running status using the context hook
-  const grill0State = runningPrograms[0];
-  const grill1State = runningPrograms[1];
-  const isAnyGrillFree = !grill0State || !grill1State; // Check if at least one grill's data is null
-  const { isRunning: isThisProgramRunning, grillIndex } = isProgramRunning(p.id);
-
-  // Execute button is disabled if this program is already running OR if no grills are free.
-  const canExecute = !isThisProgramRunning && isAnyGrillFree;
+  const grill0State = runningPrograms[0]
+  const grill1State = runningPrograms[1]
+  const isAnyGrillFree = !grill0State || !grill1State
+  const { isRunning: isThisProgramRunning, grillIndex } = isProgramRunning(p.id)
+  const canExecute = isConnected && !isThisProgramRunning && isAnyGrillFree
+  const disabledReason = !isConnected ? 'Konexiorik gabe' : !isAnyGrillFree ? 'Okupatuta' : null
+  const isRelative = p.referenceType === 'relative'
 
   const confirmDelete = async () => {
     if (!p?.id) {
@@ -44,11 +45,11 @@ export function ProgramCard({ program: p, categoryName, stepsCount, onViewSteps,
       const res = await fetch(withBasePath(`/api/programs/${p.id}`), {
         method: 'DELETE',
       })
-      if (!res.ok) throw new Error('No se pudo eliminar el programa') // User text in Spanish
-      toast.success(`Programa "${p.name}" eliminado`) // User text in Spanish
-      window.location.reload() // Reload to reflect deletion
+      if (!res.ok) throw new Error('Ezin izan da programa ezabatu')
+      toast.success(`"${p.name}" programa ezabatu da`)
+      onDeleted(p.id)
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Error al eliminar el programa' // User text in Spanish
+      const msg = e instanceof Error ? e.message : 'Errorea programa ezabatzean'
       toast.error(msg)
     } finally {
       setDeleting(false)
@@ -57,163 +58,225 @@ export function ProgramCard({ program: p, categoryName, stepsCount, onViewSteps,
     }
   }
 
-  return (
-    // Highlight card if this program is running
-    <div className={`p-4 border rounded-lg bg-gray-50 transition-all ${isThisProgramRunning ? 'border-blue-400 ring-2 ring-blue-200' : 'border-gray-200'}`}>
-      <div className="grid grid-cols-1 md:grid-cols-3 items-start">
+  const iconTileClass = cn(
+    'flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-lg',
+    isThisProgramRunning ? 'bg-white text-blue-600' : 'bg-blue-50 text-blue-600',
+  )
 
-        {/* Program Info Section */}
-        <div className="md:col-span-2 min-w-0">
-          <div className="flex flex-wrap justify-between items-center gap-2">
-            {/* Name and ID. The basis makes the badges wrap below before the name shrinks to nothing. */}
-            <div className="flex items-center gap-2 min-w-0 flex-[1_1_12rem]">
-              <div className="flex text-md px-4 gap-2 py-0.5 rounded-full bg-gray-200 w-fit max-w-full text-base items-center">
-                <h3 className="italic font-semibold text-gray-900 truncate" title={p.name}>{p.name}</h3>
-                <span className="italic opacity-75 text-xs whitespace-nowrap"># {p.id}</span>
-              </div>
-            </div>
-            {/* Category and reference type */}
-            <div className="flex items-center gap-2 flex-wrap justify-end">
-              <span className="w-fit text-[11px] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100 inline-flex items-center gap-1" aria-label={`Categoría ${categoryName}`}>
-                <Tag className="h-3.5 w-3.5" /> {categoryName}
-              </span>
-              {p.referenceType === 'relative' ? (
-                <span className="w-fit inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 border border-amber-100">
-                  <MoveVertical className="h-3.5 w-3.5" /> Relativo
-                </span>
-              ) : (
-                <span className="w-fit inline-flex items-center gap-1 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] text-blue-700 border border-blue-100">
-                  <MoveVertical className="h-3.5 w-3.5" /> Absoluto
-                </span>
+  return (
+    <article
+      className={cn(
+        'flex h-full flex-col justify-between rounded-2xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors',
+        isThisProgramRunning
+          ? 'border-blue-200 bg-blue-50/50'
+          : 'border-gray-200/90 bg-white hover:border-blue-200/80',
+      )}
+    >
+      <div>
+        {/* Title + ID on the left, quiet edit/delete icon buttons on the right */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <h2
+              className={cn(
+                'text-base font-semibold leading-snug break-words',
+                isThisProgramRunning ? 'text-blue-700' : 'text-slate-900',
               )}
-            </div>
+            >
+              {p.name}
+            </h2>
+            <span className="shrink-0 text-xs font-medium text-slate-400 tabular-nums">#{p.id}</span>
           </div>
 
-          {/* Description */}
-          <p className="text-sm text-gray-700 my-5">
+          {/* Icon-only buttons stay in px so they never blow up with a large phone font. */}
+          <div className="flex shrink-0 items-center gap-0.5 -mt-1 -mr-1">
+            <button
+              type="button"
+              onClick={() => onEdit(p)}
+              aria-label={`Editatu ${p.name}`}
+              title="Editatu"
+              className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 active:bg-blue-100"
+            >
+              <Pencil className="h-[15px] w-[15px]" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsDeleteOpen(true)}
+              aria-label={`Ezabatu ${p.name}`}
+              title="Ezabatu"
+              className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 active:bg-red-100"
+            >
+              <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        {/* Optional description */}
+        {p.description?.trim() && (
+          <p
+            className={cn(
+              'mt-1.5 text-sm leading-relaxed line-clamp-2',
+              isThisProgramRunning ? 'text-blue-900/80' : 'text-slate-600',
+            )}
+          >
             {p.description}
           </p>
+        )}
 
-          {/* Metadata: two columns while they fit, one with a large font */}
-          <div className="my-6 grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-x-4 gap-y-2 text-xs text-gray-700">
-            <div className="flex items-center gap-2">
-              <User className="h-3.5 w-3.5 text-gray-500" />
-              <span className="font-medium">Creador:</span> {p.userName}
+        {/* Structured metadata on the card surface without an inset fill */}
+        <div
+          className={cn(
+            'mt-3 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-4 gap-y-2.5 border-y py-3',
+            isThisProgramRunning ? 'border-blue-200/60' : 'border-gray-100',
+          )}
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={iconTileClass}>
+              <Tag className="h-[14px] w-[14px]" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-slate-500 leading-none">
+                Kategoria
+              </span>
+              <span className="mt-1 truncate text-xs font-semibold text-slate-800">
+                {categoryName}
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 text-gray-500" />
-              <span className="font-medium">Actualiz.:</span> <span title={formatDate(p.updateDate)}>{formatDate(p.updateDate)}</span>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={iconTileClass}>
+              <MoveVertical className="h-[14px] w-[14px]" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-slate-500 leading-none">
+                Modua
+              </span>
+              <span className="mt-1 truncate text-xs font-semibold text-slate-800">
+                {isRelative ? 'Erlatiboa' : 'Absolutua'}
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-3.5 w-3.5 text-gray-500" />
-              <span className="font-medium">Usos:</span> {p.usageCount ?? 0}
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={iconTileClass}>
+              <User className="h-[14px] w-[14px]" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-slate-500 leading-none">
+                Egilea
+              </span>
+              <span className="mt-1 truncate text-xs font-semibold text-slate-800">
+                {p.userName}
+              </span>
             </div>
-            <div className="flex items-center gap-2">
-              <Calendar className="h-3.5 w-3.5 text-gray-500" />
-              <span className="font-medium">Creación:</span> <span title={formatDate(p.creationDate)}>{formatDate(p.creationDate)}</span>
+          </div>
+
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className={iconTileClass}>
+              <BarChart3 className="h-[14px] w-[14px]" aria-hidden="true" />
+            </span>
+            <div className="flex min-w-0 flex-col">
+              <span className="text-[0.65rem] font-semibold uppercase tracking-wider text-slate-500 leading-none">
+                Erabilerak
+              </span>
+              <span className="mt-1 text-xs font-semibold text-slate-800 tabular-nums">
+                {p.usageCount ?? 0}
+              </span>
             </div>
           </div>
         </div>
+      </div>
 
-        {/* Action Buttons Section */}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] md:flex-col gap-2 md:justify-start justify-end md:items-stretch items-end">
-                             
-        
-          {/* Execute Button */}
-          <Button
+      {/* Compact single-row footer: steps on the left, compact run button on the right */}
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onClick={() => onViewSteps(p)}
+          aria-label={`Ikusi ${p.name} programaren pausoak`}
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-50/80 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 active:bg-blue-200/70"
+        >
+          <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+          <span>{stepsCount === 1 ? 'Pauso 1' : `${stepsCount} pauso`}</span>
+        </button>
+
+        {isThisProgramRunning ? (
+          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700">
+            <FlameKindling className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{grillIndex === 0 ? 'Ezkerrekoan' : 'Eskuinekoan'}</span>
+          </span>
+        ) : (
+          <button
+            type="button"
             onClick={() => onExecute(p)}
-            size="sm"
-            aria-label={`Ejecutar ${p.name}`} // User text in Spanish
-            className="w-full md:w-auto"
             disabled={!canExecute}
-          >
-            {isThisProgramRunning ? (
-                <>
-                    <FlameKindling className="h-4 w-4 mr-2" />
-                    {/* User text in Spanish */}
-                    <span>En Parrilla {grillIndex === 0 ? 'Izq.' : 'Der.'}</span>
-                </>
-            ) : (
-                <>
-                    <Play className="h-4 w-4 mr-2" />
-                    <span>Ejecutar</span>{/* User text in Spanish */}
-                </>
+            aria-label={`Abiarazi ${p.name}`}
+            className={cn(
+              'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',
+              canExecute
+                ? 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800'
+                : 'cursor-not-allowed bg-slate-100 text-slate-500',
             )}
-          </Button>
-
-          {/* Delete Button */}
-          <Button
-            variant="danger"
-            size="sm"
-            aria-label={`Eliminar ${p.name}`} // User text in Spanish
-            className="w-full md:w-auto"
-            onClick={() => setIsDeleteOpen(true)}
           >
-            <Trash2 className="h-4 w-4 mr-2" /> Eliminar {/* User text in Spanish */}
-          </Button>
-
-          {/* Edit Button */}
-          <Button variant="secondary" onClick={() => onEdit(p)} size="sm" aria-label={`Editar ${p.name}`} className="w-full md:w-auto">
-            <Pencil className="h-4 w-4 mr-2" /> Editar {/* User text in Spanish */}
-          </Button>
-
-          {/* View Steps Button */}
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => onViewSteps(p)}
-            aria-label={`Ver pasos de ${p.name}`} // User text in Spanish
-          >
-            <Eye className="h-4 w-4 mr-2" /> Ver pasos ({stepsCount}) {/* User text in Spanish */}
-          </Button>
-
-        </div>
+            {canExecute ? (
+              <>
+                <Play className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true" />
+                <span>Abiarazi</span>
+              </>
+            ) : (
+              <span>{disabledReason}</span>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Delete Confirmation Modal */}
       <Modal isOpen={isDeleteOpen} onClose={() => (deleting ? null : setIsDeleteOpen(false))}>
         <div className="p-5">
-          <h2 id="delete-program-title" className="text-lg font-semibold text-gray-900 mb-2">
-            Confirmar eliminación {/* User text in Spanish */}
+          <h2 id="delete-program-title" className="mb-2 text-lg font-semibold text-slate-900">
+            Ezabatzea baieztatu
           </h2>
-          {/* User text in Spanish */}
-          <p className="text-sm text-gray-700 mb-4">
-            ¿Seguro que deseas eliminar el programa <span className="font-medium">{p.name}</span>?
-            {` `}Tiene <span className="font-medium">{stepsCount}</span> {stepsCount === 1 ? 'paso' : 'pasos'}. Esta acción no se puede deshacer.
+          <p className="mb-4 text-sm text-slate-600">
+            Ziur zaude <span className="font-medium text-slate-900">{p.name}</span> programa ezabatu nahi duzula?
+            {` `}{stepsCount === 1 ? (
+              <>Pauso <span className="font-medium text-slate-900">1</span> du.</>
+            ) : (
+              <><span className="font-medium text-slate-900">{stepsCount}</span> pauso ditu.</>
+            )} Ekintza hau ezin da desegin.
           </p>
-          {/* User text in Spanish */}
-          <label className="flex items-start gap-2 text-sm text-gray-700 mb-4 select-none">
+          <label className="mb-5 flex select-none items-start gap-2.5 text-sm text-slate-700">
             <input
               type="checkbox"
-              className="mt-0.5 h-4 w-4"
+              className="mt-0.5 h-4 w-4 shrink-0"
               checked={confirmChecked}
               onChange={(e) => setConfirmChecked(e.target.checked)}
               disabled={deleting}
-              aria-label="Confirmar eliminación" // User text in Spanish (Accessibility)
+              aria-label="Ezabatzea baieztatu"
             />
-            <span>Entiendo que esta acción es irreversible.</span>{/* User text in Spanish */}
+            <span>Ulertzen dut ekintza hau atzeraezina dela.</span>
           </label>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button
               variant="secondary"
               size="sm"
+              className="min-h-[44px] rounded-xl px-4"
               onClick={() => setIsDeleteOpen(false)}
               disabled={deleting}
             >
-              Cancelar {/* User text in Spanish */}
+              Utzi
             </Button>
             <Button
               variant="danger"
               size="sm"
+              className="min-h-[44px] rounded-xl px-4"
               onClick={confirmDelete}
               disabled={deleting || !confirmChecked}
-              aria-label={`Confirmar eliminación de ${p.name}`} // User text in Spanish (Accessibility)
+              ariaLabel={`Baieztatu ${p.name} ezabatzea`}
             >
-              {deleting ? 'Eliminando...' : 'Eliminar'} {/* User text in Spanish */}
+              {deleting ? 'Ezabatzen...' : 'Ezabatu'}
             </Button>
           </div>
         </div>
       </Modal>
-    </div>
+    </article>
   )
 }

@@ -21,18 +21,18 @@ export function useGrillCommands(grillIndex: number) {
 
   const isConnected = espConnectionStatus === ConnectionStatusEnum.Online && clientConnectionStatus === ConnectionStatusEnum.Online;
   const isLeftGrill = grillIndex === 0;
-  const grillName = isLeftGrill ? 'Izquierda' : 'Derecha';
+  const grillName = isLeftGrill ? 'ezkerreko' : 'eskuineko';
 
   const sendCommand = useCallback(async (topic: string, payload: unknown) => {
     if (!isConnected) {
-      toast.error('MQTT no conectado');
+      toast.error('MQTT ez dago konektatuta');
       return false;
     }
     try {
       await sendMqttCommand(`grill/${grillIndex}/${topic}`, payload);
       return true;
     } catch (error) {
-      toast.error('Error al enviar comando');
+      toast.error('Errorea agindua bidaltzean');
       console.error('MQTT publish error:', error);
       return false;
     }
@@ -50,7 +50,7 @@ export function useGrillCommands(grillIndex: number) {
   const handleSetPosition = useCallback((value: string) => {
     const pos = parseInt(value);
     if (isNaN(pos) || pos < 0 || pos > LIMITS.POSITION_MAX) {
-      toast.error(`Posición debe estar entre 0 y ${LIMITS.POSITION_MAX}`);
+      toast.error(`Posizioak 0 eta ${LIMITS.POSITION_MAX} artean egon behar du`);
       return;
     }
     sendCommand(TOPICS.ACTION.MOVEMENT.SET_POSITION, value);
@@ -59,17 +59,17 @@ export function useGrillCommands(grillIndex: number) {
   const handleSetTemperature = useCallback((value: string) => {
     const temp = parseInt(value);
     if (isNaN(temp) || temp < 0 || temp > LIMITS.TEMP_MAX) {
-      toast.error(`Temperatura debe estar entre 0 y ${LIMITS.TEMP_MAX}°C`);
+      toast.error(`Tenperaturak 0 eta ${LIMITS.TEMP_MAX}°C artean egon behar du`);
       return;
     }
-    toast.info("Funcionalidad (Set Temperature) pendiente de implementación en el firmware.");
+    toast.info("Tenperatura ezartzeko funtzioa oraindik inplementatu gabe dago firmwarean.");
   }, []);
 
   const handleSetRotation = useCallback((value: string) => {
     if (!isLeftGrill) return;
     const rot = parseInt(value);
     if (isNaN(rot) || rot < 0 || rot > LIMITS.ROTATION_MAX) {
-      toast.error(`Rotación debe estar entre 0 y ${LIMITS.ROTATION_MAX}°`);
+      toast.error(`Biraketak 0 eta ${LIMITS.ROTATION_MAX}° artean egon behar du`);
       return;
     }
     sendCommand(TOPICS.ACTION.MOVEMENT.SET_ROTATION, value);
@@ -79,11 +79,11 @@ export function useGrillCommands(grillIndex: number) {
   const handleSetPose = useCallback((position: number, rotation: number) => {
     if (!isLeftGrill) return;
     if (position < 0 || position > LIMITS.POSITION_MAX) {
-      toast.error(`Posición debe estar entre 0 y ${LIMITS.POSITION_MAX}`);
+      toast.error(`Posizioak 0 eta ${LIMITS.POSITION_MAX} artean egon behar du`);
       return;
     }
     if (rotation < 0 || rotation >= LIMITS.ROTATION_MAX) {
-      toast.error(`Rotación debe estar entre 0 y ${LIMITS.ROTATION_MAX - 1}°`);
+      toast.error(`Biraketak 0 eta ${LIMITS.ROTATION_MAX - 1}° artean egon behar du`);
       return;
     }
     sendCommand(TOPICS.ACTION.MOVEMENT.SET_POSE, { position, rotation });
@@ -92,14 +92,14 @@ export function useGrillCommands(grillIndex: number) {
   // Confirmed because it moves the reference every rotation is measured from.
   const handleResetRotation = useCallback(async () => {
     if (!isLeftGrill) return;
-    if (!window.confirm('¿Deseas poner la rotación en punto 0?')) return;
+    if (!window.confirm('Biraketa 0 puntuan jarri nahi duzu?')) return;
     if (await sendCommand(TOPICS.ACTION.MOVEMENT.RESET_ROTATION, '')) {
-      toast.success('Cero de la rotación actualizado');
+      toast.success('Biraketaren zero puntua eguneratu da');
     }
   }, [isLeftGrill, sendCommand]);
 
   const handleCancelProgram = useCallback(async () => {
-    if (window.confirm(`¿Estás seguro de cancelar el programa en la parrilla ${grillName.toLowerCase()}?`)) {
+    if (window.confirm(`Ziur zaude ${grillName} parrillako programa bertan behera utzi nahi duzula?`)) {
       
       // Send command to ESP32 to cancel the program.
       sendCommand(TOPICS.ACTION.PROGRAM.CANCEL, '');

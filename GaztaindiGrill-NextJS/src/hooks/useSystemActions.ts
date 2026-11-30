@@ -10,36 +10,36 @@ export function useSystemActions() {
 
   const handleSystemReset = async () => {
     if (!isConnected) {
-      toast.error('No se puede resetear: Sistema desconectado')
+      toast.error('Ezin da berrezarri: sistema deskonektatuta dago')
       return false
     }
 
     try {
       // Send restart command to the global topic
       await sendCommand(`grill/${TOPICS.GLOBAL.RESTART}`, "restart")
-      toast.success('Comando de reseteo enviado')
+      toast.success('Berrezartzeko agindua bidalita')
       return true
     } catch (error) {
       console.error('Failed to send reset command:', error)
-      toast.error('Error al enviar el comando de reseteo')
+      toast.error('Errorea berrezartzeko agindua bidaltzean')
       return false
     }
   }
 
   const handleEmergencyStop = async () => {
     if (!isConnected) {
-      toast.error('No se puede detener: Sistema desconectado')
+      toast.error('Ezin da gelditu: sistema deskonektatuta dago')
       return false
     }
 
     try {
       // Send emergency stop command to the global topic
       await sendCommand(`grill/${TOPICS.GLOBAL.EMERGENCY_STOP}`, "stop")
-      toast.success('PARADA DE EMERGENCIA ENVIADA')
+      toast.success('LARRIALDIKO GELDIALDIA BIDALITA')
       return true
     } catch (error) {
       console.error('Failed to send emergency stop command:', error)
-      toast.error('Error al enviar parada de emergencia')
+      toast.error('Errorea larrialdiko geldialdia bidaltzean')
       return false
     }
   }

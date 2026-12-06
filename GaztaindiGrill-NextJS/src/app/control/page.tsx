@@ -49,7 +49,7 @@ function GrillControlContent() {
   }
 
   return (
-    <div className="bg-gray-50 px-2 font-sans">
+    <div className="bg-gray-50 px-[8px] sm:px-2 font-sans">
       <div className="max-w-4xl mx-auto">
 
         {/* Dock */}

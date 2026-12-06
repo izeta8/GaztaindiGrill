@@ -262,7 +262,7 @@ function ProgramsPageContent() {
   const activeFilterCount = activeChips.length
 
   return (
-    <div className="bg-gray-50 px-4 font-sans">
+    <div className="bg-gray-50 px-[12px] sm:px-4 font-sans">
       <GlobalStatusDock />
 
       {/* Bottom padding keeps the last card clear of the fixed status dock. */}

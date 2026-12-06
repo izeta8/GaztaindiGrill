@@ -41,8 +41,8 @@ export function ModeOption({ mode, isCurrent, isChanging, disabledReason, onAppl
         )}
       </div>
 
-      {/* Takes the height left over, so the card fills the screen and the grill shows large */}
-      <div className="relative my-1 min-h-[96px] flex-1">
+      {/* Always the card's full width, so large text makes the page scroll instead of shrinking the video */}
+      <div className="my-1 flex flex-1 items-center">
         <ModeVideo mode={mode.value} />
       </div>
 

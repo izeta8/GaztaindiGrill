@@ -20,7 +20,12 @@ const grills = [0, 1].map((id) => ({
   rotation: 0,
   targetRotation: null,
   spin: 'stop',
+  // MovementManager's rotation guard: lift, turn, then back down. pendingReply is whoever waits for the turn to start.
+  guard: 'idle',
+  pendingRotation: null,
+  positionBeforeRotation: null,
   positionAfterRotation: null,
+  pendingReply: null,
   published: { position: null, rotation: null, vertical: null, spinning: null },
   program: null,
   stepIndex: 0,
@@ -92,12 +97,10 @@ client.on('message', (topic, buffer) => {
       if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
       const degrees = parseInt(value, 10)
       if (!(degrees >= 0 && degrees < 360)) return reply(base, requestId, command, 'rotation_out_of_range')
-      startRotationTo(g, degrees)
+      if (goToRotor(g, degrees, null, { base, requestId, command })) return
       break
     }
     case 'action/movement/set_pose': {
-      // Turns first and moves afterwards, like the guard on the real grill. The safe-height
-      // lift is left out: it changes when the rack arrives, not where it ends up.
       if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
       if (typeof value?.position !== 'number' || typeof value?.rotation !== 'number') {
         return reply(base, requestId, command, 'invalid_json')
@@ -105,8 +108,7 @@ client.on('message', (topic, buffer) => {
       if (!(value.rotation >= 0 && value.rotation < 360)) {
         return reply(base, requestId, command, 'rotation_out_of_range')
       }
-      startRotationTo(g, value.rotation)
-      g.positionAfterRotation = Math.max(0, Math.min(100, value.position))
+      if (goToRotor(g, value.rotation, value.position, { base, requestId, command })) return
       break
     }
     case 'action/movement/reset_rotation':
@@ -188,7 +190,8 @@ function handleSystem(command, value, requestId) {
     publish('grill/current_mode', mode)
   } else if (command === 'emergency_stop') {
     for (const g of grills) {
-      Object.assign(g, { drive: 'stop', targetPosition: null, spin: 'stop', targetRotation: null, positionAfterRotation: null })
+      Object.assign(g, { drive: 'stop', targetPosition: null, spin: 'stop', targetRotation: null })
+      resetGuard(g)
       if (g.program) stopProgram(g)
     }
   }
@@ -199,12 +202,24 @@ function handleSystem(command, value, requestId) {
 const ROTOR_MARGIN = 3
 const ROTATION_MAX_DROP_PCT = 50
 const CLEARANCE_PCT = 10
+const SAFE_ROTATION_POSITION_PCT = 60
 
 // Lowest position a rack at this tilt may sit at without its lower edge reaching the embers.
 function minSafePosition(degrees) {
   const fromHorizontal = ((degrees % 180) + 180) % 180
   if (fromHorizontal <= ROTOR_MARGIN || fromHorizontal >= 180 - ROTOR_MARGIN) return 0
   return Math.min(100, Math.ceil((ROTATION_MAX_DROP_PCT + CLEARANCE_PCT) * Math.abs(Math.sin((degrees * Math.PI) / 180))))
+}
+
+// Lowest position the whole arc from one angle to the other stays safe at; 0 for a turn towards flat.
+function minSafePositionForTurn(from, to) {
+  const forward = (to - from + 360) % 360
+  const span = forward <= 180 ? forward : 360 - forward
+  const start = forward <= 180 ? from : to
+  const covers = (angle) => (angle - start + 360) % 360 <= span
+  const fromFloor = minSafePosition(from)
+  const worst = covers(90) || covers(270) ? SAFE_ROTATION_POSITION_PCT : Math.max(fromFloor, minSafePosition(to))
+  return worst > fromFloor ? worst : 0
 }
 
 // MovementManager::go_to(): a tilted left rack never goes below the floor of its angle.
@@ -221,6 +236,60 @@ function startRotationTo(g, degrees) {
   const down = (Math.round(g.rotation) - degrees + 360) % 360
   g.targetRotation = degrees
   g.spin = up < down ? 'clockwise' : 'counter_clockwise'
+}
+
+// MovementManager::go_to_rotor(). Returns true when the answer waits for a lift to end.
+function goToRotor(g, degrees, finalPosition = null, request = null) {
+  if (!g.hasRotor || !(degrees >= 0 && degrees < 360)) return false
+  const from = Math.round(g.rotation)
+  let turn = (degrees - from + 360) % 360
+  if (turn > 180) turn = 360 - turn
+  // Already at the angle: a set_pose is just a move, and a rotation has nothing to do.
+  if (turn <= ROTOR_MARGIN) {
+    if (finalPosition !== null) goTo(g, finalPosition)
+    return false
+  }
+
+  g.positionAfterRotation = finalPosition
+  const required = Math.max(minSafePositionForTurn(from, degrees), finalPosition ?? 0)
+  const position = Math.round(g.position)
+  if (position < required) {
+    Object.assign(g, { guard: 'lifting', positionBeforeRotation: position, pendingRotation: degrees, pendingReply: request })
+    goTo(g, required)
+    return true
+  }
+  g.guard = 'rotating'
+  startRotationTo(g, degrees)
+  return false
+}
+
+// MovementManager::update_rotation_guard(), after the motors have moved this tick.
+function updateGuard(g) {
+  if (g.guard === 'lifting' && g.targetPosition === null) {
+    g.guard = 'rotating'
+    startRotationTo(g, g.pendingRotation)
+    g.pendingRotation = null
+    if (g.pendingReply) {
+      const { base, requestId, command } = g.pendingReply
+      reply(base, requestId, command)
+      g.pendingReply = null
+    }
+  } else if (g.guard === 'rotating' && g.targetRotation === null) {
+    const destination = g.positionAfterRotation ?? g.positionBeforeRotation
+    if (destination === null) return resetGuard(g)
+    g.guard = 'returning'
+    goTo(g, destination)
+  } else if (g.guard === 'returning' && g.targetPosition === null) {
+    resetGuard(g)
+  }
+}
+
+function resetGuard(g) {
+  Object.assign(g, { guard: 'idle', pendingRotation: null, positionBeforeRotation: null, positionAfterRotation: null })
+}
+
+function hasActiveTarget(g) {
+  return g.targetPosition !== null || g.targetRotation !== null || g.guard !== 'idle'
 }
 
 // The right grill has neither a rotor nor a thermocouple, as in ProgramManager::missing_hardware().
@@ -256,7 +325,8 @@ function publishProgram(g) {
 }
 
 function stopProgram(g) {
-  Object.assign(g, { program: null, drive: 'stop', targetPosition: null, targetRotation: null, positionAfterRotation: null })
+  Object.assign(g, { program: null, drive: 'stop', targetPosition: null, targetRotation: null })
+  resetGuard(g)
   publishProgram(g)
 }
 
@@ -271,14 +341,14 @@ function startStep(g, index) {
   g.stepStage = 'moving'
 
   if (step.action === 'flip' && g.hasRotor) {
-    startRotationTo(g, (Math.round(g.rotation) + 180) % 360)
+    goToRotor(g, (Math.round(g.rotation) + 180) % 360)
   } else if (step.temperature != null) {
     g.stepStage = 'waiting'
     g.waitUntil = now + TEMPERATURE_STEP_MS
   } else if (step.position != null) {
     goTo(g, g.program.referenceType === 'relative' ? g.anchor + step.position : step.position)
   } else if (step.rotation != null && g.hasRotor) {
-    startRotationTo(g, step.rotation)
+    goToRotor(g, step.rotation)
   } else {
     g.stepStage = 'waiting'
     g.waitUntil = now + (step.time || 0) * 1000
@@ -289,7 +359,7 @@ function startStep(g, index) {
 function updateProgram(g) {
   if (!g.program) return
   const now = Date.now()
-  if (g.stepStage === 'moving' && g.targetPosition === null && g.targetRotation === null && g.positionAfterRotation === null) {
+  if (g.stepStage === 'moving' && !hasActiveTarget(g)) {
     g.stepStage = 'waiting'
     g.waitUntil = now + (g.program.steps[g.stepIndex].time || 0) * 1000
   }
@@ -327,11 +397,8 @@ setInterval(() => {
       g.rotation = g.targetRotation
       g.targetRotation = null
       g.spin = 'stop'
-      if (g.positionAfterRotation !== null) {
-        goTo(g, g.positionAfterRotation)
-        g.positionAfterRotation = null
-      }
     }
+    updateGuard(g)
 
     const position = Math.round(g.position)
     if (position !== g.published.position) {

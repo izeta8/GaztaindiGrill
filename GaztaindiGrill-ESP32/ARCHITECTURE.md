@@ -26,6 +26,7 @@ El firmware sigue un diseño orientado a objetos para separar las responsabilida
 -   **`MovementManager`:**
     -   Responsable de todo el movimiento físico: actuador lineal (posición) y motor de rotación (inclinación).
     -   Aloja el **seguro de holgura de rotación** descrito en §6.
+    -   Todo arranque o parada de un motor pasa por sus seis funciones básicas (`go_up_raw()`, `go_down_raw()`, `stop_lineal_actuator_raw()`, `rotate_clockwise()`, `rotate_counter_clockwise()`, `stop_rotor()`), que apuntan lo que hace cada motor. `publish_movement_state()`, en cada vuelta del bucle, lo publica retenido en `status/movement/vertical` y `status/movement/rotation` solo si ha cambiado, así que los mandos de la web reflejan el motor real aunque lo haya movido un programa, la igualación de dual u otro usuario.
 
 -   **`GrillMQTT`:**
     -   Es un "wrapper" o envoltorio que simplifica la comunicación con el broker MQTT. Centraliza la lógica para publicar y suscribirse a topics, parsearlos, etc.

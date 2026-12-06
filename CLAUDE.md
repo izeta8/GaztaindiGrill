@@ -4,7 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Pendiente de probar en el caserío
 
-**El ESP32 está flasheado desde el 03/10/2026, pero lo nuevo está sin probar en la parrilla.**
+**El ESP32 se flasheó el 03/10/2026 y otra vez el 06/12/2026, pero lo nuevo está sin probar en la parrilla.**
+Si el punto 10 no se comporta así, puede que el flasheo del 06/12 fuera anterior a `e43ce0f`: flashear de nuevo.
 Qué probar, con `mosquitto_sub -v -t 'grill/#'` mirando:
 
 1. **Pasos de temperatura en programas** (lo último, ver `.claude/plans/temperature-steps.md`):
@@ -21,10 +22,20 @@ Qué probar, con `mosquitto_sub -v -t 'grill/#'` mirando:
 5. **Parar a mano un `set_pose`:** lanzarlo desde el modal, pararlo con el botón central de los
    controles a mitad de giro, y darle al punto 0 (botón azul). Antes daba `rotor_busy` para siempre.
 6. **Girar hacia plano no sube:** con la rejilla a 20° y al 16 %, `set_rotation 0` gira sin mover
-   la altura; de 0° a 90° desde el 20 % sigue subiendo al 60 %, y de 20° a 60° sube al 54 %.
+   la altura; de 0° a 90° desde el 20 % sigue subiendo al 60 %, y de 20° a 60° sube al 52 %.
 7. **Editar un paso en marcha**: con un programa en una espera, cambiarla desde
    el lápiz de "Secuencia" en `/control`: la espera vuelve a empezar con lo que pongas (poner 10 s
    deja "Espera: 10s" y la cuenta atrás en 10) y el programa guardado en la API no cambia. Editar un paso futuro y ver que se ejecuta con el valor nuevo.
+8. **Suelo de inclinación proporcional** (`3df86a7`): con la rejilla al 0 %, pedir 4° sube solo
+   al 5 % (antes 14 %); a 90° sigue siendo 60 %.
+9. **Cancelar la igualación de dual** (`1a8f739`): pedir dual con las parrillas a alturas
+   distintas, pulsar "Ezeztatu": paran donde estén, vuelve a single y la ventana se cierra en
+   todos los móviles.
+10. **Encuentro a media altura** (`e43ce0f`): de 100 % y 20 %, al pedir dual la de arriba baja y
+    la de abajo sube a la vez y se encuentran en el 60 %. Con la izquierda inclinada, nunca por
+    debajo de su suelo.
+
+Los mandos de `/control` con el movimiento real (`af73a6d`) ya están probados.
 
 Cuando todo esté probado, borrar esta sección.
 

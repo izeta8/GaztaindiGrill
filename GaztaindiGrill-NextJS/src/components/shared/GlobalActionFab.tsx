@@ -27,6 +27,16 @@ export function GlobalActionFab() {
       }
     },
     {
+      // Not MQTT-backed, so it stays available while the grill is offline.
+      label: 'Erabiltzailea aldatu',
+      icon: UserRound,
+      danger: false,
+      disabled: false,
+      onClick: async () => {
+        openUserModal()
+      }
+    },
+    {
       label: 'Larrialdiko geldialdia',
       icon: AlertOctagon,
       danger: true,
@@ -36,16 +46,6 @@ export function GlobalActionFab() {
         if (confirmed) {
           await handleEmergencyStop()
         }
-      }
-    },
-    {
-      // Not MQTT-backed, so it stays available while the grill is offline.
-      label: 'Erabiltzailea aldatu',
-      icon: UserRound,
-      danger: false,
-      disabled: false,
-      onClick: async () => {
-        openUserModal()
       }
     },
   ]

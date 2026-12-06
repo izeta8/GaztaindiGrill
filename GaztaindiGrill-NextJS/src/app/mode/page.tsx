@@ -69,7 +69,7 @@ export default function ModePage() {
   }
 
   return (
-    <div className="bg-gray-50 px-4 font-sans">
+    <div className="bg-gray-50 px-[12px] sm:px-4 font-sans">
       <GlobalStatusDock />
 
       {/* The viewport minus the navbar (56px): the cards share the height. The bottom padding keeps the dock clear. */}

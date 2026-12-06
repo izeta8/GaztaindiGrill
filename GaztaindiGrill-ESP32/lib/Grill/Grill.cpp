@@ -89,6 +89,11 @@ long Grill::get_encoder() {
     return sensor->get_encoder_value();
 }
 
+int Grill::tilt_floor() {
+    if (!movement->has_rotor()) { return 0; }
+    return movement->min_safe_position(sensor->get_rotor_encoder_value());
+}
+
 bool Grill::is_at_top() {
     return sensor->is_at_top();
 }

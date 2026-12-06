@@ -2,7 +2,7 @@
 #include "Grill.h"
 
 DualModeCoordinator::DualModeCoordinator(Grill* grill0, Grill* grill1) 
-    : grill0(grill0), grill1(grill1), resetState(IDLE) {
+    : grill0(grill0), grill1(grill1), resetState(IDLE), meetAt(0), direction0(0), direction1(0) {
 }
 
 bool DualModeCoordinator::are_both_at_top() {
@@ -24,17 +24,37 @@ void DualModeCoordinator::start_reset_sequence() {
         long pos0 = grill0->get_encoder();
         long pos1 = grill1->get_encoder();
 
-        if (pos0 < pos1) {
-            grill0->go_up_raw();
-            grill1->stop_lineal_actuator_raw();
-        } else if (pos1 < pos0) {
-            grill1->go_up_raw();
-            grill0->stop_lineal_actuator_raw();
-        } else {
-            grill0->stop_lineal_actuator_raw();
-            grill1->stop_lineal_actuator_raw();
+        // Both travel at once and meet halfway, rounded up. Never below a tilted rack's floor:
+        // the raw moves used here skip the floor go_to() applies.
+        meetAt = (pos0 + pos1 + 1) / 2;
+        meetAt = max(meetAt, (long)grill0->tilt_floor());
+        meetAt = max(meetAt, (long)grill1->tilt_floor());
+
+        direction0 = (meetAt > pos0) ? 1 : (meetAt < pos0) ? -1 : 0;
+        direction1 = (meetAt > pos1) ? 1 : (meetAt < pos1) ? -1 : 0;
+
+        // Without both readings there is no halfway: the old lower-one-goes-up rule takes over.
+        if (pos0 == GrillConstants::ENCODER_ERROR || pos1 == GrillConstants::ENCODER_ERROR) {
+            direction0 = 0;
+            direction1 = 0;
         }
+
+        drive(grill0, direction0);
+        drive(grill1, direction1);
     }
+}
+
+void DualModeCoordinator::drive(Grill* grill, int direction) {
+    if (direction > 0) { grill->go_up_raw(); }
+    else if (direction < 0) { grill->go_down_raw(); }
+    else { grill->stop_lineal_actuator_raw(); }
+}
+
+// Passing the target counts: the actuator coasts, and turning back would make it hunt.
+bool DualModeCoordinator::has_reached(long position, int direction) {
+    if (direction > 0) { return position >= meetAt; }
+    if (direction < 0) { return position <= meetAt; }
+    return true;
 }
 
 void DualModeCoordinator::update() {
@@ -63,6 +83,13 @@ void DualModeCoordinator::update() {
                 long pos0 = grill0->get_encoder();
                 long pos1 = grill1->get_encoder();
 
+                // Never drive down without knowing where the grill is.
+                if (pos0 == GrillConstants::ENCODER_ERROR || pos1 == GrillConstants::ENCODER_ERROR) {
+                    grill0->stop_lineal_actuator_raw();
+                    grill1->stop_lineal_actuator_raw();
+                    break;
+                }
+
                 // If they are synchronized within the margin, we are ready
                 if (abs(pos0 - pos1) <= GrillConstants::SYNC_MARGIN) {
                     grill0->stop_lineal_actuator_raw();
@@ -72,8 +99,12 @@ void DualModeCoordinator::update() {
                     
                     // Notify the system has been resetted 
                     client.publish(GrillConstants::TOPIC_RESET_STATUS, GrillConstants::PAYLOAD_RESET_READY, true);
+                } else if (!has_reached(pos0, direction0) || !has_reached(pos1, direction1)) {
+                    // Each one stops on its own once it gets to the meeting height
+                    drive(grill0, has_reached(pos0, direction0) ? 0 : direction0);
+                    drive(grill1, has_reached(pos1, direction1) ? 0 : direction1);
                 } else {
-                    // Keep moving the lower one up
+                    // Both there but a coast left them apart: the lower one closes the gap
                     if (pos0 < pos1) {
                         grill0->go_up_raw();
                         grill1->stop_lineal_actuator_raw();

@@ -44,6 +44,8 @@ public:
     int get_temperature();
     long get_encoder();
     bool is_at_top();
+    // Lowest position the rack may sit at with its current tilt; 0 without a rotor.
+    int tilt_floor();
 
     // Sensor updates
     void update_rotor_encoder();

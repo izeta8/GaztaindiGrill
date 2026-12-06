@@ -85,6 +85,34 @@ export function StepModal({
     const newTotal = currentMinutes * 60 + secs
     setStepForm(prev => ({ ...prev, time: String(newTotal) }))
   }
+
+  const onPositionChange = (value: string) => {
+    if (value === '' || value === '-') {
+      setStepForm(prev => ({ ...prev, position: value }))
+      return
+    }
+    const n = Number(value)
+    if (Number.isNaN(n)) return
+    const minVal = referenceType === 'relative' ? -100 : 0
+    const clamped = Math.max(minVal, Math.min(100, Math.floor(n)))
+    setStepForm(prev => ({ ...prev, position: String(clamped) }))
+  }
+
+  const onRotationChange = (value: string) => {
+    const n = Number(value)
+    if (Number.isNaN(n)) {
+      setStepForm(prev => ({ ...prev, rotation: '' }))
+      return
+    }
+    const degrees = Math.max(0, Math.floor(n))
+    setStepForm(prev => ({ ...prev, rotation: String(degrees >= ROTATION_WRAPS_AT ? 0 : degrees) }))
+  }
+
+  const onPreviewDrag = (value: number) => {
+    if (stepForm.type === 'position') onPositionChange(String(value))
+    else onRotationChange(String(((value % 360) + 360) % 360))
+  }
+
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <div className="p-6">
@@ -128,17 +156,7 @@ export function StepModal({
                 label={referenceType === 'relative' ? "Posizio erlatiboa (%)" : "Posizioa (%)"}
                 type="number"
                 value={stepForm.position}
-                onChange={(value) => {
-                  if (value === '' || value === '-') {
-                    setStepForm(prev => ({ ...prev, position: value }))
-                    return
-                  }
-                  const n = Number(value)
-                  if (Number.isNaN(n)) return
-                  const minVal = referenceType === 'relative' ? -100 : 0
-                  const clamped = Math.max(minVal, Math.min(100, Math.floor(n)))
-                  setStepForm(prev => ({ ...prev, position: String(clamped) }))
-                }}
+                onChange={onPositionChange}
                 placeholder={referenceType === 'relative' ? "-20" : "80"}
                 min={referenceType === 'relative' ? -100 : 0}
                 max={100}
@@ -153,15 +171,7 @@ export function StepModal({
                 label="Biraketa (°)"
                 type="number"
                 value={stepForm.rotation}
-                onChange={(value) => {
-                  const n = Number(value)
-                  if (Number.isNaN(n)) {
-                    setStepForm(prev => ({ ...prev, rotation: '' }))
-                    return
-                  }
-                  const degrees = Math.max(0, Math.floor(n))
-                  setStepForm(prev => ({ ...prev, rotation: String(degrees >= ROTATION_WRAPS_AT ? 0 : degrees) }))
-                }}
+                onChange={onRotationChange}
                 placeholder="45"
                 min={0}
                 max={ROTATION_WRAPS_AT - 1}
@@ -199,6 +209,8 @@ export function StepModal({
 
           {showsPreview && (
             <StepPreview
+              kind={stepForm.type === 'position' ? 'position' : 'rotation'}
+              onDrag={onPreviewDrag}
               previousSteps={previousSteps}
               step={draftStep(stepForm)}
               referenceType={referenceType}

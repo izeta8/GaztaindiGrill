@@ -42,6 +42,8 @@ const grills = [0, 1].map((id) => ({
 }))
 let mode = 'single'
 let syncing = false
+// ModeManager::dual_direction: in dual mode, once synced, every height move drives both grills.
+let dualDirection = 'stop'
 
 const client = mqtt.connect(URL, {
   clientId: `fake-grill-${Math.random().toString(16).slice(2, 8)}`,
@@ -89,7 +91,7 @@ client.on('message', (topic, buffer) => {
   switch (command) {
     case 'action/movement/vertical':
       g.targetPosition = null
-      g.drive = value
+      setDrive(g, value)
       break
     case 'action/movement/set_position':
       goTo(g, parseInt(value, 10))
@@ -183,22 +185,28 @@ function handleSystem(command, value, requestId) {
   if (command === 'request_mode_change' && (value === 'single' || value === 'dual')) {
     mode = value
     publish('grill/current_mode', mode, true)
-    // Like DualModeCoordinator: both meet halfway, rounded up. Single mid-sync stops them there.
+    // Like DualModeCoordinator: both meet halfway, rounded up, never below a tilted rack's floor.
+    // Single mid-sync stops them there.
     if (mode === 'dual' && !syncing) {
       syncing = true
+      dualDirection = 'stop'
       publish('grill/reset_status', 'resetting', true)
-      const meetAt = Math.ceil((grills[0].position + grills[1].position) / 2)
-      for (const g of grills) Object.assign(g, { targetPosition: meetAt, drive: meetAt > g.position ? 'up' : meetAt < g.position ? 'down' : 'stop' })
+      const meetAt = Math.max(Math.ceil((grills[0].position + grills[1].position) / 2), minSafePosition(Math.round(grills[0].rotation)))
+      for (const g of grills) {
+        g.syncDirection = meetAt > g.position ? 'up' : meetAt < g.position ? 'down' : 'stop'
+        Object.assign(g, { meetAt, drive: g.syncDirection, targetPosition: null })
+      }
     } else if (mode === 'single' && syncing) {
       syncing = false
-      for (const g of grills) Object.assign(g, { drive: 'stop', targetPosition: null })
+      for (const g of grills) g.drive = 'stop'
       publish('grill/reset_status', 'ready', true)
     }
   } else if (command === 'request_current_mode') {
     publish('grill/current_mode', mode)
   } else if (command === 'emergency_stop') {
     for (const g of grills) {
-      Object.assign(g, { drive: 'stop', targetPosition: null, spin: 'stop', targetRotation: null })
+      Object.assign(g, { targetPosition: null, spin: 'stop', targetRotation: null })
+      setDrive(g, 'stop')
       resetGuard(g)
       if (g.program) stopProgram(g)
     }
@@ -235,7 +243,13 @@ function goTo(g, position) {
   let target = Math.max(0, Math.min(100, position))
   if (g.hasRotor) target = Math.max(target, minSafePosition(Math.round(g.rotation)))
   g.targetPosition = target
-  g.drive = target > g.position ? 'up' : target < g.position ? 'down' : 'stop'
+  setDrive(g, target > g.position ? 'up' : target < g.position ? 'down' : 'stop')
+}
+
+// MovementManager::go_up()/go_down()/stop_lineal_actuator(): in dual mode they steer both grills.
+function setDrive(g, direction) {
+  if (mode === 'dual') dualDirection = direction
+  else g.drive = direction
 }
 
 // MovementManager::start_rotation_to(): the shorter way round, counting down on a tie.
@@ -334,7 +348,8 @@ function publishProgram(g) {
 }
 
 function stopProgram(g) {
-  Object.assign(g, { program: null, drive: 'stop', targetPosition: null, targetRotation: null, hold: null })
+  Object.assign(g, { program: null, targetPosition: null, targetRotation: null, hold: null })
+  setDrive(g, 'stop')
   resetGuard(g)
   publishProgram(g)
 }
@@ -422,6 +437,9 @@ setInterval(() => {
   const step = (POSITION_PER_SECOND * TICK_MS) / 1000
   const turn = (DEGREES_PER_SECOND * TICK_MS) / 1000
 
+  // DualModeCoordinator: synced grills both follow the shared direction.
+  if (mode === 'dual' && !syncing) for (const g of grills) g.drive = dualDirection
+
   for (const g of grills) {
     if (g.drive !== g.published.vertical) {
       g.published.vertical = g.drive
@@ -439,6 +457,11 @@ setInterval(() => {
     if (g.targetPosition !== null && Math.abs(g.targetPosition - g.position) <= step) {
       g.position = g.targetPosition
       g.targetPosition = null
+      setDrive(g, 'stop')
+    }
+    // While syncing each one stops on its own once it gets to the meeting height; passing counts.
+    if (syncing && g.drive !== 'stop' && (g.syncDirection === 'up' ? g.position >= g.meetAt : g.position <= g.meetAt)) {
+      g.position = g.meetAt
       g.drive = 'stop'
     }
 
@@ -467,7 +490,7 @@ setInterval(() => {
     updateProgram(g)
   }
 
-  if (syncing && grills.every((g) => g.targetPosition === null)) {
+  if (syncing && grills.every((g) => g.drive === 'stop')) {
     syncing = false
     publish('grill/reset_status', 'ready', true)
   }

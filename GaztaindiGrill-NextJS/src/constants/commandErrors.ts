@@ -11,6 +11,7 @@ export const COMMAND_ERROR_MESSAGES: Record<string, string> = {
   encoder_not_answering: 'Enkoderrak ez du erantzuten: ezin da programa erlatibo bat abiarazi',
   rotation_unsafe: 'Ezin da biratu: parrillak ezin izan du altuera seguru batera igo',
   no_sensor: 'Parrilla honek ez du termoparerik: programak tenperatura-pausoak ditu',
+  step_not_editable: 'Pauso hau ezin da editatu: amaitu da, ekintza bat da edo mota aldatu nahi zaio',
   rotor_busy: 'Errotorea okupatuta dago: itxaron mugimendua edo martxan dagoen programa amaitu arte',
   resetting: 'Parrilla berrezartzen ari da, itxaron segundo batzuk',
 }

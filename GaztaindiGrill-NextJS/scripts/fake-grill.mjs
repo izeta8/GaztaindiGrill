@@ -119,9 +119,8 @@ client.on('message', (topic, buffer) => {
       break
     case 'action/program/execute':
       if (!Array.isArray(value?.steps)) return reply(base, requestId, command, 'no_steps')
-      if (!g.hasRotor && value.steps.some((s) => s.temperature != null)) {
-        return reply(base, requestId, command, 'no_sensor')
-      }
+      const missing = value.steps.map((s) => missingHardware(g, s)).find(Boolean)
+      if (missing) return reply(base, requestId, command, missing)
       g.program = value
       g.anchor = Math.round(g.position)
       startStep(g, 0)
@@ -148,6 +147,12 @@ client.on('message', (topic, buffer) => {
       const index = value?.index
       if (!Number.isInteger(index) || index < 0 || index >= g.program.steps.length || typeof value?.step !== 'object') {
         return reply(base, requestId, command, 'invalid_json')
+      }
+      // As ProgramManager::edit_step(): a step to come or the wait under way, same type, never an action.
+      const kind = stepKind(g.program.steps[index])
+      const editable = index > g.stepIndex || (index === g.stepIndex && kind === 'time' && g.stepStage === 'waiting')
+      if (!editable || kind === 'action' || stepKind(value.step) !== kind) {
+        return reply(base, requestId, command, 'step_not_editable')
       }
       g.program.steps[index] = value.step
       // A wait under way starts its clock again, as in the firmware.
@@ -191,6 +196,23 @@ function handleSystem(command, value, requestId) {
     }
   }
   reply('grill', requestId, command)
+}
+
+// The right grill has neither a rotor nor a thermocouple, as in ProgramManager::missing_hardware().
+function missingHardware(g, step) {
+  if (g.hasRotor) return null
+  if (step.temperature != null) return 'no_sensor'
+  if (step.rotation != null || step.action === 'flip') return 'no_rotor'
+  return null
+}
+
+function stepKind(step) {
+  if (step.action) return 'action'
+  if (step.temperature != null) return 'temperature'
+  if (step.position != null) return 'position'
+  if (step.rotation != null) return 'rotation'
+  if (step.time > 0) return 'time'
+  return 'none'
 }
 
 // Same shape as ProgramManager::publish_program_status(): the whole program, retained.

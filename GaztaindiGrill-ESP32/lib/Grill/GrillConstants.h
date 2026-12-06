@@ -185,6 +185,7 @@ public:
     static constexpr const char* ERROR_ROTATION_UNSAFE = "rotation_unsafe";
     static constexpr const char* ERROR_ROTOR_BUSY = "rotor_busy";
     static constexpr const char* ERROR_NO_SENSOR = "no_sensor";
+    static constexpr const char* ERROR_STEP_NOT_EDITABLE = "step_not_editable";
 };
 
 #endif

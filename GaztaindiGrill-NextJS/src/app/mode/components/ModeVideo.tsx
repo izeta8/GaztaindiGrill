@@ -13,7 +13,7 @@ interface ModeVideoProps {
 export function ModeVideo({ mode }: ModeVideoProps) {
   return (
     <video
-      className="absolute inset-0 h-full w-full object-contain mix-blend-multiply"
+      className="aspect-[720/594] w-full object-contain mix-blend-multiply"
       autoPlay
       muted
       loop

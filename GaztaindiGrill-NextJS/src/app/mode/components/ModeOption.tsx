@@ -28,7 +28,7 @@ export function ModeOption({ mode, isCurrent, isChanging, disabledReason, onAppl
   return (
     <div
       className={cn(
-        'flex flex-1 flex-col rounded-2xl border border-gray-200 px-4 py-3 md:p-5',
+        'flex flex-1 flex-col rounded-2xl border border-gray-200 px-[16px] py-3 md:p-5',
         isCurrent ? 'bg-blue-50/60' : 'bg-white',
       )}
     >

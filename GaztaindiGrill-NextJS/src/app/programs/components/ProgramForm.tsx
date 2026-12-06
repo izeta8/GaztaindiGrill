@@ -306,7 +306,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 py-4 px-4">
+    <div className="min-h-screen bg-gray-50 py-4 px-[12px] sm:px-4">
       <div className="max-w-2xl mx-auto">
 
         {/* Header */}
@@ -316,7 +316,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
 
         <form onSubmit={handleSubmit} className="space-y-6">
           {/* Basic Information */}
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-[16px] sm:p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Oinarrizko informazioa</h2>
             <div className="space-y-4">
               <Input
@@ -406,7 +406,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
           </div>
 
           {mode === 'edit' && (
-            <div className="bg-white rounded-lg shadow-sm p-6">
+            <div className="bg-white rounded-lg shadow-sm p-[16px] sm:p-6">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">Metadatuak</h2>
               <div className="grid grid-cols-1 gap-4">
                 <Input
@@ -435,7 +435,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
           )}
 
           {/* Steps Section */}
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-[16px] sm:p-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-slate-900">
                 Pausoak <span className="text-sm font-normal text-slate-500 tabular-nums">({steps.length})</span>
@@ -464,13 +464,13 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
             )}
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-[16px] sm:p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-4">Simulazioa</h2>
             <ProgramSimulator steps={steps} referenceType={referenceType} simulationStart={simulationStart} />
           </div>
 
           {/* Submit Section */}
-          <div className="bg-white rounded-lg shadow-sm p-6">
+          <div className="bg-white rounded-lg shadow-sm p-[16px] sm:p-6">
             <Button
               type="submit"
               disabled={isSubmitting || !formData.name || !selectedUserId || steps.length === 0}

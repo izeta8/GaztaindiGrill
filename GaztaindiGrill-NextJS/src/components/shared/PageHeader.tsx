@@ -12,7 +12,7 @@ interface SystemMonitorProps {
 export const PageHeader = ({pageTitle, pageDescription}: SystemMonitorProps) => {
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
+    <div className="bg-white rounded-lg shadow-sm p-[16px] sm:p-6 mb-6">
 
       <div className="text-center mb-4">
         <h1 className="text-2xl font-bold text-gray-900">{pageTitle}</h1>

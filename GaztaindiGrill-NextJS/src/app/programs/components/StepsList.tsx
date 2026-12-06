@@ -28,29 +28,29 @@ export function StepsList({ steps, onMove, onEdit, onDelete }: StepsListProps) {
       {steps.map((step, index) => (
         <div
           key={index}
-          className="flex items-center gap-3 p-4 border border-gray-200 rounded-lg bg-gray-50"
+          className="flex items-center gap-[10px] p-[12px] border border-gray-200 rounded-lg bg-gray-50"
         >
-          <div className="flex items-center gap-2 text-gray-600">
+          <div className="flex shrink-0 items-center gap-2 text-gray-600">
             <span className="font-medium text-sm">#{index + 1}</span>
           </div>
 
-          <div className="flex items-center gap-2 flex-1">
+          <div className="flex min-w-0 flex-1 items-center gap-[8px]">
             <span className="max-[360px]:hidden">{getStepIcon(step)}</span>
-            <span className="text-sm font-medium">
+            <span className="min-w-0 text-sm font-medium">
               {getStepDescription(step)}
             </span>
           </div>
 
-          <div className="grid grid-cols-2 items-center gap-1">
+          <div className="grid shrink-0 grid-cols-2 items-center gap-[4px]">
             <Button
               onClick={() => onMove(index, 'up')}
               variant="secondary"
               size="sm"
               disabled={index === 0}
-              className="p-2"
+              className="h-[36px] w-[36px] !p-0"
               ariaLabel={`Mugitu ${index + 1}. pausoa gora`}
             >
-              <ArrowUp className="h-3 w-3" />
+              <ArrowUp className="h-[14px] w-[14px]" />
             </Button>
 
             <Button
@@ -58,30 +58,30 @@ export function StepsList({ steps, onMove, onEdit, onDelete }: StepsListProps) {
               variant="secondary"
               size="sm"
               disabled={index === steps.length - 1}
-              className="p-2 rotate-180"
+              className="h-[36px] w-[36px] !p-0 rotate-180"
               ariaLabel={`Mugitu ${index + 1}. pausoa behera`}
             >
-              <ArrowUp className="h-3 w-3" />
+              <ArrowUp className="h-[14px] w-[14px]" />
             </Button>
 
             <Button
               onClick={() => onEdit(index)}
               variant="secondary"
               size="sm"
-              className="p-2"
+              className="h-[36px] w-[36px] !p-0"
               ariaLabel={`Editatu ${index + 1}. pausoa`}
             >
-              <Edit2 className="h-3 w-3" />
+              <Edit2 className="h-[14px] w-[14px]" />
             </Button>
 
             <Button
               onClick={() => onDelete(index)}
               variant="danger"
               size="sm"
-              className="p-2"
+              className="h-[36px] w-[36px] !p-0"
               ariaLabel={`Ezabatu ${index + 1}. pausoa`}
             >
-              <Trash2 className="h-3 w-3" />
+              <Trash2 className="h-[14px] w-[14px]" />
             </Button>
           </div>
         </div>

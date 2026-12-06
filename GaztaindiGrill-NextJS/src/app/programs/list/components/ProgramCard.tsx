@@ -66,7 +66,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
   return (
     <article
       className={cn(
-        'flex h-full flex-col justify-between rounded-2xl border p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors',
+        'flex h-full flex-col justify-between rounded-2xl border p-[16px] sm:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors',
         isThisProgramRunning
           ? 'border-blue-200 bg-blue-50/50'
           : 'border-gray-200/90 bg-white hover:border-blue-200/80',

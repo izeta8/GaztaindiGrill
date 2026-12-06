@@ -117,11 +117,14 @@ client.on('message', (topic, buffer) => {
       if (!(value.rotation >= 0 && value.rotation < 360)) {
         return reply(base, requestId, command, 'rotation_out_of_range')
       }
+      // The manoeuvre reads the tilt it starts from, so it cannot begin on top of another one.
+      if (g.program || hasActiveTarget(g)) return reply(base, requestId, command, 'rotor_busy')
       if (goToRotor(g, value.rotation, value.position, { base, requestId, command })) return
       break
     }
     case 'action/movement/reset_rotation':
       if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
+      if (g.program || hasActiveTarget(g)) return reply(base, requestId, command, 'rotor_busy')
       g.rotation = 0
       g.targetRotation = null
       break

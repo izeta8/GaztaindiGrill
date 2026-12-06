@@ -98,6 +98,11 @@ public:
     static constexpr const char* TOPIC_STATE_SENSOR_ROTATION = "status/sensor/rotation";
     static constexpr const char* TOPIC_STATE_SENSOR_TEMP = "status/sensor/temperature";
 
+    // What each motor is really doing, whoever moved it: up/down/stop and clockwise/
+    // counter_clockwise/stop. Retained, published only when it changes.
+    static constexpr const char* TOPIC_STATE_MOVEMENT_VERTICAL = "status/movement/vertical";
+    static constexpr const char* TOPIC_STATE_MOVEMENT_ROTATION = "status/movement/rotation";
+
     static constexpr const char* TOPIC_STATE_PROG_CURRENT = "status/program/current";
 
     // Answer to one command. NOT retained: it is a reply, not state, so replaying it

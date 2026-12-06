@@ -38,6 +38,11 @@ export const TOPICS = {
       ROTATION: 'status/sensor/rotation',
       TEMPERATURE: 'status/sensor/temperature',
     },
+    // What each motor is doing right now, whoever moved it. Retained.
+    MOVEMENT: {
+      VERTICAL: 'status/movement/vertical',
+      ROTATION: 'status/movement/rotation',
+    },
     PROGRAM: {
       CURRENT: 'status/program/current',
     },

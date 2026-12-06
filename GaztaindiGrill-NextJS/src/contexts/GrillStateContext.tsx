@@ -38,8 +38,10 @@ const TOPIC_HANDLERS: Record<string, { key: keyof GrillState; type: 'number' | '
   [TOPICS.STATUS.SENSOR.POSITION]: { key: 'position', type: 'number' },
   [TOPICS.STATUS.SENSOR.TEMPERATURE]: { key: 'temperature', type: 'number' },
   [TOPICS.STATUS.SENSOR.ROTATION]: { key: 'rotation', type: 'number' },
-  [TOPICS.ACTION.MOVEMENT.VERTICAL]: { key: 'movement', type: 'string' },
-  [TOPICS.ACTION.MOVEMENT.ROTATION]: { key: 'rotation_movement', type: 'string' },
+  // The motors' real state, not the last command sent: a program, the dual sync, a mode change
+  // or another user may have moved or stopped them.
+  [TOPICS.STATUS.MOVEMENT.VERTICAL]: { key: 'movement', type: 'string' },
+  [TOPICS.STATUS.MOVEMENT.ROTATION]: { key: 'rotation_movement', type: 'string' },
 };
 
 export function GrillStateProvider({ children }: { children: React.ReactNode }) {

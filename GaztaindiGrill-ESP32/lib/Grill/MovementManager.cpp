@@ -207,8 +207,10 @@ int MovementManager::min_safe_position(int degrees) {
         return 0;
     }
 
-    float drop = GrillConstants::ROTATION_MAX_DROP_PCT * fabs(sin(radians(degrees)));
-    int minimum = (int)ceil(drop) + GrillConstants::CLEARANCE_PCT;
+    // The clearance grows with the tilt like the drop does, so a slight tilt asks for a slight lift.
+    float lift = (GrillConstants::ROTATION_MAX_DROP_PCT + GrillConstants::CLEARANCE_PCT) *
+                 fabs(sin(radians(degrees)));
+    int minimum = (int)ceil(lift);
 
     if (minimum > 100) { minimum = 100; }
     return minimum;

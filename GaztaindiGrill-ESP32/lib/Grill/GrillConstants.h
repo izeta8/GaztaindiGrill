@@ -39,7 +39,7 @@ public:
     // and at 0% the rack reaches the embers, so those 15 cm are half the position range.
     static constexpr int ROTATION_MAX_DROP_PCT = 50;
 
-    // Air left under the tilted edge: 3 cm over a 30 cm travel.
+    // Air left under the edge at 90 degrees: 3 cm over a 30 cm travel. Scaled by the tilt.
     static constexpr int CLEARANCE_PCT = 10;
 
     // Height a turn through 90 or 270 degrees demands before the rotor may start. It is

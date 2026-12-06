@@ -128,7 +128,7 @@ IDLE ──(giro pedido, demasiado bajo)──► LIFTING ──(arriba)──�
 
 El guard avanza en cada iteración del `loop()` desde `GrillSystem::handle_rotor_operations()`, que ya solo se ejecuta para la parrilla 0.
 
-**Cuánto sube.** `min_safe_position(θ) = 50·|sin θ| + CLEARANCE_PCT`, con una excepción: a menos de `ROTOR_MARGIN` de la horizontal (0° o 180°) devuelve 0, porque no hay borde colgando y la parrilla puede bajar del todo.
+**Cuánto sube.** `min_safe_position(θ) = (50 + CLEARANCE_PCT)·|sin θ|`, redondeado hacia arriba: el margen de 3 cm bajo el borde crece con la inclinación igual que la caída, así que a 4° pide un 5 % y a 90° un 60 %, sin saltar de golpe al empezar a inclinar. Con una excepción: a menos de `ROTOR_MARGIN` de la horizontal (0° o 180°) devuelve 0, porque no hay borde colgando y la parrilla puede bajar del todo.
 
 La altura que se exige no es la del ángulo destino sino la del **peor punto del arco recorrido**, que calcula `min_safe_position_for_turn()`. Un volteo de 180° cruza los 90° aunque empiece y acabe en horizontal, así que pide el máximo (`SAFE_ROTATION_POSITION_PCT`, 60 %); un giro de 10° no cruza nada y desde el 20 % no sube. Solo cuenta lo que el giro empeora: si ningún punto del arco cuelga más que la rejilla ahora, no sube nada. Un giro hacia plano (de 20° a 0°, de 90° a 0°) nunca sube, aunque la parrilla esté por debajo del suelo del ángulo del que sale.
 

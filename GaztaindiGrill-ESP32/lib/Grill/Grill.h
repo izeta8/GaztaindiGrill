@@ -49,6 +49,7 @@ public:
     void update_rotor_encoder();
     void update_encoder(); 
     void update_temperature();
+    void publish_movement_state();
 
     // Handle stops
     void handle_rotor_stop();

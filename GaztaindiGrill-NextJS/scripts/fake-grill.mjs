@@ -20,7 +20,7 @@ const grills = [0, 1].map((id) => ({
   targetRotation: null,
   rotationDirection: 'stop',
   positionAfterRotation: null,
-  published: { position: null, rotation: null },
+  published: { position: null, rotation: null, vertical: null, spinning: null },
   program: null,
   stepIndex: 0,
   stepStartUnix: 0,
@@ -258,6 +258,22 @@ setInterval(() => {
   const turn = (DEGREES_PER_SECOND * TICK_MS) / 1000
 
   for (const g of grills) {
+    // The motor's real direction, as the firmware publishes it: a go-to counts as moving too.
+    const vertical = g.targetPosition !== null
+      ? (g.targetPosition > g.position ? 'up' : g.targetPosition < g.position ? 'down' : 'stop')
+      : g.direction
+    if (vertical !== g.published.vertical) {
+      g.published.vertical = vertical
+      publish(`grill/${g.id}/status/movement/vertical`, vertical, true)
+    }
+    const spinning = g.targetRotation !== null
+      ? (((g.targetRotation - g.rotation + 540) % 360) - 180 > 0 ? 'clockwise' : 'counter_clockwise')
+      : g.rotationDirection
+    if (g.hasRotor && spinning !== g.published.spinning) {
+      g.published.spinning = spinning
+      publish(`grill/${g.id}/status/movement/rotation`, spinning, true)
+    }
+
     if (g.targetPosition !== null) {
       const delta = g.targetPosition - g.position
       g.position = Math.abs(delta) <= step ? g.targetPosition : g.position + Math.sign(delta) * step

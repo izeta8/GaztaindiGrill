@@ -152,6 +152,8 @@ Ojo: la API guarda los pasos como **string JSON** (`steps_json`); el cliente hac
 | `grill/{id}/status/sensor/position` | sí | número | Posición del encoder (0–100). Se publica cada `SENSOR_UPDATE_INTERVAL` (1,5 s). |
 | `grill/{id}/status/sensor/rotation` | sí | número | Ángulo del rotor. |
 | `grill/{id}/status/sensor/temperature` | sí | número | Temperatura en °C (PT100). |
+| `grill/{id}/status/movement/vertical` | sí | `up` / `down` / `stop` | Lo que hace de verdad el actuador lineal, lo haya movido quien sea: un mando, un `set_position`, un programa, la igualación de dual o un cambio de modo. `MovementManager::publish_movement_state()` lo publica solo cuando cambia. Los mandos de `/control` se pintan con esto, no con la última orden enviada. |
+| `grill/{id}/status/movement/rotation` | sí | `clockwise` / `counter_clockwise` / `stop` | Lo mismo para el rotor. Solo la parrilla 0. |
 | `grill/{id}/status/program/current` | **sí** | objeto (ver abajo) | Estado **completo** del programa en ejecución. |
 | `grill/{id}/status/result` | no | ver envoltorio | Respuesta a un comando de esa parrilla. |
 | `grill/{id}/log` | no | texto | Trazas del firmware (`GrillMQTT::print()` espeja aquí todo lo que va al serie). |

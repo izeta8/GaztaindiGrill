@@ -104,6 +104,10 @@ void Grill::update_rotor_encoder() {
     sensor->update_rotor_encoder();
 }
 
+void Grill::publish_movement_state() {
+    movement->publish_movement_state();
+}
+
 void Grill::update_temperature() {
     sensor->update_temperature();
 }

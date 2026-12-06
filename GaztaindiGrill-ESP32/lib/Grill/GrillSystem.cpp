@@ -119,7 +119,8 @@ void GrillSystem::update_individual_grills() {
             grills[i]->update_program();    
         
             // Update Home Assistant states
-            grills[i]->update_encoder(); 
+            grills[i]->update_encoder();
+            grills[i]->publish_movement_state();
         }
     }
 }

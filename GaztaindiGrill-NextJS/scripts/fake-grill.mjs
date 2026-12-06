@@ -15,10 +15,11 @@ const grills = [0, 1].map((id) => ({
   hasRotor: id === 0,
   position: 100,
   targetPosition: null,
-  direction: 'stop',
+  // The motors, as the firmware drives them: a go-to only sets a direction and a target.
+  drive: 'stop',
   rotation: 0,
   targetRotation: null,
-  rotationDirection: 'stop',
+  spin: 'stop',
   positionAfterRotation: null,
   published: { position: null, rotation: null, vertical: null, spinning: null },
   program: null,
@@ -77,23 +78,21 @@ client.on('message', (topic, buffer) => {
   switch (command) {
     case 'action/movement/vertical':
       g.targetPosition = null
-      g.direction = value
+      g.drive = value
       break
     case 'action/movement/set_position':
-      g.direction = 'stop'
-      g.targetPosition = Math.max(0, Math.min(100, parseInt(value, 10)))
+      goTo(g, parseInt(value, 10))
       break
     case 'action/movement/rotation':
       if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
       g.targetRotation = null
-      g.rotationDirection = value
+      g.spin = value
       break
     case 'action/movement/set_rotation': {
       if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
       const degrees = parseInt(value, 10)
       if (!(degrees >= 0 && degrees < 360)) return reply(base, requestId, command, 'rotation_out_of_range')
-      g.rotationDirection = 'stop'
-      g.targetRotation = degrees
+      startRotationTo(g, degrees)
       break
     }
     case 'action/movement/set_pose': {
@@ -106,9 +105,7 @@ client.on('message', (topic, buffer) => {
       if (!(value.rotation >= 0 && value.rotation < 360)) {
         return reply(base, requestId, command, 'rotation_out_of_range')
       }
-      g.direction = 'stop'
-      g.rotationDirection = 'stop'
-      g.targetRotation = value.rotation
+      startRotationTo(g, value.rotation)
       g.positionAfterRotation = Math.max(0, Math.min(100, value.position))
       break
     }
@@ -181,21 +178,49 @@ function handleSystem(command, value, requestId) {
       syncing = true
       publish('grill/reset_status', 'resetting', true)
       const meetAt = Math.ceil((grills[0].position + grills[1].position) / 2)
-      for (const g of grills) Object.assign(g, { direction: 'stop', targetPosition: meetAt })
+      for (const g of grills) Object.assign(g, { targetPosition: meetAt, drive: meetAt > g.position ? 'up' : meetAt < g.position ? 'down' : 'stop' })
     } else if (mode === 'single' && syncing) {
       syncing = false
-      for (const g of grills) Object.assign(g, { direction: 'stop', targetPosition: null })
+      for (const g of grills) Object.assign(g, { drive: 'stop', targetPosition: null })
       publish('grill/reset_status', 'ready', true)
     }
   } else if (command === 'request_current_mode') {
     publish('grill/current_mode', mode)
   } else if (command === 'emergency_stop') {
     for (const g of grills) {
-      Object.assign(g, { direction: 'stop', targetPosition: null, rotationDirection: 'stop', targetRotation: null, positionAfterRotation: null })
+      Object.assign(g, { drive: 'stop', targetPosition: null, spin: 'stop', targetRotation: null, positionAfterRotation: null })
       if (g.program) stopProgram(g)
     }
   }
   reply('grill', requestId, command)
+}
+
+// MovementManager's rules, as src/utils/rotation.ts mirrors them, with GrillConstants.h's numbers.
+const ROTOR_MARGIN = 3
+const ROTATION_MAX_DROP_PCT = 50
+const CLEARANCE_PCT = 10
+
+// Lowest position a rack at this tilt may sit at without its lower edge reaching the embers.
+function minSafePosition(degrees) {
+  const fromHorizontal = ((degrees % 180) + 180) % 180
+  if (fromHorizontal <= ROTOR_MARGIN || fromHorizontal >= 180 - ROTOR_MARGIN) return 0
+  return Math.min(100, Math.ceil((ROTATION_MAX_DROP_PCT + CLEARANCE_PCT) * Math.abs(Math.sin((degrees * Math.PI) / 180))))
+}
+
+// MovementManager::go_to(): a tilted left rack never goes below the floor of its angle.
+function goTo(g, position) {
+  let target = Math.max(0, Math.min(100, position))
+  if (g.hasRotor) target = Math.max(target, minSafePosition(Math.round(g.rotation)))
+  g.targetPosition = target
+  g.drive = target > g.position ? 'up' : target < g.position ? 'down' : 'stop'
+}
+
+// MovementManager::start_rotation_to(): the shorter way round, counting down on a tie.
+function startRotationTo(g, degrees) {
+  const up = (degrees - Math.round(g.rotation) + 360) % 360
+  const down = (Math.round(g.rotation) - degrees + 360) % 360
+  g.targetRotation = degrees
+  g.spin = up < down ? 'clockwise' : 'counter_clockwise'
 }
 
 // The right grill has neither a rotor nor a thermocouple, as in ProgramManager::missing_hardware().
@@ -231,7 +256,7 @@ function publishProgram(g) {
 }
 
 function stopProgram(g) {
-  Object.assign(g, { program: null, direction: 'stop', targetPosition: null, targetRotation: null, positionAfterRotation: null })
+  Object.assign(g, { program: null, drive: 'stop', targetPosition: null, targetRotation: null, positionAfterRotation: null })
   publishProgram(g)
 }
 
@@ -246,15 +271,14 @@ function startStep(g, index) {
   g.stepStage = 'moving'
 
   if (step.action === 'flip' && g.hasRotor) {
-    g.targetRotation = (Math.round(g.rotation) + 180) % 360
+    startRotationTo(g, (Math.round(g.rotation) + 180) % 360)
   } else if (step.temperature != null) {
     g.stepStage = 'waiting'
     g.waitUntil = now + TEMPERATURE_STEP_MS
   } else if (step.position != null) {
-    const target = g.program.referenceType === 'relative' ? g.anchor + step.position : step.position
-    g.targetPosition = Math.max(0, Math.min(100, target))
+    goTo(g, g.program.referenceType === 'relative' ? g.anchor + step.position : step.position)
   } else if (step.rotation != null && g.hasRotor) {
-    g.targetRotation = step.rotation
+    startRotationTo(g, step.rotation)
   } else {
     g.stepStage = 'waiting'
     g.waitUntil = now + (step.time || 0) * 1000
@@ -277,42 +301,36 @@ setInterval(() => {
   const turn = (DEGREES_PER_SECOND * TICK_MS) / 1000
 
   for (const g of grills) {
-    // The motor's real direction, as the firmware publishes it: a go-to counts as moving too.
-    const vertical = g.targetPosition !== null
-      ? (g.targetPosition > g.position ? 'up' : g.targetPosition < g.position ? 'down' : 'stop')
-      : g.direction
-    if (vertical !== g.published.vertical) {
-      g.published.vertical = vertical
-      publish(`grill/${g.id}/status/movement/vertical`, vertical, true)
+    if (g.drive !== g.published.vertical) {
+      g.published.vertical = g.drive
+      publish(`grill/${g.id}/status/movement/vertical`, g.drive, true)
     }
-    const spinning = g.targetRotation !== null
-      ? (((g.targetRotation - g.rotation + 540) % 360) - 180 > 0 ? 'clockwise' : 'counter_clockwise')
-      : g.rotationDirection
-    if (g.hasRotor && spinning !== g.published.spinning) {
-      g.published.spinning = spinning
-      publish(`grill/${g.id}/status/movement/rotation`, spinning, true)
+    if (g.hasRotor && g.spin !== g.published.spinning) {
+      g.published.spinning = g.spin
+      publish(`grill/${g.id}/status/movement/rotation`, g.spin, true)
     }
 
-    if (g.targetPosition !== null) {
-      const delta = g.targetPosition - g.position
-      g.position = Math.abs(delta) <= step ? g.targetPosition : g.position + Math.sign(delta) * step
-      if (g.position === g.targetPosition) g.targetPosition = null
-    } else if (g.direction === 'up' || g.direction === 'down') {
-      g.position = Math.max(0, Math.min(100, g.position + (g.direction === 'up' ? step : -step)))
+    if (g.drive === 'up' || g.drive === 'down') {
+      g.position = Math.max(0, Math.min(100, g.position + (g.drive === 'up' ? step : -step)))
+    }
+    // handle_position_stop(): the target stops the motor, whichever way it was driven.
+    if (g.targetPosition !== null && Math.abs(g.targetPosition - g.position) <= step) {
+      g.position = g.targetPosition
+      g.targetPosition = null
+      g.drive = 'stop'
     }
 
-    if (g.targetRotation !== null) {
-      const delta = ((g.targetRotation - g.rotation + 540) % 360) - 180
-      g.rotation = Math.abs(delta) <= turn ? g.targetRotation : (g.rotation + Math.sign(delta) * turn + 360) % 360
-      if (g.rotation === g.targetRotation) {
-        g.targetRotation = null
-        if (g.positionAfterRotation !== null) {
-          g.targetPosition = g.positionAfterRotation
-          g.positionAfterRotation = null
-        }
+    if (g.spin === 'clockwise' || g.spin === 'counter_clockwise') {
+      g.rotation = (g.rotation + (g.spin === 'clockwise' ? turn : -turn) + 360) % 360
+    }
+    if (g.targetRotation !== null && Math.abs(((g.targetRotation - g.rotation + 540) % 360) - 180) <= turn) {
+      g.rotation = g.targetRotation
+      g.targetRotation = null
+      g.spin = 'stop'
+      if (g.positionAfterRotation !== null) {
+        goTo(g, g.positionAfterRotation)
+        g.positionAfterRotation = null
       }
-    } else if (g.rotationDirection === 'clockwise' || g.rotationDirection === 'counter_clockwise') {
-      g.rotation = (g.rotation + (g.rotationDirection === 'clockwise' ? turn : -turn) + 360) % 360
     }
 
     const position = Math.round(g.position)

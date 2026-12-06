@@ -12,6 +12,13 @@ export const parseSteps = (stepsJson: string): ProgramStep[] => {
   }
 }
 
+// The right grill has neither a rotor nor a thermocouple: the firmware refuses these programs there.
+export const needsRotor = (steps: ProgramStep[]) =>
+  steps.some((step) => step.rotation != null || step.action === 'flip')
+
+export const needsSensor = (steps: ProgramStep[]) =>
+  steps.some((step) => step.temperature != null)
+
 export const getStepIcon = (step: ProgramStep) => {
   if (step.temperature != null) return (<Thermometer className="h-4 w-4 flex-shrink-0" />);
   if (step.position != null) return <MoveVertical className="h-4 w-4 flex-shrink-0" />;

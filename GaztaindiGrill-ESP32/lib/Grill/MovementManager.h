@@ -27,6 +27,7 @@ public:
     void rotate_clockwise(int speed);
     void rotate_counter_clockwise(int speed);
     void stop_rotor();
+    void publish_movement_state();
 
     // ------------------- GO_TO ------------------ //
     void go_to(int position);
@@ -88,6 +89,12 @@ private:
     String pendingRotationRequestId;
     String pendingRotationCommand;
     unsigned long liftStartedAt;
+
+    // Payload constants, so a pointer comparison is enough. Published null until the first loop.
+    const char* linearState;
+    const char* rotorState;
+    const char* publishedLinearState;
+    const char* publishedRotorState;
 
     void start_rotation_to(int degrees);
 

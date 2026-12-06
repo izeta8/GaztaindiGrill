@@ -16,8 +16,8 @@ export const minSafePosition = (degrees: number): number => {
   // Horizontal, either face up, has no edge hanging below the axis.
   if (fromHorizontal <= ROTOR_MARGIN || fromHorizontal >= 180 - ROTOR_MARGIN) return 0
 
-  const drop = ROTATION_MAX_DROP_PCT * Math.abs(Math.sin((degrees * Math.PI) / 180))
-  return Math.min(100, Math.ceil(drop) + CLEARANCE_PCT)
+  const lift = (ROTATION_MAX_DROP_PCT + CLEARANCE_PCT) * Math.abs(Math.sin((degrees * Math.PI) / 180))
+  return Math.min(100, Math.ceil(lift))
 }
 
 // Signed degrees the rotor turns: the shorter way round, counting down on a tie.

@@ -89,6 +89,11 @@ long Grill::get_encoder() {
     return sensor->get_encoder_value();
 }
 
+int Grill::tilt_floor() {
+    if (!movement->has_rotor()) { return 0; }
+    return movement->min_safe_position(sensor->get_rotor_encoder_value());
+}
+
 bool Grill::is_at_top() {
     return sensor->is_at_top();
 }
@@ -102,6 +107,10 @@ void Grill::update_encoder() {
 
 void Grill::update_rotor_encoder() {
     sensor->update_rotor_encoder();
+}
+
+void Grill::publish_movement_state() {
+    movement->publish_movement_state();
 }
 
 void Grill::update_temperature() {

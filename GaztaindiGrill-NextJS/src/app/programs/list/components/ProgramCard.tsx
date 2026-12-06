@@ -125,7 +125,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
         {/* Structured metadata on the card surface without an inset fill */}
         <div
           className={cn(
-            'mt-3 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-x-4 gap-y-2.5 border-y py-3',
+            'mt-3 grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] sm:grid-cols-2 gap-x-4 gap-y-2.5 border-y py-3',
             isThisProgramRunning ? 'border-blue-200/60' : 'border-gray-100',
           )}
         >

@@ -18,7 +18,11 @@ MovementManager::MovementManager(int index, GrillMQTT* mqtt, HardwareManager* ha
     positionAfterRotation(GrillConstants::NO_TARGET),
     pendingRotationRequestId(GrillConstants::PAYLOAD_REQUEST_ID_EVERYONE),
     pendingRotationCommand(""),
-    liftStartedAt(0)
+    liftStartedAt(0),
+    linearState(GrillConstants::PAYLOAD_STOP),
+    rotorState(GrillConstants::PAYLOAD_STOP),
+    publishedLinearState(nullptr),
+    publishedRotorState(nullptr)
      {}
 
 
@@ -37,6 +41,7 @@ void MovementManager::go_up() {
 
 void MovementManager::go_up_raw() {
     hardware->drive->setSpeed(-255);
+    linearState = GrillConstants::PAYLOAD_UP;
 }
 
 void MovementManager::go_down() {
@@ -52,6 +57,7 @@ void MovementManager::go_down() {
 
 void MovementManager::go_down_raw() {
     hardware->drive->setSpeed(255);
+    linearState = GrillConstants::PAYLOAD_DOWN;
 }
 
 void MovementManager::stop_lineal_actuator() {
@@ -66,6 +72,7 @@ void MovementManager::stop_lineal_actuator() {
 
 void MovementManager::stop_lineal_actuator_raw() {
     hardware->drive->setSpeed(0);
+    linearState = GrillConstants::PAYLOAD_STOP;
 }
 
 /// ----------- ROTOR ----------- ///
@@ -80,6 +87,7 @@ void MovementManager::rotate_clockwise(int speed)
     if (!has_rotor()) { return; }
     hardware->rotor->set_speed(speed);
     hardware->rotor->rotate_clockwise();
+    rotorState = GrillConstants::PAYLOAD_CLOCKWISE;
 }
 
 void MovementManager::rotate_counter_clockwise(int speed)
@@ -87,12 +95,27 @@ void MovementManager::rotate_counter_clockwise(int speed)
     if (!has_rotor()) { return; }
     hardware->rotor->set_speed(speed);
     hardware->rotor->rotate_counter_clockwise();
+    rotorState = GrillConstants::PAYLOAD_COUNTER_CLOCKWISE;
 }
 
 void MovementManager::stop_rotor()
 {
     if (!has_rotor()) { return; }
     hardware->rotor->stop();
+    rotorState = GrillConstants::PAYLOAD_STOP;
+}
+
+// Called every loop; the motors change from many places, so they are compared here once.
+void MovementManager::publish_movement_state()
+{
+    if (linearState != publishedLinearState) {
+        mqtt->publish_message(mqtt->parse_topic(GrillConstants::TOPIC_STATE_MOVEMENT_VERTICAL), linearState, true);
+        publishedLinearState = linearState;
+    }
+    if (has_rotor() && rotorState != publishedRotorState) {
+        mqtt->publish_message(mqtt->parse_topic(GrillConstants::TOPIC_STATE_MOVEMENT_ROTATION), rotorState, true);
+        publishedRotorState = rotorState;
+    }
 }
 
 void MovementManager::turn_around() {
@@ -207,8 +230,10 @@ int MovementManager::min_safe_position(int degrees) {
         return 0;
     }
 
-    float drop = GrillConstants::ROTATION_MAX_DROP_PCT * fabs(sin(radians(degrees)));
-    int minimum = (int)ceil(drop) + GrillConstants::CLEARANCE_PCT;
+    // The clearance grows with the tilt like the drop does, so a slight tilt asks for a slight lift.
+    float lift = (GrillConstants::ROTATION_MAX_DROP_PCT + GrillConstants::CLEARANCE_PCT) *
+                 fabs(sin(radians(degrees)));
+    int minimum = (int)ceil(lift);
 
     if (minimum > 100) { minimum = 100; }
     return minimum;

@@ -39,7 +39,7 @@ public:
     // and at 0% the rack reaches the embers, so those 15 cm are half the position range.
     static constexpr int ROTATION_MAX_DROP_PCT = 50;
 
-    // Air left under the tilted edge: 3 cm over a 30 cm travel.
+    // Air left under the edge at 90 degrees: 3 cm over a 30 cm travel. Scaled by the tilt.
     static constexpr int CLEARANCE_PCT = 10;
 
     // Height a turn through 90 or 270 degrees demands before the rotor may start. It is
@@ -97,6 +97,11 @@ public:
     static constexpr const char* TOPIC_STATE_SENSOR_POSITION = "status/sensor/position";
     static constexpr const char* TOPIC_STATE_SENSOR_ROTATION = "status/sensor/rotation";
     static constexpr const char* TOPIC_STATE_SENSOR_TEMP = "status/sensor/temperature";
+
+    // What each motor is really doing, whoever moved it: up/down/stop and clockwise/
+    // counter_clockwise/stop. Retained, published only when it changes.
+    static constexpr const char* TOPIC_STATE_MOVEMENT_VERTICAL = "status/movement/vertical";
+    static constexpr const char* TOPIC_STATE_MOVEMENT_ROTATION = "status/movement/rotation";
 
     static constexpr const char* TOPIC_STATE_PROG_CURRENT = "status/program/current";
 

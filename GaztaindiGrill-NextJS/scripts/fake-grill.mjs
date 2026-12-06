@@ -20,7 +20,7 @@ const grills = [0, 1].map((id) => ({
   targetRotation: null,
   rotationDirection: 'stop',
   positionAfterRotation: null,
-  published: { position: null, rotation: null },
+  published: { position: null, rotation: null, vertical: null, spinning: null },
   program: null,
   stepIndex: 0,
   stepStartUnix: 0,
@@ -29,6 +29,7 @@ const grills = [0, 1].map((id) => ({
   anchor: 0,
 }))
 let mode = 'single'
+let syncing = false
 
 const client = mqtt.connect(URL, {
   clientId: `fake-grill-${Math.random().toString(16).slice(2, 8)}`,
@@ -170,6 +171,17 @@ function handleSystem(command, value, requestId) {
   if (command === 'request_mode_change' && (value === 'single' || value === 'dual')) {
     mode = value
     publish('grill/current_mode', mode, true)
+    // Like DualModeCoordinator: both meet halfway, rounded up. Single mid-sync stops them there.
+    if (mode === 'dual' && !syncing) {
+      syncing = true
+      publish('grill/reset_status', 'resetting', true)
+      const meetAt = Math.ceil((grills[0].position + grills[1].position) / 2)
+      for (const g of grills) Object.assign(g, { direction: 'stop', targetPosition: meetAt })
+    } else if (mode === 'single' && syncing) {
+      syncing = false
+      for (const g of grills) Object.assign(g, { direction: 'stop', targetPosition: null })
+      publish('grill/reset_status', 'ready', true)
+    }
   } else if (command === 'request_current_mode') {
     publish('grill/current_mode', mode)
   } else if (command === 'emergency_stop') {
@@ -243,6 +255,22 @@ setInterval(() => {
   const turn = (DEGREES_PER_SECOND * TICK_MS) / 1000
 
   for (const g of grills) {
+    // The motor's real direction, as the firmware publishes it: a go-to counts as moving too.
+    const vertical = g.targetPosition !== null
+      ? (g.targetPosition > g.position ? 'up' : g.targetPosition < g.position ? 'down' : 'stop')
+      : g.direction
+    if (vertical !== g.published.vertical) {
+      g.published.vertical = vertical
+      publish(`grill/${g.id}/status/movement/vertical`, vertical, true)
+    }
+    const spinning = g.targetRotation !== null
+      ? (((g.targetRotation - g.rotation + 540) % 360) - 180 > 0 ? 'clockwise' : 'counter_clockwise')
+      : g.rotationDirection
+    if (g.hasRotor && spinning !== g.published.spinning) {
+      g.published.spinning = spinning
+      publish(`grill/${g.id}/status/movement/rotation`, spinning, true)
+    }
+
     if (g.targetPosition !== null) {
       const delta = g.targetPosition - g.position
       g.position = Math.abs(delta) <= step ? g.targetPosition : g.position + Math.sign(delta) * step
@@ -278,6 +306,11 @@ setInterval(() => {
     }
 
     updateProgram(g)
+  }
+
+  if (syncing && grills.every((g) => g.targetPosition === null)) {
+    syncing = false
+    publish('grill/reset_status', 'ready', true)
   }
 }, TICK_MS)
 

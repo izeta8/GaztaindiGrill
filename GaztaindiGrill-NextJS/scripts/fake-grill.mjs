@@ -90,7 +90,8 @@ client.on('message', (topic, buffer) => {
 
   switch (command) {
     case 'action/movement/vertical':
-      g.targetPosition = null
+      // A manual stop also ends a go-to, but never a program's own target.
+      if (value === 'stop' && !g.program) cancelMove(g)
       setDrive(g, value)
       break
     case 'action/movement/set_position':
@@ -98,7 +99,7 @@ client.on('message', (topic, buffer) => {
       break
     case 'action/movement/rotation':
       if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
-      g.targetRotation = null
+      if (value === 'stop' && !g.program) cancelMove(g)
       g.spin = value
       break
     case 'action/movement/set_rotation': {
@@ -146,6 +147,10 @@ client.on('message', (topic, buffer) => {
       }
       // Skipping the temperature step itself means that temperature is no longer wanted.
       if (g.stepStage === 'reaching') g.hold = null
+      // The motors stop where they are; a held rotation must not fire after the lift.
+      Object.assign(g, { targetPosition: null, targetRotation: null, spin: 'stop' })
+      resetGuard(g)
+      setDrive(g, 'stop')
       startStep(g, g.stepIndex + 1)
       break
     case 'action/program/edit_step': {
@@ -308,6 +313,14 @@ function updateGuard(g) {
 
 function resetGuard(g) {
   Object.assign(g, { guard: 'idle', pendingRotation: null, positionBeforeRotation: null, positionAfterRotation: null })
+}
+
+// MovementManager::cancel_move(): both motors, since a guarded turn moves one axis after the other.
+function cancelMove(g) {
+  if (!hasActiveTarget(g)) return
+  Object.assign(g, { targetPosition: null, targetRotation: null, spin: 'stop' })
+  resetGuard(g)
+  setDrive(g, 'stop')
 }
 
 function hasActiveTarget(g) {

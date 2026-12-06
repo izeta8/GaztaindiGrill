@@ -124,8 +124,10 @@ void ProgramManager::finish_program(bool forcedCancelation = false) {
     // A rotation held waiting for a lift has to go too, or it would fire once the grill is up.
     movement->reset_rotation_guard();
     movement->stop_lineal_actuator();
+    // With targetDegrees cleared, handle_rotor_stop() would never stop a turn under way.
+    movement->stop_rotor();
     stop_temperature_hold();
-    
+
     // Clear the in-memory program
     programCurrentStep = 0;
     stepDurationStart = 0;

@@ -7,8 +7,11 @@ const TICK_MS = 100
 const POSITION_PER_SECOND = 8
 const DEGREES_PER_SECOND = 30
 const TEMPERATURE_INTERVAL_MS = 5000
-// There is no fire to regulate, so a temperature step just waits this long.
-const TEMPERATURE_STEP_MS = 5000
+// ProgramManager's temperature hold, with GrillConstants.h's numbers.
+const TEMPERATURE_BAND = 5
+const TEMPERATURE_STEP_PCT = 2
+const TEMPERATURE_SETTLE_MS = 10000
+const TEMPERATURE_REACH_TIMEOUT_MS = 600000
 
 const grills = [0, 1].map((id) => ({
   id,
@@ -33,6 +36,9 @@ const grills = [0, 1].map((id) => ({
   stepStage: 'waiting',
   waitUntil: 0,
   anchor: 0,
+  // The last two readings, averaged like GrillSensor::get_average_temperature().
+  temperatures: [],
+  hold: null,
 }))
 let mode = 'single'
 let syncing = false
@@ -136,6 +142,8 @@ client.on('message', (topic, buffer) => {
         publishProgram(g)
         return reply(base, requestId, command, 'no_program_running')
       }
+      // Skipping the temperature step itself means that temperature is no longer wanted.
+      if (g.stepStage === 'reaching') g.hold = null
       startStep(g, g.stepIndex + 1)
       break
     case 'action/program/edit_step': {
@@ -318,6 +326,7 @@ function publishProgram(g) {
         currentStepIndex: g.stepIndex,
         elapsedTime: 0,
         ...(g.program.referenceType === 'relative' && { positionAnchor: g.anchor }),
+        ...(g.hold && { hold: { temperature: g.hold.temperature, band: TEMPERATURE_BAND, status: g.hold.status } }),
         steps: g.program.steps.map((s, i) => (i === g.stepIndex ? { ...s, stepStartUnix: g.stepStartUnix } : s)),
       }
     : { isRunning: false }
@@ -325,7 +334,7 @@ function publishProgram(g) {
 }
 
 function stopProgram(g) {
-  Object.assign(g, { program: null, drive: 'stop', targetPosition: null, targetRotation: null })
+  Object.assign(g, { program: null, drive: 'stop', targetPosition: null, targetRotation: null, hold: null })
   resetGuard(g)
   publishProgram(g)
 }
@@ -343,9 +352,12 @@ function startStep(g, index) {
   if (step.action === 'flip' && g.hasRotor) {
     goToRotor(g, (Math.round(g.rotation) + 180) % 360)
   } else if (step.temperature != null) {
-    g.stepStage = 'waiting'
-    g.waitUntil = now + TEMPERATURE_STEP_MS
+    // Counted as settled already, so the first correction does not wait.
+    g.hold = { temperature: step.temperature, reached: false, startedAt: now, lastCorrection: now - TEMPERATURE_SETTLE_MS, status: 'reaching' }
+    g.stepStage = 'reaching'
   } else if (step.position != null) {
+    // An explicit height replaces whatever temperature was being held.
+    g.hold = null
     goTo(g, g.program.referenceType === 'relative' ? g.anchor + step.position : step.position)
   } else if (step.rotation != null && g.hasRotor) {
     goToRotor(g, step.rotation)
@@ -359,11 +371,51 @@ function startStep(g, index) {
 function updateProgram(g) {
   if (!g.program) return
   const now = Date.now()
+  updateHold(g, now)
+  // The step ends once the temperature is reached, or gives up waiting; the hold carries on.
+  if (g.stepStage === 'reaching' && (g.hold.reached || now - g.hold.startedAt >= TEMPERATURE_REACH_TIMEOUT_MS)) {
+    if (!g.hold.reached) setHoldStatus(g, 'not_reached')
+    g.stepStage = 'waiting'
+    g.waitUntil = now
+  }
   if (g.stepStage === 'moving' && !hasActiveTarget(g)) {
     g.stepStage = 'waiting'
     g.waitUntil = now + (g.program.steps[g.stepIndex].time || 0) * 1000
   }
   if (g.stepStage === 'waiting' && now >= g.waitUntil) startStep(g, g.stepIndex + 1)
+}
+
+// ProgramManager::update_temperature_hold(): a 2 % move at a time, then wait for the fire to settle.
+function updateHold(g, now) {
+  if (!g.hold) return
+  if (hasActiveTarget(g)) {
+    g.hold.lastCorrection = now
+    return
+  }
+  if (now - g.hold.lastCorrection < TEMPERATURE_SETTLE_MS || g.temperatures.length === 0) return
+
+  const temperature = Math.round(g.temperatures.reduce((a, b) => a + b, 0) / g.temperatures.length)
+  const error = temperature - g.hold.temperature
+  const position = Math.round(g.position)
+  if (Math.abs(error) <= TEMPERATURE_BAND) {
+    g.hold.reached = true
+    return setHoldStatus(g, 'holding')
+  }
+  const lowest = g.hasRotor ? minSafePosition(Math.round(g.rotation)) : 0
+  if (error < 0 && position <= lowest) return setHoldStatus(g, 'fire_too_weak')
+  if (error > 0 && position >= 100) return setHoldStatus(g, 'fire_too_strong')
+
+  goTo(g, position + (error < 0 ? -TEMPERATURE_STEP_PCT : TEMPERATURE_STEP_PCT))
+  g.hold.lastCorrection = now
+  if (['fire_too_weak', 'fire_too_strong', 'sensor_failed'].includes(g.hold.status)) {
+    setHoldStatus(g, g.hold.reached ? 'holding' : 'reaching')
+  }
+}
+
+function setHoldStatus(g, status) {
+  if (g.hold.status === status) return
+  g.hold.status = status
+  publishProgram(g)
 }
 
 setInterval(() => {
@@ -424,6 +476,7 @@ setInterval(() => {
 // Only the left grill has a thermocouple. Closer to the embers means hotter.
 setInterval(() => {
   const temperature = Math.round(320 - grills[0].position * 2 + (Math.random() * 6 - 3))
+  grills[0].temperatures = [...grills[0].temperatures, temperature].slice(-2)
   publish('grill/0/status/sensor/temperature', temperature)
 }, TEMPERATURE_INTERVAL_MS)
 

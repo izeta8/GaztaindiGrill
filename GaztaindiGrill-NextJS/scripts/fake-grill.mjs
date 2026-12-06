@@ -29,6 +29,9 @@ const grills = [0, 1].map((id) => ({
   anchor: 0,
 }))
 let mode = 'single'
+// How long the fake sync takes when switching to dual, long enough to cancel it.
+const DUAL_SYNC_MS = 15000
+let syncTimer = null
 
 const client = mqtt.connect(URL, {
   clientId: `fake-grill-${Math.random().toString(16).slice(2, 8)}`,
@@ -170,6 +173,18 @@ function handleSystem(command, value, requestId) {
   if (command === 'request_mode_change' && (value === 'single' || value === 'dual')) {
     mode = value
     publish('grill/current_mode', mode, true)
+    // Stands in for DualModeCoordinator lifting the lower grill; going back to single cancels it.
+    if (mode === 'dual' && !syncTimer) {
+      publish('grill/reset_status', 'resetting', true)
+      syncTimer = setTimeout(() => {
+        syncTimer = null
+        publish('grill/reset_status', 'ready', true)
+      }, DUAL_SYNC_MS)
+    } else if (mode === 'single' && syncTimer) {
+      clearTimeout(syncTimer)
+      syncTimer = null
+      publish('grill/reset_status', 'ready', true)
+    }
   } else if (command === 'request_current_mode') {
     publish('grill/current_mode', mode)
   } else if (command === 'emergency_stop') {

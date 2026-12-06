@@ -244,7 +244,8 @@ Detalle de implementación en el cliente: `useMqtt.subscribe()` registra el hand
 ### Flujo 5: desconexión y reinicio
 
 - **Caída de la parrilla**: el broker publica el LWT `offline` en `grill/connection`. El cliente marca la parrilla como desconectada y desactiva los controles. Si se intenta publicar un comando con la parrilla `offline`, `useMqtt.publish()` avisa con un toast en vez de fallar en silencio. El panel del programa en ejecución **no** se limpia con el LWT: sigue visible hasta que el ESP32 vuelve y reescribe `status/program/current`.
-- **Recalibración**: `grill/reset_status` pasa a `resetting` y vuelve a `ready`. Mientras está en `resetting`, el firmware rechaza cualquier comando con el error `resetting`.
+- **Recalibración**: `grill/reset_status` pasa a `resetting` y vuelve a `ready`. Mientras está en `resetting`, el firmware rechaza cualquier comando de parrilla con el error `resetting`; `grill/request_mode_change` no, porque no pasa por `Grill`.
+- **Cancelar la igualación al pasar a dual**: `ResettingOverlay` muestra "Ezeztatu" cuando el modo actual es `dual` (en un reinicio no sale). Publica `grill/request_mode_change` con `single`: el ESP32 para los dos actuadores donde estén, vuelve a single y, como estaba igualando, publica `ready`, que cierra la ventana. Las parrillas se quedan a alturas distintas.
 
 ---
 

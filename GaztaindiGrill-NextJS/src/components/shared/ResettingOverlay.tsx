@@ -1,23 +1,58 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { toast } from "sonner";
 import { useMqtt } from "@/hooks/useMqtt";
-import { ResetStatus } from "@/types";
-import { Loader2 } from "lucide-react";
+import { useCurrentMode } from "@/contexts/CurrentModeContext";
+import { GrillModes, ResetStatus } from "@/types";
+import { TOPICS } from "@/constants/mqtt";
 import GrillScene from "@/components/three/GrillScene";
+import { Button } from "@/components/ui/Button";
+
+// How long to wait for the grill to stop the sync before letting the user try again.
+const CANCEL_TIMEOUT_MS = 10_000;
 
 export const ResettingOverlay = () => {
 
-  const { resetStatus } = useMqtt();
+  const { resetStatus, sendCommand } = useMqtt();
+  const { currentMode } = useCurrentMode();
+  const [cancelling, setCancelling] = useState(false);
 
-  if (resetStatus !== ResetStatus.Resetting) return null;
+  const isResetting = resetStatus === ResetStatus.Resetting;
+
+  useEffect(() => {
+    if (!isResetting) setCancelling(false);
+  }, [isResetting]);
+
+  useEffect(() => {
+    if (!cancelling) return;
+    const timer = setTimeout(() => {
+      setCancelling(false);
+      toast.error('Parrillak ez du berdinketa gelditu. Saiatu berriro.');
+    }, CANCEL_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, [cancelling]);
+
+  if (!isResetting) return null;
+
+  // The same status covers a reboot, which there is nothing to cancel in.
+  const canCancel = currentMode === GrillModes.Dual;
+
+  // Going back to single stops both actuators where they are.
+  const handleCancel = async () => {
+    setCancelling(true);
+    try {
+      await sendCommand(`grill/${TOPICS.MODE.REQUEST_MODE_CHANGE}`, GrillModes.Single);
+    } catch (error) {
+      setCancelling(false);
+      toast.error('Ezin izan da berdinketa ezeztatu.');
+      console.error('Cancel sync error:', error);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-background/80 backdrop-blur-md">
       <div className="flex flex-col items-center space-y-6 p-8 rounded-2xl border border-border bg-card shadow-2xl">
-       
-        {/* Spinner */}
-        {/* <Loader2 className="h-12 w-12 text-primary animate-spin" /> */}
 
         {/* Content */}
         <div className="text-center">
@@ -31,6 +66,17 @@ export const ResettingOverlay = () => {
             Aktuadoreak berrezartzen ari dira. Itxaron mesedez.
           </p>
         </div>
+
+        {canCancel && (
+          <Button
+            variant="danger"
+            className="min-h-[44px] w-full rounded-xl px-4"
+            onClick={handleCancel}
+            disabled={cancelling}
+          >
+            {cancelling ? 'Ezeztatzen...' : 'Ezeztatu'}
+          </Button>
+        )}
 
       </div>
     </div>

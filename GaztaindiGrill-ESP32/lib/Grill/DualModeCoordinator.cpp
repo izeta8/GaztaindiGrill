@@ -17,7 +17,10 @@ bool DualModeCoordinator::is_dual_mode_active() {
 void DualModeCoordinator::start_reset_sequence() {
     if (resetState == IDLE) {
         resetState = RESETTING;
-        
+
+        // Notify the system is resetting
+        client.publish(GrillConstants::TOPIC_RESET_STATUS, GrillConstants::PAYLOAD_RESETTING, true);
+
         long pos0 = grill0->get_encoder();
         long pos1 = grill1->get_encoder();
 
@@ -38,6 +41,10 @@ void DualModeCoordinator::update() {
     
     // If neither grill is in DUAL mode, reset the state and exit.
     if (grill0->get_mode() != DUAL && grill1->get_mode() != DUAL) {
+        // Back to single mid-sync (cancelled): clear the retained status or clients keep waiting.
+        if (resetState == RESETTING) {
+            client.publish(GrillConstants::TOPIC_RESET_STATUS, GrillConstants::PAYLOAD_RESET_READY, true);
+        }
         resetState = IDLE;
         return;
     }
@@ -52,10 +59,6 @@ void DualModeCoordinator::update() {
             break;
 
         case RESETTING:
-
-            // Notify the system is resetting
-            client.publish(GrillConstants::TOPIC_RESET_STATUS, GrillConstants::PAYLOAD_RESETTING, true);
-
             {
                 long pos0 = grill0->get_encoder();
                 long pos1 = grill1->get_encoder();

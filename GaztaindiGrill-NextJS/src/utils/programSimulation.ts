@@ -29,8 +29,6 @@ export interface SimulatedStep {
   end: GrillPose
   // Temperature the firmware keeps holding while this step runs.
   holding: number | null
-  // A relative height that went past 0 or 100 and was cut to the edge.
-  clamped?: { requested: number; applied: number }
   // A height the tilt does not allow, raised to its floor.
   raised?: { requested: number; applied: number }
 }
@@ -102,7 +100,6 @@ export const planSimulation = (
       const requested = referenceType === 'relative' ? anchor + step.position : step.position
       const clamped = clampPosition(requested)
       const applied = Math.max(clamped, minSafePosition(pose.rotation))
-      if (clamped !== requested) simulated.clamped = { requested, applied: clamped }
       if (applied !== clamped) simulated.raised = { requested: clamped, applied }
 
       simulated.phases = [moveTo('move', pose, applied)]
@@ -121,9 +118,6 @@ export const planSimulation = (
 // How a step will really run, in the user's words. `warning` when the step will not do exactly
 // what was written; otherwise it only tells what the grill does on its own.
 export const stepNotice = (step: SimulatedStep): { text: string; warning: boolean } | null => {
-  if (step.clamped) {
-    return { text: `Ibilbidetik kanpo: ${step.clamped.requested}% balioa ${step.clamped.applied}% mailan geratuko da`, warning: true }
-  }
   if (step.raised) {
     return { text: `Inklinazio horrekin ezin da ${step.raised.applied}% mailatik jaitsi: hor geratuko da`, warning: true }
   }

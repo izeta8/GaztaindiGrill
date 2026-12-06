@@ -77,6 +77,12 @@ private:
         HOLD_SENSOR_FAILED     // no reading: the grill stays where it is
     } holdStatus = HOLD_REACHING;
 
+    // The error code for a step this grill cannot run, or nullptr.
+    const char* missing_hardware(JsonObject step);
+
+    enum StepKind { KIND_ACTION, KIND_TEMPERATURE, KIND_POSITION, KIND_ROTATION, KIND_TIME, KIND_NONE };
+    StepKind step_kind(const Step& step);
+
     void start_temperature_hold(int temperature);
     // Returns whether a hold was running, so the caller knows the status needs republishing.
     bool stop_temperature_hold();

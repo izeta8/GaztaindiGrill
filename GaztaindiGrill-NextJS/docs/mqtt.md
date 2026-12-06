@@ -119,7 +119,7 @@ sequenceDiagram
 | `grill/{id}/action/program/execute` | objeto programa (ver abajo) | Ejecuta un programa completo. |
 | `grill/{id}/action/program/cancel` | `""` | Cancela el programa en curso. Si no hay ninguno → `no_program_running`. |
 | `grill/{id}/action/program/skip_step` | `""` | Abandona el paso en curso y arranca el siguiente, en cualquier fase del paso: para actuador y rotor donde estén y anula el seguro de giro. Si era el último, el programa termina. Si no hay programa → `no_program_running`. |
-| `grill/{id}/action/program/edit_step` | `{ "index": 1, "step": { "time": 300 } }` | Reemplaza el paso `index` del programa en curso **solo para esta ejecución**: el programa guardado en la API no cambia. Republica `status/program/current`. Una espera en curso **vuelve a empezar** con el tiempo nuevo (se reinicia su reloj y su `stepStartUnix`); cualquier otro paso ya arrancado sigue como empezó. Qué pasos se pueden editar lo decide el cliente. Si no hay programa → `no_program_running`; `index` fuera de rango o sin `step` → `invalid_json`. |
+| `grill/{id}/action/program/edit_step` | `{ "index": 1, "step": { "time": 300 } }` | Reemplaza el paso `index` del programa en curso **solo para esta ejecución**: el programa guardado en la API no cambia. Republica `status/program/current`. Una espera en curso **vuelve a empezar** con el tiempo nuevo (se reinicia su reloj y su `stepStartUnix`); cualquier otro paso ya arrancado sigue como empezó. Solo se pueden editar los pasos que faltan y la espera en curso, nunca una acción, y el paso nuevo debe ser del mismo tipo que el que reemplaza (lo que hace imposible meter un giro o una temperatura en la parrilla 1); si no → `step_not_editable`. Si no hay programa → `no_program_running`; `index` fuera de rango o sin `step` → `invalid_json`. |
 | `grill/{id}/action/request/program_status` | — | Fuerza una publicación de `status/program/current`. **El cliente no lo usa hoy**; existe en firmware y constantes como herramienta de depuración manual. |
 
 El payload de `execute` (`value`) es el objeto que arma `src/app/programs/list/page.tsx`:
@@ -143,7 +143,7 @@ El payload de `execute` (`value`) es el objeto que arma `src/app/programs/list/p
 
 Cada paso hace **una sola cosa**. `time` a solas es un **paso de espera**, no un retardo pegado a un movimiento: los pasos que mueven la parrilla no llevan tiempo y avanzan en cuanto llegan a su destino. El firmware resuelve el tipo en el orden `action` → `temperature` → `position` → `rotation` → `time`, y se salta un paso que no traiga ninguno.
 
-Ojo: la API guarda los pasos como **string JSON** (`steps_json`); el cliente hace `JSON.parse` antes de mandarlo, así que por MQTT `steps` viaja como array de verdad. `referenceType` `relative` hace que el firmware ancle las posiciones a la posición actual al arrancar el programa; si el encoder no responde en ese momento, el programa **no arranca** y contesta `encoder_not_answering`. Un programa con algún paso `temperature` enviado a la parrilla 1, que no tiene termopar, tampoco arranca: contesta `no_sensor` antes de ejecutar ningún paso.
+Ojo: la API guarda los pasos como **string JSON** (`steps_json`); el cliente hace `JSON.parse` antes de mandarlo, así que por MQTT `steps` viaja como array de verdad. `referenceType` `relative` hace que el firmware ancle las posiciones a la posición actual al arrancar el programa; si el encoder no responde en ese momento, el programa **no arranca** y contesta `encoder_not_answering`. Un programa con algún paso `temperature` enviado a la parrilla 1, que no tiene termopar, tampoco arranca: contesta `no_sensor` antes de ejecutar ningún paso. Lo mismo con un paso `rotation` o una acción `flip` en la parrilla 1, que no tiene rotor: contesta `no_rotor`. La web ya no deja elegir la derecha para esos programas.
 
 ### Por parrilla — `status/...` (ESP32 → Cliente)
 
@@ -259,7 +259,7 @@ El firmware envía **códigos**, nunca texto de interfaz: así reescribir un men
 | --- | --- |
 | `invalid_json` | El programa recibido en `execute` no deserializa, o a `set_pose` le falta `position` o `rotation`. |
 | `no_steps` | El programa no trae array `steps`. |
-| `no_rotor` | Comando de rotación dirigido a una parrilla sin rotor (la 1). |
+| `no_rotor` | Comando de rotación, o programa con pasos `rotation` o `flip`, dirigido a una parrilla sin rotor (la 1). |
 | `rotation_out_of_range` | `set_rotation` o `set_pose` fuera de `[0, 360)`. |
 | `mode_change_denied` | El cambio de modo no se pudo aplicar. |
 | `no_program_running` | `cancel`, `skip_step` o `edit_step` sin programa en curso. Antes de contestar, el firmware republica `status/program/current`, que corrige al cliente que creía ver un programa. |
@@ -267,6 +267,7 @@ El firmware envía **códigos**, nunca texto de interfaz: así reescribir un men
 | `rotor_busy` | `reset_rotation` o `set_pose` con un programa en marcha o un movimiento sin terminar. |
 | `encoder_not_answering` | Programa `relative` que no puede anclar su posición inicial. |
 | `no_sensor` | Programa con pasos `temperature` enviado a una parrilla sin termopar (la 1). |
+| `step_not_editable` | `edit_step` sobre un paso ya hecho, un paso en marcha que no es una espera, una acción, o con un paso de otro tipo. |
 | `resetting` | Cualquier comando recibido durante una recalibración. |
 
 `resetting` es el único que **no** tiene una constante `ERROR_*` en `GrillConstants.h`: el firmware reutiliza `PAYLOAD_RESETTING` como código de error. Es correcto, pero es la clase de detalle que una comparación mecánica entre los dos ficheros marca como divergencia.

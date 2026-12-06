@@ -75,13 +75,12 @@ void ProgramManager::execute_program(GrillRequest& request) {
 
     // Checked before a single step runs: a program refused halfway would leave the grill
     // wherever its earlier steps had put it.
-    if (!sensor->has_thermocouple()) {
-        for (JsonObject v : stepsArray) {
-            if (!v[GrillConstants::JSON_TEMPERATURE].isNull()) {
-                mqtt->print("Error: temperature steps on a grill without a thermocouple.");
-                mqtt->reply_error(request, GrillConstants::ERROR_NO_SENSOR);
-                return;
-            }
+    for (JsonObject v : stepsArray) {
+        const char* missing = missing_hardware(v);
+        if (missing) {
+            mqtt->print("Error: a step needs hardware this grill does not have.");
+            mqtt->reply_error(request, missing);
+            return;
         }
     }
 
@@ -293,7 +292,20 @@ void ProgramManager::edit_step(GrillRequest& request) {
         return;
     }
 
-    read_step(step, currentProgram.steps[index]);
+    // Only a step still to come or the wait under way, never an action, and never into another
+    // type: a program that passed missing_hardware() then stays runnable on this grill.
+    Step edited;
+    read_step(step, edited);
+    StepKind kind = step_kind(currentProgram.steps[index]);
+    // STEP_WAITING_TIME is also where a movement or temperature step sits once it arrives.
+    bool editable = index > programCurrentStep ||
+                    (index == programCurrentStep && kind == KIND_TIME && stepState == STEP_WAITING_TIME);
+    if (!editable || kind == KIND_ACTION || step_kind(edited) != kind) {
+        mqtt->reply_error(request, GrillConstants::ERROR_STEP_NOT_EDITABLE);
+        return;
+    }
+
+    currentProgram.steps[index] = edited;
 
     if (index == programCurrentStep && stepState == STEP_WAITING_TIME) {
         stepDurationStart = millis();
@@ -301,6 +313,28 @@ void ProgramManager::edit_step(GrillRequest& request) {
     }
     mqtt->print("Step " + String(index + 1) + " edited for this run");
     publish_program_status();
+}
+
+// Resolved in start_current_step()'s order.
+ProgramManager::StepKind ProgramManager::step_kind(const Step& step) {
+    if (step.action != "") { return KIND_ACTION; }
+    if (step.temperature != -1) { return KIND_TEMPERATURE; }
+    if (step.position != GrillConstants::NO_TARGET) { return KIND_POSITION; }
+    if (step.rotation != -1) { return KIND_ROTATION; }
+    if (step.time > 0) { return KIND_TIME; }
+    return KIND_NONE;
+}
+
+// The right grill has neither a rotor nor a thermocouple.
+const char* ProgramManager::missing_hardware(JsonObject step) {
+    if (!sensor->has_thermocouple() && !step[GrillConstants::JSON_TEMPERATURE].isNull()) {
+        return GrillConstants::ERROR_NO_SENSOR;
+    }
+    if (!movement->has_rotor() &&
+        (!step[GrillConstants::JSON_ROTATION].isNull() || step[GrillConstants::JSON_ACTION] == "flip")) {
+        return GrillConstants::ERROR_NO_ROTOR;
+    }
+    return nullptr;
 }
 
 void ProgramManager::skip_current_step() {

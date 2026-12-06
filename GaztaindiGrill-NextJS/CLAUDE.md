@@ -56,4 +56,4 @@ Without the grill, `npm run fake-grill` (`scripts/fake-grill.mjs`) stands in for
 
 ### Known in-progress items (see `TODO.md`)
 
-Global notification system on program execution and the last-update display fix for grill control are open items — check `TODO.md` before assuming a related feature is finished.
+The global notification system on program execution is the open item — check `TODO.md` before assuming a related feature is finished.

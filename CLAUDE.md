@@ -34,6 +34,12 @@ Qué probar, con `mosquitto_sub -v -t 'grill/#'` mirando:
 10. **Encuentro a media altura** (`e43ce0f`): de 100 % y 20 %, al pedir dual la de arriba baja y
     la de abajo sube a la vez y se encuentran en el 60 %. Con la izquierda inclinada, nunca por
     debajo de su suelo.
+11. **Programas con giros en la derecha** (rama `feat/no-rotor-program-guard`, sin flashear aún):
+    mandar a `grill/1/action/program/execute` un programa con un paso `rotation` o `flip` debe
+    contestar `no_rotor` en `status/result` sin mover nada (con temperatura, `no_sensor`).
+12. **`edit_step` con reglas en el firmware**: editar desde `/control` una espera en curso y un paso
+    futuro sigue funcionando igual que en el punto 7. Un `edit_step` a mano a un paso ya hecho, a
+    una acción o cambiando el tipo contesta `step_not_editable` y el paso no cambia.
 
 Los mandos de `/control` con el movimiento real (`af73a6d`) ya están probados.
 

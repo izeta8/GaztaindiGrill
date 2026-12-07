@@ -135,10 +135,11 @@ client.on('message', (topic, buffer) => {
       g.targetRotation = null
       break
     case 'action/program/execute':
+      // ProgramManager::execute_program() ends the running program before it checks the new one.
+      if (g.program) cancelProgram(g, user)
       if (!Array.isArray(value?.steps)) return reply(base, requestId, command, 'no_steps')
       const missing = value.steps.map((s) => missingHardware(g, s)).find(Boolean)
       if (missing) return reply(base, requestId, command, missing)
-      if (g.program) cancelProgram(g, user)
       g.program = value
       g.anchor = Math.round(g.position)
       startStep(g, 0)
@@ -201,6 +202,8 @@ client.on('message', (topic, buffer) => {
 function handleSystem(command, value, requestId, user) {
   console.log(`[fake-grill] grill/${command} <- ${JSON.stringify(value)}`)
   if (command === 'request_mode_change' && (value === 'single' || value === 'dual')) {
+    // GrillSystem::set_system_mode() refuses while a program runs.
+    if (value !== mode && grills.some((g) => g.program)) return reply('grill', requestId, command, 'mode_change_denied')
     if (value !== mode) publishEvent('mode_changed', { user, mode: value })
     mode = value
     publish('grill/current_mode', mode, true)

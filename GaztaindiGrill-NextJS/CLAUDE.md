@@ -57,4 +57,4 @@ Without the grill, `npm run fake-grill` (`scripts/fake-grill.mjs`) stands in for
 
 ### Known in-progress items (see `TODO.md`)
 
-The in-app part of the global notifications is done (`grill/event` and its toasts). The Home Assistant phone alerts built on it are the open item, in the `gaztaindi-infra` repo — check `TODO.md` before assuming they are finished.
+Nothing open in this project. The global notifications are done: `grill/event` and its toasts here, and the Home Assistant phone alerts built on it in the `gaztaindi-infra` repo, still to be tried once the ESP32 is flashed (root `TODO.md`, section 0).

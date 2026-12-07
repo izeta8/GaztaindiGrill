@@ -1,5 +1,19 @@
 # TODO
 
+## 0. Por probar tras flashear el ESP32
+
+La lista completa del firmware está en "Pendiente de probar en el caserío" del `CLAUDE.md` raíz
+(puntos 1-14). Lo que depende de Home Assistant, montado en `gaztaindi-infra`:
+
+- **Aviso de programa terminado.** Lanzar un programa corto (una espera de 10 s): al acabar solo,
+  todos los móviles reciben «Programa amaitu egin da: <nombre>». Cancelarlo no avisa.
+- **Aviso de desconexión.** Con un programa en marcha, desenchufar el cable de red del ESP32:
+  llega «Parrilako ordenagailua ez dago sarera konektatuta» (tarda lo que el keepalive del
+  broker). Al volver a enchufarlo, el aviso se quita. Sin programa en marcha no avisa.
+- **Los `input_boolean` de HA.** `input_boolean.parrilla_0_programa_en_marcha` (y el de la 1) se
+  encienden al lanzar y se apagan al terminar, cancelar, con la parada de emergencia y tras un
+  reinicio del ESP32.
+
 ## 1. Temperatura — en orden, ya desbloqueado por el termopar
 
 Cada punto depende del anterior. Todo es solo para la parrilla 0: es la única con termopar.
@@ -40,8 +54,8 @@ sin tratarlo como grados calibrados.
 
 ## 2. Temperatura — después, dependen de lo anterior
 
-- **Avisos fuera de la app.** Notificación de Home Assistant al móvil cuando la temperatura se
-  sale de rango o la parrilla se desconecta (el LWT ya está), con la tablet apagada.
+- **Avisos de temperatura fuera de la app.** Notificación de Home Assistant al móvil cuando la
+  temperatura se sale de rango. Los de programa terminado y desconexión ya están (punto 0).
 
 - **Historial de cocinados.** Tabla nueva en la API: programa, usuario, inicio/fin y temperaturas
   muestreadas. Base para repetir lo que salió bien y para depurar ejecuciones fallidas. Con esto

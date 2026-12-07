@@ -56,6 +56,10 @@ const publish = (topic, payload, retain = false) =>
 const reply = (base, requestId, command, error) =>
   publish(`${base}/status/result`, JSON.stringify({ requestId, command, ok: !error, ...(error && { error }) }))
 
+// GrillMQTT::publish_event(): empty fields are left out.
+const publishEvent = (type, fields) =>
+  publish('grill/event', JSON.stringify(Object.fromEntries(Object.entries({ type, ...fields }).filter(([, v]) => v != null && v !== ''))))
+
 client.on('connect', () => {
   console.log(`[fake-grill] connected to ${URL}`)
   client.subscribe(['grill/+/action/#', 'grill/request_mode_change', 'grill/request_current_mode', 'grill/emergency_stop', 'grill/restart'])
@@ -72,16 +76,18 @@ client.on('error', (err) => console.error('[fake-grill]', err.message))
 client.on('message', (topic, buffer) => {
   let value = buffer.toString()
   let requestId = 'EVERYONE'
+  let user
   try {
     const parsed = JSON.parse(value)
     if (parsed && typeof parsed === 'object' && 'requestId' in parsed) {
       value = parsed.value
       requestId = parsed.requestId
+      user = parsed.user
     }
   } catch { /* bare payload */ }
 
   const match = topic.match(/^grill\/(\d)\/(.+)$/)
-  if (!match) return handleSystem(topic.slice('grill/'.length), value, requestId)
+  if (!match) return handleSystem(topic.slice('grill/'.length), value, requestId, user)
 
   const g = grills[Number(match[1])]
   const command = match[2]
@@ -132,16 +138,18 @@ client.on('message', (topic, buffer) => {
       if (!Array.isArray(value?.steps)) return reply(base, requestId, command, 'no_steps')
       const missing = value.steps.map((s) => missingHardware(g, s)).find(Boolean)
       if (missing) return reply(base, requestId, command, missing)
+      if (g.program) cancelProgram(g, user)
       g.program = value
       g.anchor = Math.round(g.position)
       startStep(g, 0)
+      publishEvent('program_started', { user, grill: g.id, program: value.name })
       break
     case 'action/program/cancel':
       if (!g.program) {
         publishProgram(g)
         return reply(base, requestId, command, 'no_program_running')
       }
-      stopProgram(g)
+      cancelProgram(g, user)
       break
     case 'action/program/skip_step':
       if (!g.program) {
@@ -149,6 +157,7 @@ client.on('message', (topic, buffer) => {
         return reply(base, requestId, command, 'no_program_running')
       }
       // Skipping the temperature step itself means that temperature is no longer wanted.
+      publishEvent('step_skipped', { user, grill: g.id, program: g.program.name, step: g.stepIndex })
       if (g.stepStage === 'reaching') g.hold = null
       // The motors stop where they are; a held rotation must not fire after the lift.
       Object.assign(g, { targetPosition: null, targetRotation: null, spin: 'stop' })
@@ -179,6 +188,7 @@ client.on('message', (topic, buffer) => {
         g.waitUntil = now + (value.step.time || 0) * 1000
       }
       publishProgram(g)
+      publishEvent('step_edited', { user, grill: g.id, program: g.program.name, step: index })
       break
     }
     case 'action/request/program_status':
@@ -188,9 +198,10 @@ client.on('message', (topic, buffer) => {
   reply(base, requestId, command)
 })
 
-function handleSystem(command, value, requestId) {
+function handleSystem(command, value, requestId, user) {
   console.log(`[fake-grill] grill/${command} <- ${JSON.stringify(value)}`)
   if (command === 'request_mode_change' && (value === 'single' || value === 'dual')) {
+    if (value !== mode) publishEvent('mode_changed', { user, mode: value })
     mode = value
     publish('grill/current_mode', mode, true)
     // Like DualModeCoordinator: both meet halfway, rounded up, never below a tilted rack's floor.
@@ -212,11 +223,12 @@ function handleSystem(command, value, requestId) {
   } else if (command === 'request_current_mode') {
     publish('grill/current_mode', mode)
   } else if (command === 'emergency_stop') {
+    publishEvent('emergency_stop', { user })
     for (const g of grills) {
       Object.assign(g, { targetPosition: null, spin: 'stop', targetRotation: null })
       setDrive(g, 'stop')
       resetGuard(g)
-      if (g.program) stopProgram(g)
+      if (g.program) cancelProgram(g, user)
     }
   }
   reply('grill', requestId, command)
@@ -370,9 +382,17 @@ function stopProgram(g) {
   publishProgram(g)
 }
 
+function cancelProgram(g, user) {
+  publishEvent('program_cancelled', { user, grill: g.id, program: g.program.name })
+  stopProgram(g)
+}
+
 // Resolves the step type in the firmware's order: action, temperature, position, rotation, time.
 function startStep(g, index) {
-  if (index >= g.program.steps.length) return stopProgram(g)
+  if (index >= g.program.steps.length) {
+    publishEvent('program_completed', { grill: g.id, program: g.program.name })
+    return stopProgram(g)
+  }
 
   const step = g.program.steps[index]
   const now = Date.now()

@@ -42,6 +42,10 @@ Qué probar, con `mosquitto_sub -v -t 'grill/#'` mirando:
     una acción o cambiando el tipo contesta `step_not_editable` y el paso no cambia.
 13. **Cancelar un programa a mitad de giro** (`5563c84`): con un paso de giro o un `flip` en marcha,
     cancelar el programa para también el rotor. Antes seguía girando hasta la parada de emergencia.
+14. **Eventos de quién hizo qué** (rama `feat/global-events`): con `mosquitto_sub -v -t 'grill/event'`,
+    lanzar, saltar un paso, editar, cancelar y cambiar de modo desde un móvil con un usuario, y ver en
+    otro móvil con otro usuario el toast con el nombre; en el primero no sale. Un programa que acaba
+    solo publica `program_completed`; la parada de emergencia, `emergency_stop` y `program_cancelled`.
 
 Los mandos de `/control` con el movimiento real (`af73a6d`) ya están probados.
 
@@ -117,7 +121,9 @@ Structure: global topics are flat (`grill/connection`, `grill/restart`, `grill/t
 
 ### Request/response envelope
 
-Commands are no longer fire-and-forget. Every command the client sends is wrapped as `{ "value": <payload>, "requestId": "<uuid>" }`, and the ESP32 answers on `grill/{id}/status/result` (QoS 1, **not retained** — it is a reply, not state) with `{ requestId, command, ok, error? }`. Errors are machine codes owned by the firmware (`invalid_json`, `no_steps`, `no_rotor`, `rotation_out_of_range`, `rotation_unsafe`, `rotor_busy`, `mode_change_denied`, `no_program_running`, `encoder_not_answering`); the display wording lives in the client so rewording never requires reflashing. The sentinel `requestId` `"EVERYONE"` means the answer is broadcast to every connected client rather than correlated to one request.
+Commands are no longer fire-and-forget. Every command the client sends is wrapped as `{ "value": <payload>, "requestId": "<uuid>", "user": "<name>" }`, and the ESP32 answers on `grill/{id}/status/result` (QoS 1, **not retained** — it is a reply, not state) with `{ requestId, command, ok, error? }`. Errors are machine codes owned by the firmware (`invalid_json`, `no_steps`, `no_rotor`, `rotation_out_of_range`, `rotation_unsafe`, `rotor_busy`, `mode_change_denied`, `no_program_running`, `encoder_not_answering`); the display wording lives in the client so rewording never requires reflashing. The sentinel `requestId` `"EVERYONE"` means the answer is broadcast to every connected client rather than correlated to one request.
+
+`user` is optional and only feeds **`grill/event`** (not retained): once the firmware applies an order it publishes `{ type, user?, grill?, program?, step?, mode? }` there. The web shows other people's events as toasts (`GrillEventToasts`), and Home Assistant alerts phones from `program_completed`. The types and when each fires are in `docs/mqtt.md` (flow 6).
 
 ## Per-project documentation
 

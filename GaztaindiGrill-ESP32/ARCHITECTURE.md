@@ -53,6 +53,15 @@ El flujo dentro del firmware:
 
 Los códigos de error (`ERROR_*` en `GrillConstants.h`) son códigos máquina, nunca texto de interfaz: el texto vive en el cliente, para que reescribir un mensaje no obligue a reflashear la parrilla.
 
+### Eventos: quién hizo qué
+
+El sobre puede traer también `user`, el nombre de quien mandó la orden; `parse_request()` lo guarda en `GrillRequest.user`. Cuando una orden se aplica de verdad, el firmware lo cuenta en `grill/event` (sin retain) con `GrillMQTT::publish_event()`:
+
+- `ProgramManager`: `program_started` al final de `execute_program()`, `program_cancelled` en `cancel_program()` (el `cancel`, un `execute` encima de otro programa y la parada de emergencia pasan por ahí), `program_completed` cuando `update_program()` acaba los pasos, `step_skipped` y `step_edited`.
+- `GrillSystem`: `emergency_stop`, y `mode_changed` en `set_system_mode()` cuando el cambio vino de `request_mode_change`. `ModeManager` guarda el usuario junto al `requestId`, porque el cambio se decide en otra iteración del `loop()`.
+
+La tabla completa está en `GaztaindiGrill-NextJS/docs/mqtt.md` (flujo 6). La web enseña estos eventos como toasts y Home Assistant manda avisos al móvil con ellos.
+
 ## 3. Flujo de Sincronización de Estado (Multi-Usuario)
 
 Este es el flujo clave para asegurar que cualquier cliente que se conecte pueda ver el estado actual de un programa en ejecución.

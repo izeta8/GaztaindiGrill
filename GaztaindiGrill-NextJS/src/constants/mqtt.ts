@@ -6,6 +6,8 @@ export const TOPICS = {
     RESET_STATUS: 'reset_status',
     RESTART: 'restart',
     EMERGENCY_STOP: 'emergency_stop',
+    // Who did what, published by the ESP32 once it applies an order. Not retained.
+    EVENT: 'event',
   },
   MODE: {
     CURRENT_MODE: 'current_mode',

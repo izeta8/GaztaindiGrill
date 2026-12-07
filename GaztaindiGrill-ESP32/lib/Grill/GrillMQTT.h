@@ -18,6 +18,7 @@ struct GrillRequest {
     String id;              // requestId from the envelope, or PAYLOAD_REQUEST_ID_EVERYONE
     String command;         // action topic this request arrived on, echoed back in the answer
     String value;           // scalar payload ("up", "50"); empty when the payload is an object
+    String user;            // who sent it, empty when the envelope does not say
     const char* raw;        // original payload, for handlers that parse the object themselves
     bool replied = false;   // set by reply_ok/reply_error/defer, checked by the dispatcher
 };
@@ -49,6 +50,11 @@ public:
 
     // Answers a request whose id was stored earlier, once its outcome is finally known.
     void reply_to(const String& requestId, const String& command, bool ok, const char* errorCode);
+
+    // ------------- EVENTS ------------- //
+
+    // Empty fields and step -1 are left out; the grill index goes in unless this is the system's instance.
+    void publish_event(const char* type, const String& user, const String& program = "", int step = -1, const char* mode = nullptr);
 
 private:
 

@@ -36,7 +36,9 @@ public:
     void execute_program(GrillRequest& request);
     void publish_program_status();
     void finish_program(bool forcedCancelation);
-    void skip_current_step();
+    // Ends a running program and says who did it on grill/event; does nothing when none runs.
+    void cancel_program(const String& user);
+    void skip_current_step(const String& user);
     void edit_step(GrillRequest& request);
     bool is_program_running();
 

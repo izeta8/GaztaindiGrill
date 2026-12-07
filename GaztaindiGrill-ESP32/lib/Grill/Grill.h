@@ -31,7 +31,7 @@ public:
     void start_reset();
     bool check_reset_status();
     bool check_rotor_reset_status();
-    void emergency_stop();
+    void emergency_stop(const String& user);
     bool is_resetting();
     
     // Movement

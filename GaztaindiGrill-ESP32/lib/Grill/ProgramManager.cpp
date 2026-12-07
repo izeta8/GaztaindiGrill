@@ -19,8 +19,8 @@ ProgramManager::ProgramManager(int index, GrillMQTT* mqtt, MovementManager* move
     
 void ProgramManager::execute_program(GrillRequest& request) {
 
-    // Cancelar cualquier programa anterior.
-    finish_program(true);
+    // A new program replaces the one running.
+    cancel_program(request.user);
 
     // Usamos JsonDocument para que v7 gestione la memoria
     JsonDocument envelope;
@@ -105,6 +105,13 @@ void ProgramManager::execute_program(GrillRequest& request) {
 
     // Indicate the frontend that the program is being executed.
     publish_program_status();
+    mqtt->publish_event(GrillConstants::EVENT_PROGRAM_STARTED, request.user, currentProgram.name);
+}
+
+void ProgramManager::cancel_program(const String& user) {
+    if (!is_program_running()) { return; }
+    mqtt->publish_event(GrillConstants::EVENT_PROGRAM_CANCELLED, user, currentProgram.name);
+    finish_program(true);
 }
 
 void ProgramManager::finish_program(bool forcedCancelation = false) {
@@ -153,6 +160,7 @@ void ProgramManager::update_program() {
     
     // Verify if all the steps have been completed
     if (programCurrentStep >= currentProgram.stepsCount) {
+        mqtt->publish_event(GrillConstants::EVENT_PROGRAM_COMPLETED, "", currentProgram.name);
         finish_program();
         return;
     }
@@ -315,6 +323,7 @@ void ProgramManager::edit_step(GrillRequest& request) {
     }
     mqtt->print("Step " + String(index + 1) + " edited for this run");
     publish_program_status();
+    mqtt->publish_event(GrillConstants::EVENT_STEP_EDITED, request.user, currentProgram.name, index);
 }
 
 // Resolved in start_current_step()'s order.
@@ -339,8 +348,9 @@ const char* ProgramManager::missing_hardware(JsonObject step) {
     return nullptr;
 }
 
-void ProgramManager::skip_current_step() {
+void ProgramManager::skip_current_step(const String& user) {
     mqtt->print("Skipping step " + String(programCurrentStep + 1));
+    mqtt->publish_event(GrillConstants::EVENT_STEP_SKIPPED, user, currentProgram.name, programCurrentStep);
 
     movement->targetPosition = GrillConstants::NO_TARGET;
     movement->targetDegrees = GrillConstants::NO_TARGET;

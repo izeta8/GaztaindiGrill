@@ -18,6 +18,8 @@ type MqttContextValue = {
   publish: (topic: string, payload: string, options?: IClientPublishOptions) => Promise<void>
   sendCommand: (topic: string, value: unknown, options?: SendCommandOptions) => Promise<void>
   subscribe: (topic: string, handler: (topic: string, payload: Uint8Array) => void) => Promise<() => void>
+  // Who goes in every command's envelope, for grill/event. Set by CurrentUserProvider, which sits inside this one.
+  setCommandUser: (name: string | undefined) => void
   // A broker on localhost has no ESP32 behind it, only the fake grill.
   isLocalBroker: boolean
 }
@@ -212,7 +214,10 @@ export function MqttProvider({ config, children }: { config: MqttConfig, childre
     })
   }, [client])
 
-  // Wraps every command in the envelope the firmware expects: { value, requestId }. 
+  const commandUserRef = useRef<string | undefined>(undefined)
+  const setCommandUser = useCallback((name: string | undefined) => { commandUserRef.current = name }, [])
+
+  // Wraps every command in the envelope the firmware expects: { value, requestId, user }.
   // The id is recorded here and matched against the answer that comes back on status/result.
   const sendCommand = useCallback(async (topic: string, value: unknown, options?: SendCommandOptions) => {
     const requestId = newRequestId()
@@ -229,7 +234,7 @@ export function MqttProvider({ config, children }: { config: MqttConfig, childre
     })
 
     try {
-      await publish(topic, JSON.stringify({ value, requestId }), { qos: 1 })
+      await publish(topic, JSON.stringify({ value, requestId, user: commandUserRef.current }), { qos: 1 })
     } catch (err) {
       pendingCommandsRef.current.delete(requestId)
       throw err
@@ -342,9 +347,10 @@ export function MqttProvider({ config, children }: { config: MqttConfig, childre
     publish,
     sendCommand,
     subscribe,
+    setCommandUser,
     // Render also runs on the server, where there is no page host to fall back to.
     isLocalBroker: typeof window !== 'undefined' && brokerHostOf(config) === 'localhost',
-  }), [client, espConnectionStatus, clientConnectionStatus, resetStatus, error, isPublishing, publish, sendCommand, subscribe, config.host])
+  }), [client, espConnectionStatus, clientConnectionStatus, resetStatus, error, isPublishing, publish, sendCommand, subscribe, setCommandUser, config.host])
 
   return <MqttContext.Provider value={value}>{children}</MqttContext.Provider>
 }

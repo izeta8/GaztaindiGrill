@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import { toast } from "sonner";
 import type { User } from "@/types";
 import { withBasePath } from '@/constants/basePath'
+import { useMqtt } from '@/hooks/useMqtt'
 
 const STORAGE_KEY = "gaztaindigrill.user";
 
@@ -24,6 +25,9 @@ export function CurrentUserProvider({ children }: { children: React.ReactNode })
   const [currentUser, setCurrentUserState] = useState<User | undefined>(undefined);
   const [users, setUsers] = useState<User[]>([]);
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const { setCommandUser } = useMqtt();
+
+  useEffect(() => { setCommandUser(currentUser?.name); }, [currentUser, setCommandUser]);
 
   const fetchUsers = useCallback(async (): Promise<User[]> => {
     const res = await fetch(withBasePath("/api/users"));

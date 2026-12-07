@@ -52,10 +52,11 @@ Dentro de una parrilla, el segundo nivel separa la dirección:
 Los comandos **no** son "dispara y olvida". Todo lo que el cliente publica en un topic `action/...` (o en un topic global de sistema) va envuelto así:
 
 ```json
-{ "value": "up", "requestId": "9f2c-..." }
+{ "value": "up", "requestId": "9f2c-...", "user": "Jon" }
 ```
 
 - `value` es el payload real: un escalar (`"up"`, `"50"`) o un objeto entero (el programa a ejecutar).
+- `user` es el nombre del usuario elegido en la app (`CurrentUserContext` se lo pasa a `useMqtt` con `setCommandUser()`). Es opcional: un `mosquitto_pub` a mano no lo lleva. El firmware solo lo usa para decir quién hizo qué en `grill/event`.
 - `requestId` lo genera `useMqtt.sendCommand()` y se guarda en un mapa de comandos pendientes (con TTL de 30 s, para que una respuesta que nunca llega no filtre memoria).
 
 El ESP32 contesta **siempre en `grill/{id}/status/result`** (o `grill/status/result` para comandos de sistema), con QoS 1 y **sin retain** — es una respuesta, no estado, y replicarla al siguiente cliente que conecte mostraría un toast obsoleto:
@@ -105,6 +106,7 @@ sequenceDiagram
 | `grill/emergency_stop` | Cliente → ESP32 | no | `"stop"` | Parada de emergencia de las dos parrillas. |
 | `grill/time` | ESP32 → Cliente | sí | unix time UTC | Hora del ESP32 tras sincronizar NTP. **Hoy el cliente no se suscribe a este topic.** |
 | `grill/status/result` | ESP32 → Cliente | no | ver envoltorio | Respuesta a un comando de sistema (los publica un `GrillMQTT` con índice `-1`). |
+| `grill/event` | ESP32 → Cliente | no | `{ type, user?, grill?, program?, step?, mode? }` | Quién hizo qué, publicado después de aplicar la orden. Lo leen los toasts de la web y Home Assistant. Ver flujo 6. |
 
 ### Por parrilla — `action/...` (Cliente → ESP32)
 
@@ -248,6 +250,22 @@ Detalle de implementación en el cliente: `useMqtt.subscribe()` registra el hand
 - **Caída de la parrilla**: el broker publica el LWT `offline` en `grill/connection`. El cliente marca la parrilla como desconectada y desactiva los controles. Si se intenta publicar un comando con la parrilla `offline`, `useMqtt.publish()` avisa con un toast en vez de fallar en silencio. El panel del programa en ejecución **no** se limpia con el LWT: sigue visible hasta que el ESP32 vuelve y reescribe `status/program/current`.
 - **Recalibración**: `grill/reset_status` pasa a `resetting` y vuelve a `ready`. Mientras está en `resetting`, el firmware rechaza cualquier comando de parrilla con el error `resetting`; `grill/request_mode_change` no, porque no pasa por `Grill`.
 - **Cancelar la igualación al pasar a dual**: `ResettingOverlay` muestra "Ezeztatu" cuando el modo actual es `dual` (en un reinicio no sale). Publica `grill/request_mode_change` con `single`: el ESP32 para los dos actuadores donde estén, vuelve a single y, como estaba igualando, publica `ready`, que cierra la ventana. Las parrillas se quedan a alturas distintas.
+
+### Flujo 6: eventos de quién hizo qué
+
+El ESP32 publica en `grill/event`, **sin retain**, cada orden que de verdad aplica, con el `user` que venía en el sobre. Así un evento solo existe si pasó, y la web y Home Assistant leen la misma fuente. Los campos vacíos no se mandan; `grill` es 0 o 1 y `step` cuenta desde 0.
+
+| `type` | Campos | Cuándo |
+| --- | --- | --- |
+| `program_started` | `grill`, `program`, `user` | `execute` aceptado |
+| `program_cancelled` | `grill`, `program`, `user` | `cancel` con un programa en marcha, un `execute` encima de otro o una parada de emergencia |
+| `program_completed` | `grill`, `program` | El programa acaba solo |
+| `step_skipped` | `grill`, `program`, `step`, `user` | `skip_step` aceptado |
+| `step_edited` | `grill`, `program`, `step`, `user` | `edit_step` aceptado |
+| `mode_changed` | `mode` (`single`/`dual`), `user` | El modo cambia de verdad por `request_mode_change` (no al releer el retenido al arrancar) |
+| `emergency_stop` | `user` | `emergency_stop` recibido |
+
+En la web, `GrillEventToasts` (montado en `providers.tsx`) los enseña con `OtherUserToast`: el nombre arriba con un icono de personas y el texto debajo. Verde al lanzar un programa, rojo al cancelarlo, azul para pasos y modo, y rojo fuerte para la parada de emergencia, que se queda hasta cerrarla; los demás duran 6 s. No sale si `user` es el usuario actual (comparados en minúsculas), y sin `user` pone "Norbait". `program_completed` no tiene toast: es para Home Assistant.
 
 ---
 

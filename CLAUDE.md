@@ -34,6 +34,18 @@ Qué probar, con `mosquitto_sub -v -t 'grill/#'` mirando:
 10. **Encuentro a media altura** (`e43ce0f`): de 100 % y 20 %, al pedir dual la de arriba baja y
     la de abajo sube a la vez y se encuentran en el 60 %. Con la izquierda inclinada, nunca por
     debajo de su suelo.
+11. **Programas con giros en la derecha** (rama `feat/no-rotor-program-guard`, sin flashear aún):
+    mandar a `grill/1/action/program/execute` un programa con un paso `rotation` o `flip` debe
+    contestar `no_rotor` en `status/result` sin mover nada (con temperatura, `no_sensor`).
+12. **`edit_step` con reglas en el firmware**: editar desde `/control` una espera en curso y un paso
+    futuro sigue funcionando igual que en el punto 7. Un `edit_step` a mano a un paso ya hecho, a
+    una acción o cambiando el tipo contesta `step_not_editable` y el paso no cambia.
+13. **Cancelar un programa a mitad de giro** (`5563c84`): con un paso de giro o un `flip` en marcha,
+    cancelar el programa para también el rotor. Antes seguía girando hasta la parada de emergencia.
+14. **Eventos de quién hizo qué** (rama `feat/global-events`): con `mosquitto_sub -v -t 'grill/event'`,
+    lanzar, saltar un paso, editar, cancelar y cambiar de modo desde un móvil con un usuario, y ver en
+    otro móvil con otro usuario el toast con el nombre; en el primero no sale. Un programa que acaba
+    solo publica `program_completed`; la parada de emergencia, `emergency_stop` y `program_cancelled`.
 
 Los mandos de `/control` con el movimiento real (`af73a6d`) ya están probados.
 
@@ -109,7 +121,9 @@ Structure: global topics are flat (`grill/connection`, `grill/restart`, `grill/t
 
 ### Request/response envelope
 
-Commands are no longer fire-and-forget. Every command the client sends is wrapped as `{ "value": <payload>, "requestId": "<uuid>" }`, and the ESP32 answers on `grill/{id}/status/result` (QoS 1, **not retained** — it is a reply, not state) with `{ requestId, command, ok, error? }`. Errors are machine codes owned by the firmware (`invalid_json`, `no_steps`, `no_rotor`, `rotation_out_of_range`, `rotation_unsafe`, `rotor_busy`, `mode_change_denied`, `no_program_running`, `encoder_not_answering`); the display wording lives in the client so rewording never requires reflashing. The sentinel `requestId` `"EVERYONE"` means the answer is broadcast to every connected client rather than correlated to one request.
+Commands are no longer fire-and-forget. Every command the client sends is wrapped as `{ "value": <payload>, "requestId": "<uuid>", "user": "<name>" }`, and the ESP32 answers on `grill/{id}/status/result` (QoS 1, **not retained** — it is a reply, not state) with `{ requestId, command, ok, error? }`. Errors are machine codes owned by the firmware (`invalid_json`, `no_steps`, `no_rotor`, `rotation_out_of_range`, `rotation_unsafe`, `rotor_busy`, `mode_change_denied`, `no_program_running`, `encoder_not_answering`); the display wording lives in the client so rewording never requires reflashing. The sentinel `requestId` `"EVERYONE"` means the answer is broadcast to every connected client rather than correlated to one request.
+
+`user` is optional and only feeds **`grill/event`** (not retained): once the firmware applies an order it publishes `{ type, user?, grill?, program?, step?, mode? }` there. The web shows other people's events as toasts (`GrillEventToasts`), and Home Assistant alerts phones from `program_completed`. The types and when each fires are in `docs/mqtt.md` (flow 6).
 
 ## Per-project documentation
 
@@ -128,7 +142,7 @@ Each project's own docs are more detailed than this overview — read them befor
 - **Commits follow Conventional Commits** in English, lowercase after the prefix, describing the behaviour change rather than the file touched: `feat: let programs run their positions relative to the starting point`, `fix: replace curl with a Python OTA uploader in platformio.ini`, `docs: update TODO.md`. Prefixes in use: `feat`, `fix`, `docs`, `refactor`, `chore` (repo-maintenance work rather than product behaviour).
 - **A commit can span projects when the change genuinely does** — e.g. a new MQTT error code touching both `GaztaindiGrill-ESP32/lib/Grill/GrillConstants.h` and `GaztaindiGrill-NextJS/src/constants/commandErrors.ts` is one behaviour change and reads better as one commit now that it's possible. Still prefer one concern per commit; don't bundle unrelated work across projects just because the repo allows it.
 - **Program steps schema** is shared between firmware and web. A step does **one** thing: `action`, `temperature`, `position`, `rotation` or `time` — and `time` alone means a *wait step*, not a delay tacked onto a movement. Movement steps carry no time and advance as soon as they arrive. Units: time in seconds, temperature in °C, position 0-100 (a signed offset in relative programs), rotation 0-359 (the firmware ignores 360 and above; the step form stores 356 and above as 0). The program also carries `referenceType` (`absolute` | `relative`). The firmware resolves the type in that order (`ProgramManager::start_current_step()`) and skips a step that has none of them. The API stores the step array as `steps_json` (a JSON column, which MariaDB keeps as `LONGTEXT`); the frontend treats it as serialized JSON too — don't assume it's structured/typed at the DB level.
-- **The firmware's movement rules are copied in the web client.** `GaztaindiGrill-NextJS/src/utils/rotation.ts` mirrors `MovementManager`'s safety floor and turn rules, and `src/utils/programSimulation.ts` mirrors how `ProgramManager` runs each step, for the position modal, the program simulator and the step modal's 3D preview. Nothing checks they agree: change `MovementManager` or `ProgramManager` and update those two files in the same commit.
+- **The firmware's movement rules are copied in the web client.** `GaztaindiGrill-NextJS/scripts/fake-grill.mjs` follows them too. `GaztaindiGrill-NextJS/src/utils/rotation.ts` mirrors `MovementManager`'s safety floor and turn rules, and `src/utils/programSimulation.ts` mirrors how `ProgramManager` runs each step, for the position modal, the program simulator and the step modal's 3D preview. Nothing checks they agree: change `MovementManager` or `ProgramManager` and update those three files in the same commit.
 - **API request bodies use camelCase** (`stepsJson`, `userId`, `categoryId`) while **API responses and the DB schema use snake_case** (`steps_json`, `user_id`, `category_id`). It is what the old FastAPI service sent, and the `/api` routes kept it so the pages did not change (`GaztaindiGrill-NextJS/docs/api.md`) — don't "fix" it in one layer without checking the other.
 - **No automated test suites exist in any of these projects.** NextJS `package.json` has no test script; `GaztaindiGrill-ESP32/test/` holds nothing but the PlatformIO placeholder README. Verification is manual: flash to hardware and watch serial/MQTT traffic, exercise the UI in a browser, hit the API directly. Do not claim a change is "tested" — say how it was verified.
 - None of these projects use Cursor or Copilot rule files (`.cursorrules`, `.github/copilot-instructions.md`) — this CLAUDE.md set is the AI-assistance documentation layer for the ecosystem.

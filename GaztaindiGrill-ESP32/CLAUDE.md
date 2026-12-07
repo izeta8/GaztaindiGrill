@@ -42,7 +42,8 @@ Full design write-up lives in [ARCHITECTURE.md](ARCHITECTURE.md) — read it bef
 
 Key cross-cutting flows (detailed in ARCHITECTURE.md):
 
-- **Command protocol**: every command arrives wrapped as `{ value, requestId }` and is answered on `grill/{id}/status/result`. Handlers only spell out their failures — the dispatcher calls `reply_ok_if_unanswered()` for anything that came back without an answer. See ARCHITECTURE.md §2.
+- **Command protocol**: every command arrives wrapped as `{ value, requestId, user? }` and is answered on `grill/{id}/status/result`. Handlers only spell out their failures — the dispatcher calls `reply_ok_if_unanswered()` for anything that came back without an answer. See ARCHITECTURE.md §2.
+- **Events**: once an order is applied, `GrillMQTT::publish_event()` says who did what on `grill/event` (not retained): program started/cancelled/completed, step skipped/edited, mode changed, emergency stop. The web toasts them and Home Assistant alerts phones from them. See ARCHITECTURE.md §2.
 - **Multi-user sync**: `ProgramManager::publish_program_status()` publishes the **whole** running program (name, steps, `currentStepIndex`, and `stepStartUnix` on the current step) **retained** on `grill/{id}/status/program/current`. The broker replays it to any client that subscribes, so a newly-connected client needs no request/response round trip and never asks the API — the ESP32's RAM holds the version actually cooking. Because a retained message outlives a reboot, `GrillSystem::publish_all_program_status()` overwrites it at boot and on every broker reconnect, and a `cancel`/`skip_step` rejected with `no_program_running` republishes it too. See ARCHITECTURE.md §3.
 - **Disconnection handling**: uses MQTT Last Will and Testament (`grill/connection` → `offline`) so clients can detect a dead grill instead of showing stale "running" state.
 

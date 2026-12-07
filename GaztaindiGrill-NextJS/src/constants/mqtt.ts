@@ -6,6 +6,8 @@ export const TOPICS = {
     RESET_STATUS: 'reset_status',
     RESTART: 'restart',
     EMERGENCY_STOP: 'emergency_stop',
+    // Who did what, published by the ESP32 once it applies an order. Not retained.
+    EVENT: 'event',
   },
   MODE: {
     CURRENT_MODE: 'current_mode',
@@ -55,6 +57,17 @@ export const TOPICS = {
 // The ESP32 sends this instead of a requestId when the answer is for everyone watching the
 // grill rather than for whoever sent the command.
 export const REQUEST_ID_EVERYONE = 'EVERYONE';
+
+// "type" of a grill/event message: { type, user?, grill?, program?, step?, mode? }.
+export const GRILL_EVENTS = {
+  PROGRAM_STARTED: 'program_started',
+  PROGRAM_CANCELLED: 'program_cancelled',
+  PROGRAM_COMPLETED: 'program_completed',
+  STEP_SKIPPED: 'step_skipped',
+  STEP_EDITED: 'step_edited',
+  MODE_CHANGED: 'mode_changed',
+  EMERGENCY_STOP: 'emergency_stop',
+} as const;
 
 // --- MQTT PAYLOADS ---
 

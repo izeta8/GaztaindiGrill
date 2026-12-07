@@ -8,6 +8,7 @@ import { CurrentModeProvider } from '@/contexts/CurrentModeContext';
 import { GrillStateProvider } from '@/contexts/GrillStateContext';
 import { CurrentUserProvider } from '@/contexts/CurrentUserContext';
 import { UserSelectionModal } from '@/components/shared/UserSelectionModal';
+import { GrillEventToasts } from '@/components/shared/GrillEventToasts';
 import { SharedGrillCanvasProvider } from '@/components/three/SharedGrillCanvas';
 import type { MqttConfig } from '@/types';
 
@@ -26,6 +27,7 @@ export function Providers({ mqttConfig, children }: { mqttConfig: MqttConfig, ch
             </SharedGrillCanvasProvider>
             <UserSelectionModal />
             <Toaster position="top-center" richColors closeButton />
+            <GrillEventToasts />
             </CurrentUserProvider>
           </CurrentModeProvider>
         </RunningProgramsProvider>

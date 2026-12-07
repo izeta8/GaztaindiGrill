@@ -6,7 +6,7 @@ import type { Program } from "@/types"
 import { Loader } from "lucide-react"
 import { useRunningPrograms } from "@/contexts/RunningProgramsContext"
 import { useSimulatedGrill } from "@/app/control/hooks/useRunningStepNotices"
-import { parseSteps, planSimulation, stepNotice } from "@/utils"
+import { needsRotor, needsSensor, parseSteps, planSimulation, stepNotice } from "@/utils"
 
 interface Props {
   isOpen: boolean
@@ -33,17 +33,23 @@ export function SelectGrillModal({ isOpen, onClose, onSelect, program, loading =
   const isGrill0Busy = !!leftGrillState
   const isGrill1Busy = !!rightGrillState
 
+  const steps = program ? parseSteps(program.stepsJson) : []
+  const grill1Lacks: string[] = []
+  if (needsRotor(steps)) grill1Lacks.push('Parrilla honek ez du errotorerik: programak biraketak ditu')
+  if (needsSensor(steps)) grill1Lacks.push('Parrilla honek ez du termoparerik: programak tenperatura-pausoak ditu')
+  const isGrill1Blocked = grill1Lacks.length > 0
+
   // Whether a step will not do what it says from where that grill is now. The steps themselves
   // are listed on /control once the program runs.
   const grill0 = useSimulatedGrill(0)
   const grill1 = useSimulatedGrill(1)
   const hasWarning = ({ pose, hasRotor }: typeof grill0) => {
     if (!program || !pose) return false
-    return planSimulation(parseSteps(program.stepsJson), program.referenceType, pose, { hasRotor })
+    return planSimulation(steps, program.referenceType, pose, { hasRotor })
       .some((simulated) => stepNotice(simulated)?.warning)
   }
   const warns0 = !loading && !isGrill0Busy && hasWarning(grill0)
-  const warns1 = !loading && !isGrill1Busy && hasWarning(grill1)
+  const warns1 = !loading && !isGrill1Busy && !isGrill1Blocked && hasWarning(grill1)
 
   const leftGrillButtonText = () => {
     if (loading) return <span className="inline-flex items-center gap-2"><Loader className="h-4 w-4 animate-spin" /> Konektatzen...</span>
@@ -87,12 +93,15 @@ export function SelectGrillModal({ isOpen, onClose, onSelect, program, loading =
               onClick={() => onSelect(1)}
               size="sm"
               className="min-h-[44px] w-full rounded-xl px-2.5"
-              disabled={loading || isGrill1Busy}
-              variant={isGrill1Busy ? "secondary" : "primary"}
+              disabled={loading || isGrill1Busy || isGrill1Blocked}
+              variant={isGrill1Busy || isGrill1Blocked ? "secondary" : "primary"}
             >
               {rightGrillButtonText()}
             </Button>
             {warns1 && <WarningLine />}
+            {!loading && !isGrill1Busy && grill1Lacks.map((reason) => (
+              <p key={reason} className="mt-2 text-xs text-slate-500">{reason}</p>
+            ))}
           </div>
         </div>
         <div className="mt-6 flex gap-3">

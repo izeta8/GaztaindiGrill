@@ -190,6 +190,10 @@ void GrillSystem::set_system_mode(Mode newMode) {
     // Notify the current mode back to the user
     String currentMode = modeManager->getCurrentMode();
     mqtt->publish_message(GrillConstants::TOPIC_CURRENT_MODE, currentMode, true); // Retained to ensure new clients get it
+    // The retained mode read back at boot is no change anybody made.
+    if (modeManager->requestedByCommand == GrillConstants::TOPIC_REQ_MODE_CHANGE) {
+        mqtt->publish_event(GrillConstants::EVENT_MODE_CHANGED, modeManager->requestedByUser, "", -1, currentMode.c_str());
+    }
 }
 
 void GrillSystem::reply_ok_if_unanswered(GrillRequest& request) {
@@ -240,9 +244,10 @@ void GrillSystem::handle_mqtt_message(const char* pTopic, GrillRequest& request)
 
     if (topic == GrillConstants::TOPIC_CMD_SYS_EMERGENCY_STOP) {
         mqtt->print("GLOBAL EMERGENCY STOP RECEIVED");
+        mqtt->publish_event(GrillConstants::EVENT_EMERGENCY_STOP, request.user);
         for (int i = 0; i < GrillConstants::NUM_GRILLS; ++i) {
             if (grills[i]) {
-                grills[i]->emergency_stop();
+                grills[i]->emergency_stop(request.user);
             }
         }
     }
@@ -260,12 +265,12 @@ void GrillSystem::handle_mqtt_message(const char* pTopic, GrillRequest& request)
 
         if (payload == GrillConstants::PAYLOAD_SINGLE)
         {
-            modeManager->requestMode(SINGLE, request.id, request.command);
+            modeManager->requestMode(SINGLE, request.id, request.command, request.user);
         }
 
         if (payload == GrillConstants::PAYLOAD_DUAL)
         {
-            modeManager->requestMode(DUAL, request.id, request.command);
+            modeManager->requestMode(DUAL, request.id, request.command, request.user);
         }
 
         // Only the intent is recorded here. set_system_mode() decides in a later loop iteration

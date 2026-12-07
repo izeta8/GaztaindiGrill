@@ -29,11 +29,13 @@ public:
     // gone, so the id has to travel with the pending operation to reach the right client.
     String requestedByRequestId = GrillConstants::PAYLOAD_REQUEST_ID_EVERYONE;
     String requestedByCommand = "";
+    String requestedByUser = "";
 
-    void requestMode(Mode newMode, const String& requestId, const String& command) {
+    void requestMode(Mode newMode, const String& requestId, const String& command, const String& user = "") {
         requestedMode = newMode;
         requestedByRequestId = requestId;
         requestedByCommand = command;
+        requestedByUser = user;
     }
 
     void confirmMode() {

@@ -52,10 +52,11 @@ Dentro de una parrilla, el segundo nivel separa la dirección:
 Los comandos **no** son "dispara y olvida". Todo lo que el cliente publica en un topic `action/...` (o en un topic global de sistema) va envuelto así:
 
 ```json
-{ "value": "up", "requestId": "9f2c-..." }
+{ "value": "up", "requestId": "9f2c-...", "user": "Jon" }
 ```
 
 - `value` es el payload real: un escalar (`"up"`, `"50"`) o un objeto entero (el programa a ejecutar).
+- `user` es el nombre del usuario elegido en la app (`CurrentUserContext` se lo pasa a `useMqtt` con `setCommandUser()`). Es opcional: un `mosquitto_pub` a mano no lo lleva. El firmware solo lo usa para decir quién hizo qué en `grill/event`.
 - `requestId` lo genera `useMqtt.sendCommand()` y se guarda en un mapa de comandos pendientes (con TTL de 30 s, para que una respuesta que nunca llega no filtre memoria).
 
 El ESP32 contesta **siempre en `grill/{id}/status/result`** (o `grill/status/result` para comandos de sistema), con QoS 1 y **sin retain** — es una respuesta, no estado, y replicarla al siguiente cliente que conecte mostraría un toast obsoleto:
@@ -105,6 +106,7 @@ sequenceDiagram
 | `grill/emergency_stop` | Cliente → ESP32 | no | `"stop"` | Parada de emergencia de las dos parrillas. |
 | `grill/time` | ESP32 → Cliente | sí | unix time UTC | Hora del ESP32 tras sincronizar NTP. **Hoy el cliente no se suscribe a este topic.** |
 | `grill/status/result` | ESP32 → Cliente | no | ver envoltorio | Respuesta a un comando de sistema (los publica un `GrillMQTT` con índice `-1`). |
+| `grill/event` | ESP32 → Cliente | no | `{ type, user?, grill?, program?, step?, mode? }` | Quién hizo qué, publicado después de aplicar la orden. Lo leen los toasts de la web y Home Assistant. Ver flujo 6. |
 
 ### Por parrilla — `action/...` (Cliente → ESP32)
 
@@ -119,7 +121,7 @@ sequenceDiagram
 | `grill/{id}/action/program/execute` | objeto programa (ver abajo) | Ejecuta un programa completo. |
 | `grill/{id}/action/program/cancel` | `""` | Cancela el programa en curso. Si no hay ninguno → `no_program_running`. |
 | `grill/{id}/action/program/skip_step` | `""` | Abandona el paso en curso y arranca el siguiente, en cualquier fase del paso: para actuador y rotor donde estén y anula el seguro de giro. Si era el último, el programa termina. Si no hay programa → `no_program_running`. |
-| `grill/{id}/action/program/edit_step` | `{ "index": 1, "step": { "time": 300 } }` | Reemplaza el paso `index` del programa en curso **solo para esta ejecución**: el programa guardado en la API no cambia. Republica `status/program/current`. Una espera en curso **vuelve a empezar** con el tiempo nuevo (se reinicia su reloj y su `stepStartUnix`); cualquier otro paso ya arrancado sigue como empezó. Qué pasos se pueden editar lo decide el cliente. Si no hay programa → `no_program_running`; `index` fuera de rango o sin `step` → `invalid_json`. |
+| `grill/{id}/action/program/edit_step` | `{ "index": 1, "step": { "time": 300 } }` | Reemplaza el paso `index` del programa en curso **solo para esta ejecución**: el programa guardado en la API no cambia. Republica `status/program/current`. Una espera en curso **vuelve a empezar** con el tiempo nuevo (se reinicia su reloj y su `stepStartUnix`); cualquier otro paso ya arrancado sigue como empezó. Solo se pueden editar los pasos que faltan y la espera en curso, nunca una acción, y el paso nuevo debe ser del mismo tipo que el que reemplaza (lo que hace imposible meter un giro o una temperatura en la parrilla 1); si no → `step_not_editable`. Si no hay programa → `no_program_running`; `index` fuera de rango o sin `step` → `invalid_json`. |
 | `grill/{id}/action/request/program_status` | — | Fuerza una publicación de `status/program/current`. **El cliente no lo usa hoy**; existe en firmware y constantes como herramienta de depuración manual. |
 
 El payload de `execute` (`value`) es el objeto que arma `src/app/programs/list/page.tsx`:
@@ -143,7 +145,7 @@ El payload de `execute` (`value`) es el objeto que arma `src/app/programs/list/p
 
 Cada paso hace **una sola cosa**. `time` a solas es un **paso de espera**, no un retardo pegado a un movimiento: los pasos que mueven la parrilla no llevan tiempo y avanzan en cuanto llegan a su destino. El firmware resuelve el tipo en el orden `action` → `temperature` → `position` → `rotation` → `time`, y se salta un paso que no traiga ninguno.
 
-Ojo: la API guarda los pasos como **string JSON** (`steps_json`); el cliente hace `JSON.parse` antes de mandarlo, así que por MQTT `steps` viaja como array de verdad. `referenceType` `relative` hace que el firmware ancle las posiciones a la posición actual al arrancar el programa; si el encoder no responde en ese momento, el programa **no arranca** y contesta `encoder_not_answering`. Un programa con algún paso `temperature` enviado a la parrilla 1, que no tiene termopar, tampoco arranca: contesta `no_sensor` antes de ejecutar ningún paso.
+Ojo: la API guarda los pasos como **string JSON** (`steps_json`); el cliente hace `JSON.parse` antes de mandarlo, así que por MQTT `steps` viaja como array de verdad. `referenceType` `relative` hace que el firmware ancle las posiciones a la posición actual al arrancar el programa; si el encoder no responde en ese momento, el programa **no arranca** y contesta `encoder_not_answering`. Un programa con algún paso `temperature` enviado a la parrilla 1, que no tiene termopar, tampoco arranca: contesta `no_sensor` antes de ejecutar ningún paso. Lo mismo con un paso `rotation` o una acción `flip` en la parrilla 1, que no tiene rotor: contesta `no_rotor`. La web ya no deja elegir la derecha para esos programas.
 
 ### Por parrilla — `status/...` (ESP32 → Cliente)
 
@@ -249,6 +251,22 @@ Detalle de implementación en el cliente: `useMqtt.subscribe()` registra el hand
 - **Recalibración**: `grill/reset_status` pasa a `resetting` y vuelve a `ready`. Mientras está en `resetting`, el firmware rechaza cualquier comando de parrilla con el error `resetting`; `grill/request_mode_change` no, porque no pasa por `Grill`.
 - **Cancelar la igualación al pasar a dual**: `ResettingOverlay` muestra "Ezeztatu" cuando el modo actual es `dual` (en un reinicio no sale). Publica `grill/request_mode_change` con `single`: el ESP32 para los dos actuadores donde estén, vuelve a single y, como estaba igualando, publica `ready`, que cierra la ventana. Las parrillas se quedan a alturas distintas.
 
+### Flujo 6: eventos de quién hizo qué
+
+El ESP32 publica en `grill/event`, **sin retain**, cada orden que de verdad aplica, con el `user` que venía en el sobre. Así un evento solo existe si pasó, y la web y Home Assistant leen la misma fuente. Los campos vacíos no se mandan; `grill` es 0 o 1 y `step` cuenta desde 0.
+
+| `type` | Campos | Cuándo |
+| --- | --- | --- |
+| `program_started` | `grill`, `program`, `user` | `execute` aceptado |
+| `program_cancelled` | `grill`, `program`, `user` | `cancel` con un programa en marcha, un `execute` encima de otro o una parada de emergencia |
+| `program_completed` | `grill`, `program` | El programa acaba solo |
+| `step_skipped` | `grill`, `program`, `step`, `user` | `skip_step` aceptado |
+| `step_edited` | `grill`, `program`, `step`, `user` | `edit_step` aceptado |
+| `mode_changed` | `mode` (`single`/`dual`), `user` | El modo cambia de verdad por `request_mode_change` (no al releer el retenido al arrancar) |
+| `emergency_stop` | `user` | `emergency_stop` recibido |
+
+En la web, `GrillEventToasts` (montado en `providers.tsx`) los enseña con `OtherUserToast`: el nombre arriba con un icono de personas y el texto debajo. Verde al lanzar un programa, rojo al cancelarlo, azul para pasos y modo, y rojo fuerte para la parada de emergencia, que se queda hasta cerrarla; los demás duran 6 s. No sale si `user` es el usuario actual (comparados en minúsculas), y sin `user` pone "Norbait". `program_completed` no tiene toast: es para Home Assistant.
+
 ---
 
 ## Códigos de error
@@ -259,7 +277,7 @@ El firmware envía **códigos**, nunca texto de interfaz: así reescribir un men
 | --- | --- |
 | `invalid_json` | El programa recibido en `execute` no deserializa, o a `set_pose` le falta `position` o `rotation`. |
 | `no_steps` | El programa no trae array `steps`. |
-| `no_rotor` | Comando de rotación dirigido a una parrilla sin rotor (la 1). |
+| `no_rotor` | Comando de rotación, o programa con pasos `rotation` o `flip`, dirigido a una parrilla sin rotor (la 1). |
 | `rotation_out_of_range` | `set_rotation` o `set_pose` fuera de `[0, 360)`. |
 | `mode_change_denied` | El cambio de modo no se pudo aplicar. |
 | `no_program_running` | `cancel`, `skip_step` o `edit_step` sin programa en curso. Antes de contestar, el firmware republica `status/program/current`, que corrige al cliente que creía ver un programa. |
@@ -267,6 +285,7 @@ El firmware envía **códigos**, nunca texto de interfaz: así reescribir un men
 | `rotor_busy` | `reset_rotation` o `set_pose` con un programa en marcha o un movimiento sin terminar. |
 | `encoder_not_answering` | Programa `relative` que no puede anclar su posición inicial. |
 | `no_sensor` | Programa con pasos `temperature` enviado a una parrilla sin termopar (la 1). |
+| `step_not_editable` | `edit_step` sobre un paso ya hecho, un paso en marcha que no es una espera, una acción, o con un paso de otro tipo. |
 | `resetting` | Cualquier comando recibido durante una recalibración. |
 
 `resetting` es el único que **no** tiene una constante `ERROR_*` en `GrillConstants.h`: el firmware reutiliza `PAYLOAD_RESETTING` como código de error. Es correcto, pero es la clase de detalle que una comparación mecánica entre los dos ficheros marca como divergencia.

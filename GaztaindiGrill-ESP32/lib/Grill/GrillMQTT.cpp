@@ -87,6 +87,9 @@ GrillRequest GrillMQTT::parse_request(const String& command, const char* payload
     const char* id = doc[GrillConstants::JSON_REQUEST_ID];
     if (id) { request.id = id; }
 
+    const char* user = doc[GrillConstants::JSON_USER];
+    if (user) { request.user = user; }
+
     // Only scalar values are lifted out here. Object payloads (a whole program) are left for
     // the handler to parse from raw, so they are not serialised and re-parsed for nothing.
     JsonVariant value = doc[GrillConstants::JSON_VALUE];
@@ -123,4 +126,21 @@ void GrillMQTT::reply_to(const String& requestId, const String& command, bool ok
 
     // retain stays false: this answers one command, it is not grill state.
     publish_message(parse_topic(GrillConstants::TOPIC_STATE_RESULT), output);
+}
+
+
+// ------------- EVENTS ------------- //
+
+void GrillMQTT::publish_event(const char* type, const String& user, const String& program, int step, const char* mode) {
+    JsonDocument doc;
+    doc[GrillConstants::JSON_TYPE] = type;
+    if (user != "") { doc[GrillConstants::JSON_USER] = user; }
+    if (grillIndex >= 0) { doc[GrillConstants::JSON_GRILL] = grillIndex; }
+    if (program != "") { doc[GrillConstants::JSON_PROGRAM] = program; }
+    if (step >= 0) { doc[GrillConstants::JSON_STEP] = step; }
+    if (mode) { doc[GrillConstants::JSON_MODE] = mode; }
+
+    String output;
+    serializeJson(doc, output);
+    publish_message(GrillConstants::TOPIC_EVENT, output);
 }

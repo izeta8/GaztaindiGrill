@@ -39,10 +39,10 @@ bool Grill::check_reset_status() {
     return movement->check_reset_status();
 }
 
-void Grill::emergency_stop() {
+void Grill::emergency_stop(const String& user) {
     // A program left running would move the grill again on its next step, or on its next
     // temperature correction, right after somebody stopped it.
-    if (programManager->is_program_running()) { programManager->finish_program(true); }
+    programManager->cancel_program(user);
     movement->emergency_stop();
 }
 
@@ -249,7 +249,7 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
             mqtt->reply_error(request, GrillConstants::ERROR_NO_PROGRAM_RUNNING);
             return;
         }
-        programManager->finish_program(true);
+        programManager->cancel_program(request.user);
         mqtt->print("Program cancelled");
     }
 
@@ -259,7 +259,7 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
             mqtt->reply_error(request, GrillConstants::ERROR_NO_PROGRAM_RUNNING);
             return;
         }
-        programManager->skip_current_step();
+        programManager->skip_current_step(request.user);
     }
 
     if (topic == GrillConstants::TOPIC_CMD_PROG_EDIT_STEP) {

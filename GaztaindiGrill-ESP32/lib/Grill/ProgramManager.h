@@ -36,7 +36,9 @@ public:
     void execute_program(GrillRequest& request);
     void publish_program_status();
     void finish_program(bool forcedCancelation);
-    void skip_current_step();
+    // Ends a running program and says who did it on grill/event; does nothing when none runs.
+    void cancel_program(const String& user);
+    void skip_current_step(const String& user);
     void edit_step(GrillRequest& request);
     bool is_program_running();
 
@@ -76,6 +78,12 @@ private:
         HOLD_NOT_REACHED,      // the step gave up waiting and moved on
         HOLD_SENSOR_FAILED     // no reading: the grill stays where it is
     } holdStatus = HOLD_REACHING;
+
+    // The error code for a step this grill cannot run, or nullptr.
+    const char* missing_hardware(JsonObject step);
+
+    enum StepKind { KIND_ACTION, KIND_TEMPERATURE, KIND_POSITION, KIND_ROTATION, KIND_TIME, KIND_NONE };
+    StepKind step_kind(const Step& step);
 
     void start_temperature_hold(int temperature);
     // Returns whether a hold was running, so the caller knows the status needs republishing.

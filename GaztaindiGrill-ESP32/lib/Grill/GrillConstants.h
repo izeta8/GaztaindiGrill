@@ -72,6 +72,8 @@ public:
     static constexpr const char* TOPIC_CMD_SYS_EMERGENCY_STOP = "grill/emergency_stop";
     static constexpr const char* TOPIC_MQTT_LOGGER = "grill/mqtt_logger";
     static constexpr const char* TOPIC_TIME = "grill/time"; // current UTC unix time (retained)
+    // Who did what, published once the order is applied. NOT retained: a toast or a phone alert.
+    static constexpr const char* TOPIC_EVENT = "grill/event";
     
     // -- Command Topics (Client -> ESP32) --
     // Base: grill/{id}/...
@@ -144,6 +146,21 @@ public:
     static constexpr const char* JSON_COMMAND = "command";
     static constexpr const char* JSON_OK = "ok";
     static constexpr const char* JSON_ERROR = "error";
+    // Optional in the envelope: who sent the command, echoed in grill/event.
+    static constexpr const char* JSON_USER = "user";
+
+    // grill/event: { type, user?, grill?, program?, step?, mode? }. "step" reuses JSON_STEP, 0-based.
+    static constexpr const char* JSON_TYPE = "type";
+    static constexpr const char* JSON_GRILL = "grill";
+    static constexpr const char* JSON_PROGRAM = "program";
+    static constexpr const char* JSON_MODE = "mode";
+    static constexpr const char* EVENT_PROGRAM_STARTED = "program_started";
+    static constexpr const char* EVENT_PROGRAM_CANCELLED = "program_cancelled";
+    static constexpr const char* EVENT_PROGRAM_COMPLETED = "program_completed";
+    static constexpr const char* EVENT_STEP_SKIPPED = "step_skipped";
+    static constexpr const char* EVENT_STEP_EDITED = "step_edited";
+    static constexpr const char* EVENT_MODE_CHANGED = "mode_changed";
+    static constexpr const char* EVENT_EMERGENCY_STOP = "emergency_stop";
 
 
     // General payloads
@@ -185,6 +202,7 @@ public:
     static constexpr const char* ERROR_ROTATION_UNSAFE = "rotation_unsafe";
     static constexpr const char* ERROR_ROTOR_BUSY = "rotor_busy";
     static constexpr const char* ERROR_NO_SENSOR = "no_sensor";
+    static constexpr const char* ERROR_STEP_NOT_EDITABLE = "step_not_editable";
 };
 
 #endif

@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useState } from 'react'
+import { Suspense, useCallback, useState } from 'react'
 import { useMqtt } from '@/hooks/useMqtt'
 import { ConnectionStatus as ConnectionStatusEnum, GrillModes } from '@/types'
 import { useRunningPrograms } from '@/contexts/RunningProgramsContext'
@@ -10,9 +10,14 @@ import { useCurrentMode } from '@/contexts/CurrentModeContext'
 import { GlobalStatusDock } from '@/components/shared/GlobalStatusDock'
 import GrillScene from '@/components/three/GrillScene'
 import { ControlColumn } from './components/ControlColumn'
-import { ProgramExecutionStatus } from './components/ProgramExecutionStatus'
+import { ProgramNowBar } from './components/ProgramNowBar'
+import { ProgramSheet } from './components/ProgramSheet'
 import { GrillPositionModal } from './components/GrillPositionModal'
 import { Loader2 } from 'lucide-react'
+
+// Picked by hand on a phone.
+const IDLE_ZOOM = 1.11
+const PROGRAM_ZOOM = 1.23
 
 function GrillControlContent() {
   const { espConnectionStatus, clientConnectionStatus } = useMqtt()
@@ -27,8 +32,12 @@ function GrillControlContent() {
   const commands1 = useGrillCommands(1)
 
   const isDualMode = currentMode === GrillModes.Dual
+  // The program bar takes room at the bottom: the model gives up some of its headroom for it.
+  const hasProgram = isAnyProgramRunning()
 
   const [selectedGrill, setSelectedGrill] = useState<0 | 1 | null>(null)
+  const [sheetGrill, setSheetGrill] = useState<0 | 1 | null>(null)
+  const closeSheet = useCallback(() => setSheetGrill(null), [])
 
   const handleGrillSelect = (index: 0 | 1) => {
     // In dual mode both grills move together through grill 0.
@@ -61,15 +70,21 @@ function GrillControlContent() {
           pageDescription="Sentsoreen eta eragingailuen jarraipena denbora errealean"
         /> */}
 
-        {/* Exactly the viewport minus the navbar (56px), so nothing scrolls until a program runs.
-            The bottom padding keeps the controls clear of the dock. */}
-        <section className="min-h-[calc(100dvh-56px)] flex flex-col justify-center pt-4 pb-[80px]">
-          {/* Modelo 3D: takes the height left over and draws the model centred in it, the same size on every screen */}
+        {/* Exactly the viewport minus the navbar (56px), so nothing scrolls; the dock's top is 62px up.
+            The spacers share the height left over equally above the model, under it and, idle, under
+            the pads. With a program the pads, the program bar and the dock are 32px apart instead. */}
+        <section className={`min-h-[calc(100dvh-56px)] flex flex-col ${hasProgram ? 'pb-[94px]' : 'pb-[80px]'}`}>
+          <div className="flex-1" />
+
+          {/* Modelo 3D: takes the free height before the spacers do, up to 360px */}
           <GrillScene
-            className="w-full flex-1 min-h-[260px] max-h-[440px]"
-            modelHeight={320}
+            className={`w-full basis-0 grow-[1000] max-h-[360px] ${hasProgram ? 'min-h-[220px]' : 'min-h-[240px]'}`}
+            modelHeight={hasProgram ? 280 : 340}
+            zoom={hasProgram ? PROGRAM_ZOOM : IDLE_ZOOM}
             onGrillSelect={currentMode === undefined ? undefined : handleGrillSelect}
           />
+
+          <div className="flex-1" />
 
           {/* Esperar a que se fetcheé el modo */}
           {currentMode === undefined && (
@@ -80,7 +95,7 @@ function GrillControlContent() {
           )}
 
           {currentMode !== undefined && (
-            <div className="flex justify-center items-start gap-[32px] sm:gap-[64px] mt-[24px] animate-in fade-in slide-in-from-top-4 duration-500">
+            <div className="flex justify-center items-start gap-[32px] sm:gap-[64px] animate-in fade-in slide-in-from-top-4 duration-500">
               
               {isDualMode ? (
                 <ControlColumn
@@ -115,20 +130,19 @@ function GrillControlContent() {
 
             </div>
           )}
-        </section>
 
-        {/* Ejecucion de programas */}
-        {isAnyProgramRunning() && (
-          <div className="pb-[80px]">
-          <ProgramExecutionStatus
-            handleCancelPrograms={[commands0.handleCancelProgram, commands1.handleCancelProgram]}
-            handleSkipSteps={[commands0.handleSkipStep, commands1.handleSkipStep]}
-            handleEditSteps={[commands0.handleEditStep, commands1.handleEditStep]}
-            isConnected={isConnected}
-          />
-          </div>
-        )}
+          {hasProgram ? <ProgramNowBar onOpen={setSheetGrill} /> : <div className="flex-1" />}
+        </section>
       </div>
+
+      <ProgramSheet
+        grillIndex={sheetGrill}
+        onClose={closeSheet}
+        handleCancelPrograms={[commands0.handleCancelProgram, commands1.handleCancelProgram]}
+        handleSkipSteps={[commands0.handleSkipStep, commands1.handleSkipStep]}
+        handleEditSteps={[commands0.handleEditStep, commands1.handleEditStep]}
+        isConnected={isConnected}
+      />
 
       <GrillPositionModal
         grillIndex={selectedGrill}

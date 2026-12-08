@@ -14,30 +14,30 @@ interface ExecutionStepsProps {
 }
 
 // Same precedence as the firmware: time only makes a wait step when nothing else is set.
-const isWaitStep = (step: RunningProgramStep) =>
+export const isWaitStep = (step: RunningProgramStep) =>
   step.time != null && step.action == null && step.temperature == null && step.position == null && step.rotation == null;
 
-function WaitCountdown({ step }: { step: RunningProgramStep }) {
+export function WaitCountdown({ step, className = "text-[0.6875rem]" }: { step: RunningProgramStep; className?: string }) {
   const elapsed = useSecondsSince(step.stepStartUnix);
   if (elapsed === null) return null;
 
   return (
-    <span className="flex-shrink-0 text-[11px] font-bold tabular-nums text-blue-600">
-      {formatDuration(Math.max(0, step.time! - elapsed))} falta
+    <span className={`flex-shrink-0 ${className} font-bold tabular-nums text-blue-600`}>
+      {formatDuration(Math.max(0, step.time! - elapsed))}
     </span>
   );
 }
 
 // A step under way has already started, except a wait, which the firmware re-reads every pass. An
 // action has no value to change.
-const isEditable = (step: RunningProgramStep, index: number, currentStepIndex: number) =>
+export const isEditable = (step: RunningProgramStep, index: number, currentStepIndex: number) =>
   step.action == null && (index > currentStepIndex || (index === currentStepIndex && isWaitStep(step)));
 
 export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: ExecutionStepsProps) {
   return (
-    <div className="mb-6">
-      <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 px-1">Sekuentzia</h4>
-      <div className="space-y-1.5 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
+    <div>
+      <h4 className="text-[0.625rem] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Sekuentzia</h4>
+      <div className="space-y-1.5">
         {steps.map((step, index) => {
           const isPast = index < currentStepIndex;
           const isCurrent = index === currentStepIndex;
@@ -46,8 +46,9 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
           return (
             <div
               key={index}
+              aria-current={isCurrent ? 'step' : undefined}
               className={`
-                p-2.5 rounded-lg transition-all border
+                px-[10px] py-2.5 rounded-xl transition-all border
                 ${isCurrent 
                   ? 'bg-blue-50 border-blue-200 shadow-sm' 
                   : isPast 
@@ -55,37 +56,37 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
                     : 'bg-white border-gray-50 text-gray-500'}
               `}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2.5">
                 <span className={`
-                  flex-shrink-0 w-6 h-6 rounded flex items-center justify-center text-[10px] font-black
+                  flex-shrink-0 w-7 h-7 rounded-md flex items-center justify-center text-xs font-black
                   ${isCurrent ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400'}
                 `}>
                   {index + 1}
                 </span>
               
-                <div className={`flex-shrink-0 scale-90 ${isCurrent ? 'text-blue-500' : 'text-gray-400'}`}>
+                <div className={`flex-shrink-0 ${isCurrent ? 'text-blue-500' : 'text-gray-400'}`}>
                   {getStepIcon(step)}
                 </div>
               
-                <span className={`text-[11px] font-semibold flex-grow ${isCurrent ? 'text-blue-900' : ''}`}>
+                <span className={`text-sm font-semibold flex-grow ${isCurrent ? 'text-blue-900' : ''}`}>
                   {getStepDescription(step)}
                 </span>
 
-                {isCurrent && isWaitStep(step) && <WaitCountdown step={step} />}
+                {isCurrent && isWaitStep(step) && <WaitCountdown step={step} className="text-lg" />}
 
                 {onEdit && isEditable(step, index, currentStepIndex) && (
                   <button
                     type="button"
                     onClick={() => onEdit(index)}
                     aria-label={`Editatu ${index + 1}. pausoa exekuzio honetan`}
-                    className="flex-shrink-0 p-1.5 rounded-md text-gray-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+                    className="flex-shrink-0 p-[8px] -my-[4px] -mr-[4px] rounded-full text-gray-500 hover:text-blue-600 hover:bg-blue-50 active:bg-blue-100 transition-colors"
                   >
-                    <Pencil className="h-3.5 w-3.5" />
+                    <Pencil className="w-[18px] h-[18px]" />
                   </button>
                 )}
               </div>
               {notice && (
-                <p className={`mt-1 pl-9 text-[11px] ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>
+                <p className={`mt-1 pl-[2.375rem] text-xs leading-snug ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>
               )}
             </div>
           );

@@ -34,6 +34,17 @@ tolerances and support-free design rules. The rules for AI agents are in
   - `Elegoo PETG HF @ECC2` (white / black): functional parts at room temperature.
   - `Elegoo PLA @ECC2` (black): quick prototypes.
 
+## Screws on hand
+
+The user's decision: **every part is designed for this kit** (1320 pieces), nothing else gets
+bought.
+
+- Socket head cap screws (Allen): `M3 × 4` and `M3 × 5` (50 each), `M3 × 6` and `M3 × 8`
+  (40 each), `M3 × 10 / 12 / 16 / 18 / 20` (30 each).
+- `M3` hex nuts, flat washers and split lock washers (330 each), and an Allen key.
+
+Machine screws only: no self-tapping screws and nothing longer than `M3 × 20`.
+
 ## Slicing: `slice_cc2.py`
 
 Do not call `elegoo-slicer.exe` by hand with loose JSONs. Use this script (any AI, or by

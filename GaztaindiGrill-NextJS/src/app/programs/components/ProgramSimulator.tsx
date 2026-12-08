@@ -134,7 +134,7 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
                 <span className="flex-1 text-sm font-medium">{getStepDescription(steps[index])}</span>
                 {isCurrent && waitLeft !== null && (
                   <span className="text-xs font-semibold text-blue-700 whitespace-nowrap">
-                    {formatSeconds(waitLeft)} falta
+                    {formatSeconds(waitLeft)}
                   </span>
                 )}
               </div>

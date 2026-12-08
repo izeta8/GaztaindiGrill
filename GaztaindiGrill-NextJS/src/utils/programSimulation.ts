@@ -124,7 +124,7 @@ export const stepNotice = (step: SimulatedStep): { text: string; warning: boolea
   const lift = step.phases.find((current) => current.kind === 'lift')
   if (lift) {
     const comesDown = step.end.position < lift.to.position
-    const text = `Biratu aurretik parrilla bakarrik igoko da ${lift.to.position}% mailara, txingarrak ez ukitzeko`
+    const text = `Biratu aurretik parrilla ${lift.to.position}% mailara igoko da txingarrak ez ukitzeko`
     const after = comesDown
       ? `, eta gero ${step.end.position}% mailara jaitsiko da`
       : ', eta hor geratuko da: inklinazio horrekin ez da segurua gehiago jaistea'

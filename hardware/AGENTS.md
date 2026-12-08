@@ -33,6 +33,8 @@ Write the READMEs in English, short and factual. Do not paste whole G-code or sl
 - **Use the Blender MCP first** to inspect or change a `.blend` (Blender open, MCP add-on on port `9876`). Only if the MCP is not available or does not answer, fall back to another way (e.g. `blender.exe -b <file> --python <script>`), and say so.
 - **Only the master `.blend`, one final `.3mf` and the README go in an assembly folder.** STLs, tolerance coupons, partial slices and `.gcode` go in `C:\Users\Izeta\Downloads\Impresion3D_Pruebas\`. `*.blend1` is git-ignored.
 - **The `.blend` is the source of truth.** In `encoder_as5600.blend`, every geometry change goes into the three part collections (`02_Sistema_Final_Montado`, `03_Vista_Explosionada`, `04_Corte_Seccion`); see the assembly README.
+- **Do not touch the colours.** Each part's colour is the Base Color of its material (`ASA_Carcasa`, `ASA_PortaIman`...). A part you redesign keeps its material in all 3 copies: after a boolean or a mesh swap, check its slots and reassign it if needed. Do not edit, merge or delete materials, and leave the viewport in Material Preview (Solid shows them all grey).
+- **A new part gets its own material with a colour no other part uses**, so it stands out in the assembly. Assign it to its 3 copies.
 - **Slice with `slice_cc2.py`** (path in `README.md`), never with raw preset JSONs. Always apply the `v2_lowfan` ASA overrides.
 - **Before handing over a support-free `.3mf`**, check the script's `printability_warnings`, then the critical layers of the G-code (bridges, overhangs), print time and fan values. Its vertex check misses flat overhangs.
 - **Use the calibrated tolerances** in `README.md`, not nominal sizes.

@@ -1,90 +1,90 @@
 # TODO
 
-## 0. Por probar tras flashear el ESP32
+## 0. To try after flashing the ESP32
 
-La lista completa del firmware está en "Pendiente de probar en el caserío" del `CLAUDE.md` raíz
-(puntos 1-14). Lo que depende de Home Assistant, montado en `gaztaindi-infra`:
+The full firmware list is in "To try at the farmhouse" in the root `CLAUDE.md`
+(items 1-14). What depends on Home Assistant, set up in `gaztaindi-infra`:
 
-- **Aviso de programa terminado.** Lanzar un programa corto (una espera de 10 s): al acabar solo,
-  todos los móviles reciben «Programa amaitu egin da: <nombre>». Cancelarlo no avisa.
-- **Aviso de desconexión.** Con un programa en marcha, desenchufar el cable de red del ESP32:
-  llega «Parrilako ordenagailua ez dago sarera konektatuta» (tarda lo que el keepalive del
-  broker). Al volver a enchufarlo, el aviso se quita. Sin programa en marcha no avisa.
-- **Los `input_boolean` de HA.** `input_boolean.parrilla_0_programa_en_marcha` (y el de la 1) se
-  encienden al lanzar y se apagan al terminar, cancelar, con la parada de emergencia y tras un
-  reinicio del ESP32.
+- **Program finished alert.** Start a short program (a 10 s wait): when it ends on its own,
+  every phone gets «Programa amaitu egin da: <name>». Cancelling it does not alert.
+- **Disconnection alert.** With a program running, unplug the ESP32's network cable:
+  «Parrilako ordenagailua ez dago sarera konektatuta» arrives (it takes as long as the broker's
+  keepalive). Plugging it back in clears the alert. With no program running it does not alert.
+- **HA's `input_boolean`s.** `input_boolean.parrilla_0_programa_en_marcha` (and grill 1's) turn
+  on when a program starts and off when it ends, is cancelled, on the emergency stop and after an
+  ESP32 reboot.
 
-## 1. Temperatura — en orden, ya desbloqueado por el termopar
+## 1. Temperature — in order, unblocked by the thermocouple
 
-Cada punto depende del anterior. Todo es solo para la parrilla 0: es la única con termopar.
+Each item depends on the previous one. All of it is for grill 0 only: it is the only one with a thermocouple.
 
-El termopar mide su propia temperatura, no la del aire ni la de la brasa: es un índice de
-radiación, repetible en esta parrilla pero no comparable con un termómetro. Sirve para cocinar
-sin tratarlo como grados calibrados.
+The thermocouple measures its own temperature, not the air's or the embers': it is a radiation
+index, repeatable on this grill but not comparable with a thermometer. It is good for cooking
+as long as it is not treated as calibrated degrees.
 
-1. **Leer el termopar en el firmware — HECHO.** `HardwareManager` crea el `Adafruit_MAX31855`
-   solo en la parrilla 0, `GrillSensor::get_temperature()` devuelve -1 sin termopar, un fallo se
-   avisa una sola vez por MQTT y la lectura usa un único intervalo,
+1. **Read the thermocouple in the firmware — DONE.** `HardwareManager` creates the `Adafruit_MAX31855`
+   only on grill 0, `GrillSensor::get_temperature()` returns -1 with no thermocouple, a failure is
+   reported only once over MQTT and the reading uses a single interval,
    `TEMPERATURE_UPDATE_INTERVAL`.
 
-2. **Mostrar la temperatura en la web — HECHO.** Se ve sobre la parrilla izquierda en el
-   modelo 3D de `/control`.
+2. **Show the temperature on the web — DONE.** It shows above the left grill in the
+   3D model on `/control`.
 
-3. **Caracterizar el sensor con la parrilla encendida.** Sin código, pero sin estos datos los
-   pasos siguientes se ajustan a ciegas:
-   - Cuánto tarda en estabilizarse tras cambiar de altura (se espera ~30 s).
-   - Cuánto ruido tiene la lectura en reposo.
-   - Qué valores da a varias alturas, con brasa nueva y con brasa vieja.
+3. **Characterize the sensor with the grill lit.** No code, but without this data the
+   following items are tuned blind:
+   - How long it takes to settle after a height change (~30 s expected).
+   - How noisy the reading is at rest.
+   - What values it gives at several heights, with fresh embers and with old embers.
 
-   De aquí salen los valores de las constantes `TEMPERATURE_*` de `GrillConstants.h` y el
-   intervalo de lectura.
+   This gives the values of the `TEMPERATURE_*` constants in `GrillConstants.h` and the
+   reading interval.
 
-4. **Gráfica de temperatura en tiempo real.** En brasa la curva dice más que el número: si sube o
-   baja. Volátil, en el cliente, con lo que llega por MQTT desde que se abre la página. También
-   ayuda a hacer el punto 3.
+4. **Live temperature chart.** On embers the curve says more than the number: whether it is going up or
+   down. Volatile, on the client, with what arrives over MQTT since the page was opened. It also
+   helps with item 3.
 
-5. **Pasos por temperatura — HECHO, sin probar con fuego.** Un paso `temperature` lleva la
-   parrilla a esa lectura y la mantiene mientras la brasa se apaga, a pasos del 2 % con 10 s de
-   espera entre correcciones. Ver `ARCHITECTURE.md` §8 y `.claude/plans/temperature-steps.md`.
-   Flasheado el 03/10/2026; falta probarlo con fuego en el caserío: está en la sección de arriba
-   del `CLAUDE.md` raíz.
+5. **Temperature steps — DONE, not tried with fire.** A `temperature` step brings the
+   grill to that reading and holds it while the embers die down, in 2 % steps with a 10 s
+   wait between corrections. See `ARCHITECTURE.md` §8 and `.claude/plans/temperature-steps.md`.
+   Flashed on 2026-10-03; it still has to be tried with fire at the farmhouse: it is in the section at
+   the top of the root `CLAUDE.md`.
 
-   Queda pendiente el mismo control como **comando manual**: `handleSetTemperature` en
-   `useGrillCommands.tsx` sigue mostrando "pendiente de implementación".
+   The same control as a **manual command** is still pending: `handleSetTemperature` in
+   `useGrillCommands.tsx` still shows a "not implemented yet" notice.
 
-## 2. Temperatura — después, dependen de lo anterior
+## 2. Temperature — later, they depend on the above
 
-- **Avisos de temperatura fuera de la app.** Notificación de Home Assistant al móvil cuando la
-  temperatura se sale de rango. Los de programa terminado y desconexión ya están (punto 0).
+- **Temperature alerts outside the app.** A Home Assistant notification to the phone when the
+  temperature goes out of range. The program finished and disconnection ones are already done (item 0).
 
-- **Historial de cocinados.** Tabla nueva en la API: programa, usuario, inicio/fin y temperaturas
-  muestreadas. Base para repetir lo que salió bien y para depurar ejecuciones fallidas. Con esto
-  la gráfica del punto 4 puede pasar a ser persistente.
+- **Cooking history.** A new API table: program, user, start/end and sampled temperatures.
+  A base for repeating what went well and for debugging failed runs. With this,
+  item 4's chart can become persistent.
 
-## 3. Resto
+## 3. The rest
 
-- **Tiempo restante total del programa.** Agregado del contador por paso. Sumable una vez estén
-  los pasos de espera, porque los de movimiento ya no llevan tiempo. Con pasos por temperatura
-  el total deja de ser exacto: solo cuentan los pasos de espera.
+- **Total time left in the program.** The sum of the per-step counters. It can be added now that
+  wait steps exist, because movement steps no longer carry time. With temperature steps
+  the total stops being exact: only wait steps count.
 
-- **Recuperación tras reinicio del ESP32.** Persistir en NVS el programa en curso (`programId`,
-  paso, `stepStartUnix`) y al arrancar publicar que había uno a medias, para reanudar o abortar.
-  Hoy un reinicio cancela el programa: la UI ya lo quita (el firmware publica `isRunning: false`
-  al arrancar), pero la parrilla se queda parada sin avisar a nadie de que se cortó.
+- **Recovery after an ESP32 reboot.** Persist the running program in NVS (`programId`,
+  step, `stepStartUnix`) and at boot publish that one was half done, to resume or abort it.
+  Today a reboot cancels the program: the UI already drops it (the firmware publishes `isRunning: false`
+  at boot), but the grill just stays still without telling anyone it was cut off.
 
-- **Ajustes configurables desde la web.** Mejor después del punto 1.3, cuando se sepa qué
-  valores tienen sentido. Cuatro valores que hoy están compilados y que solo se aciertan probando
-  con la parrilla cargada, así que cambiarlos obliga a reflashear:
+- **Settings configurable from the web.** Better after item 1.3, once it is known which
+  values make sense. Four values that are compiled in today and can only be got right by trying
+  with the grill loaded, so changing them means reflashing:
 
-  1. Velocidad del rotor en manual (el PWM lento de `action/movement/rotation`).
-  2. Márgenes de "ya he llegado": `POSITION_MARGIN` está en 0 y exige clavar el valor exacto,
-     lo que con ruido de encoder puede hacer oscilar al actuador. También `ROTOR_MARGIN` y las
-     `TEMPERATURE_*` del regulador (`BAND`, `STEP_PCT`, `SETTLE_MS`).
-  3. `MOVEMENT_TIMEOUT`, que depende de lo rápido que sea el actuador.
-  4. El intervalo de lectura de sensores, hoy en 1,5 s.
+  1. Rotor speed in manual (the slow PWM of `action/movement/rotation`).
+  2. "Arrived" margins: `POSITION_MARGIN` is 0 and demands hitting the exact value,
+     which with encoder noise can make the actuator oscillate. Also `ROTOR_MARGIN` and the
+     regulator's `TEMPERATURE_*` (`BAND`, `STEP_PCT`, `SETTLE_MS`).
+  3. `MOVEMENT_TIMEOUT`, which depends on how fast the actuator is.
+  4. The sensor reading interval, 1.5 s today.
 
-  Se guardan en NVS y, si está vacío, se cae a los valores compilados de hoy. Contrato: un
-  `grill/config` retenido con los valores actuales y un comando para cambiarlos.
+  They are stored in NVS and, if it is empty, fall back to today's compiled values. Contract: a
+  retained `grill/config` with the current values and a command to change them.
 
-  Fuera a propósito: `CLEARANCE_PCT` y `ROTATION_MAX_DROP_PCT`, porque de ellos depende el guard
-  de rotación; y la config de red y del broker, que no puede viajar por el propio broker.
+  Left out on purpose: `CLEARANCE_PCT` and `ROTATION_MAX_DROP_PCT`, because the rotation guard
+  depends on them; and the network and broker config, which cannot travel over the broker itself.

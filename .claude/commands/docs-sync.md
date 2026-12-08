@@ -45,7 +45,7 @@ Close the loop before committing: diff this branch against its base, work out wh
 
 3. **Verify against the real diff, never against commit messages.** For each affected doc, read the doc, then read `git diff <base>...HEAD -- <path>` (and `git diff HEAD -- <path>` for uncommitted work) for the files it documents. A commit subject is a claim; the diff is the evidence.
 
-4. **Update each doc to match reality** — new flows, changed payloads, renamed constants, removed modules. Preserve the doc's existing structure, tone, language (the NextJS and API docs are in Spanish, the `CLAUDE.md` files in English) and section numbering. This is a sync, not a rewrite. If you renumber sections, grep for cross-references to the old numbers and fix them.
+4. **Update each doc to match reality** — new flows, changed payloads, renamed constants, removed modules. Preserve the doc's existing structure, tone and section numbering. Every doc is in English; UI text quoted in a doc stays in Basque, as the web shows it. This is a sync, not a rewrite. If you renumber sections, grep for cross-references to the old numbers and fix them.
 
 5. **Mind the diagrams.** Several docs carry mermaid blocks. If the shape of the system changed, the diagram changed too — update it rather than leaving a correct paragraph next to a wrong picture. Keep the syntax conservative (quoted edge labels, no exotic arrow forms) so it renders on GitHub.
 

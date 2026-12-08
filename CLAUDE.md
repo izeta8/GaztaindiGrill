@@ -12,7 +12,7 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
    a program `[{temperature: T}, {time: 600}]` with T above the current reading lowers the
    grill in 2 % steps, waits 10 s between corrections and ends the step on entering T±5;
    during the wait it keeps correcting. On the right grill, the same program is rejected with
-   `no_sensor`. The web shows the line "T ±5°C mantentzen" in the execution panel.
+   `no_sensor`. The web shows the line "T ±5°C mantentzen" in the program sheet (tap the bar above the dock).
 2. **Tune the regulator if it oscillates:** the figures are constants in `GrillConstants.h`
    (`TEMPERATURE_*`). Tuning order: raise `TEMPERATURE_SETTLE_MS`, lower
    `TEMPERATURE_STEP_PCT`, and only at the end widen `TEMPERATURE_BAND`.
@@ -24,7 +24,7 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
 6. **Turning towards flat does not go up:** with the rack at 20° and at 16 %, `set_rotation 0` turns without
    changing the height; from 0° to 90° from 20 % it still goes up to 60 %, and from 20° to 60° it goes up to 52 %.
 7. **Editing a running step**: with a program in a wait, change it from
-   the pencil in "Sekuentzia" on `/control`: the wait starts again with what you enter (entering 10 s
+   the pencil on the wait in the program sheet on `/control`: the wait starts again with what you enter (entering 10 s
    leaves "Itxaronaldia: 10s" and the countdown at 10) and the program saved in the API does not change. Edit a future step and check it runs with the new value.
 8. **Proportional tilt floor** (`3df86a7`): with the rack at 0 %, asking for 4° only goes up
    to 5 % (14 % before); at 90° it is still 60 %.

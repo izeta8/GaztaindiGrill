@@ -2,7 +2,7 @@
 
 ## 0. To try after flashing the ESP32
 
-The full firmware list is in "To try at the farmhouse" in the root `CLAUDE.md`
+The full firmware list is in "To try in real life" in the root `CLAUDE.md`
 (items 1-14). What depends on Home Assistant, set up in `gaztaindi-infra`:
 
 - **Program finished alert.** Start a short program (a 10 s wait): when it ends on its own,
@@ -46,7 +46,7 @@ as long as it is not treated as calibrated degrees.
 5. **Temperature steps — DONE, not tried with fire.** A `temperature` step brings the
    grill to that reading and holds it while the embers die down, in 2 % steps with a 10 s
    wait between corrections. See `ARCHITECTURE.md` §8 and `.claude/plans/temperature-steps.md`.
-   Flashed on 2026-10-03; it still has to be tried with fire at the farmhouse: it is in the section at
+   Flashed on 2026-10-03; it still has to be tried with fire: it is in "To try in real life" at
    the top of the root `CLAUDE.md`.
 
    The same control as a **manual command** is still pending: `handleSetTemperature` in

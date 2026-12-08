@@ -53,7 +53,7 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
 | 3 | `03_Engranaje_Sensor_Z42` | `0.7 .. 7.7` | Printed and mounted on the sensor shaft |
 | 4 | `04_Caja_Engranajes_Base` | `0.0 .. 9.0` | Printed (9 mm frame, 6 hex M3 pockets on the back, `Y = 0..2.7`) |
 | 5 | `05_Tapa_Frontal_Engranajes` | `9.0 .. 16.5` | Printed (holds the front `626ZZ`) |
-| 6 | `06_Carcasa_Sensor_AS5600` | `-39.6 .. -15.0` | Redesigned on 2026-12-08, printed well and mounted on the green plate |
+| 6 | `06_Carcasa_Sensor_AS5600` | `-39.6 .. -15.0` | Redesigned on 2026-12-08, printed well and mounted on the green plate. **One PCB pivot broke when mounting the PCB**; to be redesigned |
 | 7 | `07_Arandela_Empuje_Rodamiento` | `-22.2 .. -21.0` | Printed (1.2 mm, between the rear bearing and the magnet holder) |
 | 8 | `08_Porta_Iman_Reforzado` | `-32.6 .. -22.2` | **Cracked when the set screw was tightened.** Solid replacement sent to print on 2026-12-08 |
 | 9 | `09_Tapa_Trasera_Sensor_Regleta` | `-78.4 .. -37.4` | Printed well (`v2_lowfan` profile) |
@@ -77,13 +77,16 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
 
 ## What is left
 
-1. Mount the new magnet holder behind the thrust washer: magnet flush and facing the PCB,
+1. **Next step:** fix the PCB pivots of the housing (see "Known problems"). The user has not chosen
+   how yet. The proposal on the table: turn each pivot into a full cylinder around its hole,
+   longer on the shaft side, changing nothing else. Ask before modelling it.
+2. Mount the new magnet holder behind the thrust washer: magnet flush and facing the PCB,
    set screw tightened **gently**.
-2. Screw the PCB in, wire it to the terminal block in the back cover and close it with
+3. Screw the PCB in, wire it to the terminal block in the back cover and close it with
    4× `M3 × 16`.
-3. Fix the front cover + gearbox to the green carriage with through `M3 × 30/35` (`M3 × 12`
+4. Fix the front cover + gearbox to the green carriage with through `M3 × 30/35` (`M3 × 12`
    where they only close cover against base).
-4. Connect it to the ESP32 and check it reads `0–359°` on the real shaft.
+5. Connect it to the ESP32 and check it reads `0–359°` on the real shaft.
 
 ## Known problems
 
@@ -97,7 +100,15 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
   deep (`Y = -35.85..-32.90`) with air below, so the screw has no guide. Its wall on the shaft
   side thins from `3.6` to `~0.5 mm` (magnet holder clearance cut), so it gives way there and the
   screw leans towards the shaft. Screws longer than `M3 × 8` reach the set screw's sweep
-  (`Y > -28.15`).
+  (`Y > -28.15`). **One pivot of the printed housing broke** while mounting (2026-12-08), so the PCB
+  would hold on 3 screws. The user wants to redesign and reprint the housing.
+  - *Tried and dropped (2026-12-08):* replacing the 4 pivots with two side ledges (`|X| ≥ 5`,
+    `Y = -34.35..-30.4`) bridged from wall to wall. The user reverted it to the committed housing:
+    covering the old pivots with booleans left thin fins and wedges (0.05–0.5 mm), and the
+    ledges closed one of the two paths the magnet holder goes in through. Do not retry it as
+    it was. If the pivots are redesigned, cut the old ones out first and check the part visually
+    from several angles before handing it over. Its slices are in
+    `as5600-pruebas\pivotes_v3\` (not used by anything).
 
 ## Change log
 

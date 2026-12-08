@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## To try at the farmhouse
+## To try in real life
 
 **The ESP32 was flashed on 2026-10-03 and again on 2026-12-06, but the new work has not been tried on the grill.**
 If item 10 does not behave as described, the 2026-12-06 flash may predate `e43ce0f`: flash again.
@@ -180,3 +180,13 @@ Steps 2 and 3 deliberately stop after each unit of work instead of batching: the
 - **Features get their own branch, switched to by the agent.** `/feature-plan` creates `<type>/<slug>` from the current branch (normally `develop`) and switches to it, and `/feature-implement` makes sure it is still on it; a feature never lands on `develop` or `main` directly. Any other branch change is the user's call.
 - **A branch merged into `develop` gets deleted.** Once a feature or fix branch is merged, delete it locally (`git branch -d`, never `-D`) and on `origin` if it was pushed (`git push origin --delete <branch>`), after checking `origin/develop` contains it. Only branches `git branch --merged develop` lists; never `develop` or `main`.
 - **Shell commands you hand the user must be PowerShell 5.1**, unless they run on the home lab's Linux LXC (bash). PowerShell is what the Windows machine runs. `&&` is a parser error there — chain with `; if ($?) { ... }`, and tag the fence `powershell`. Same for `head`/`tail`/`which`/`touch`, which don't exist as such.
+
+## Handing off between chats
+
+The user opens a new chat for each task and moves between AI tools, so anything only in the chat is lost. **Write down what matters in the repo as you go**, in the file of that work:
+
+- a feature or any other unfinished work: `.claude/plans/<slug>.md`;
+- a 3D-printed part: `hardware/<assembly>/README.md`;
+- things to try on the real grill: "To try in real life" at the top of this file.
+
+What matters: the next step, the user's decisions and why, and what was tried and dropped and why. Not what git history already says.

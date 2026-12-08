@@ -57,8 +57,8 @@ function GrillControlContent() {
 
         {/* Cabecera */}
         {/* <PageHeader
-          pageTitle="Control de parrillas"
-          pageDescription="Monitoreo de sensores y actuadores en tiempo real"
+          pageTitle="Parrillen kontrola"
+          pageDescription="Sentsoreen eta eragingailuen jarraipena denbora errealean"
         /> */}
 
         {/* Exactly the viewport minus the navbar (56px), so nothing scrolls until a program runs.

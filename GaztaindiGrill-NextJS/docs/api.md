@@ -1,31 +1,31 @@
-# Documentación de la API
+# API documentation
 
-Este documento describe la API HTTP de GaztaindiGrill. Vive en el propio proyecto de Next.js, como Route Handlers bajo `src/app/api/`, y sustituye al antiguo servicio FastAPI (`GaztaindiGrill-API`), que se borró. Las respuestas mantienen la forma exacta que daba FastAPI, así que las páginas solo cambiaron la URL.
+This document describes the GaztaindiGrill HTTP API. It lives in the Next.js project itself, as Route Handlers under `src/app/api/`, and replaces the old FastAPI service (`GaztaindiGrill-API`), which was deleted. Responses keep the exact shape FastAPI used to send, so the pages only had to change the URL.
 
-## URL Base
+## Base URL
 
-No hay: la API comparte origen con la página, así que el cliente llama a rutas relativas (`fetch('/api/programs')`). Sin otro host ni puerto no hace falta CORS.
+There is none: the API shares the page's origin, so the client calls relative paths (`fetch('/api/programs')`). With no other host or port, no CORS is needed.
 
-## Cómo está organizada
+## How it is organised
 
-| Capa | Dónde | Qué hace |
+| Layer | Where | What it does |
 |---|---|---|
-| Rutas | `src/app/api/**/route.ts` | Solo HTTP: valida el cuerpo, llama a la capa de datos y responde |
-| Validación | `src/server/validation/*.ts` | Esquemas `zod`, en lugar de los modelos de Pydantic |
-| Datos | `src/server/data/*.ts` | Las consultas, con Drizzle ORM. Devuelven ya la forma snake_case del contrato |
-| Conexión | `src/db/index.ts`, `src/db/schema.ts` | Pool de `mysql2` y el esquema de las tablas (ver [database.md](database.md)) |
+| Routes | `src/app/api/**/route.ts` | HTTP only: validates the body, calls the data layer and responds |
+| Validation | `src/server/validation/*.ts` | `zod` schemas, in place of the Pydantic models |
+| Data | `src/server/data/*.ts` | The queries, with Drizzle ORM. They already return the contract's snake_case shape |
+| Connection | `src/db/index.ts`, `src/db/schema.ts` | The `mysql2` pool and the table schema (see [database.md](database.md)) |
 
-Todo lo de `src/server/` y `src/db/` importa `server-only`, así que si un componente de cliente lo importa por error el build falla en vez de mandar las credenciales al navegador. La conexión se configura con `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` y `DB_NAME`, variables del servidor que se leen al arrancar (ver `.env.example`).
+Everything in `src/server/` and `src/db/` imports `server-only`, so if a client component imports it by mistake the build fails instead of sending the credentials to the browser. The connection is configured with `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` and `DB_NAME`, server variables read at startup (see `.env.example`).
 
-Los errores responden siempre `{ "success": false, "message": "..." }`, que es lo que el cliente muestra en sus avisos. Un 500 lleva el motivo que dio MariaDB.
+Errors always respond `{ "success": false, "message": "..." }`, which is what the client shows in its notices. A 500 carries the reason MariaDB gave. Success messages are in Basque, like the rest of the UI.
 
 ---
 
-## Modelos de Datos
+## Data models
 
 ### Program
 
-Un objeto `Program` representa una receta o programa de cocinado. La API devuelve los campos en `snake_case`.
+A `Program` object is a recipe or cooking program. The API returns the fields in `snake_case`.
 
 ```typescript
 interface Program {
@@ -33,36 +33,36 @@ interface Program {
   name: string;
   description?: string;
   category_id?: number;
-  steps_json: string;      // Un string JSON que contiene un array de ProgramStep
+  steps_json: string;      // A JSON string holding an array of ProgramStep
   usage_count: number;
-  user_id: number;         // Creador. La columna creator_name de texto libre ya no existe
-  user_name: string;       // Resuelto por la API con un JOIN sobre users
-  creation_date: string;   // Formato: YYYY-MM-DD
-  update_date: string;     // Formato: YYYY-MM-DD
-  is_active: number;       // 1 para true, 0 para false
+  user_id: number;         // Creator. The free-text creator_name column no longer exists
+  user_name: string;       // Resolved by the API with a JOIN on users
+  creation_date: string;   // Format: YYYY-MM-DD
+  update_date: string;     // Format: YYYY-MM-DD
+  is_active: number;       // 1 for true, 0 for false
   reference_type: 'absolute' | 'relative';
 }
 ```
 
 ### ProgramStep
 
-Un `ProgramStep` representa un único paso dentro de un `Program`, y hace **una sola cosa**: mover la parrilla o esperar.
+A `ProgramStep` is a single step inside a `Program`, and it does **one thing only**: move the grill or wait.
 
-`time` a solas es un **paso de espera**; no es un retardo pegado a un movimiento. Los pasos que mueven la parrilla no llevan tiempo y avanzan en cuanto llegan a su destino. El firmware resuelve el tipo en el orden en que aparecen los campos abajo, y se salta un paso que no traiga ninguno.
+`time` alone is a **wait step**; it is not a delay attached to a movement. Steps that move the grill carry no time and advance as soon as they reach their target. The firmware resolves the type in the order the fields appear below, and skips a step that has none of them.
 
 ```typescript
 interface ProgramStep {
-  action?: string;        // por ahora solo "flip"
-  temperature?: number;   // en grados Celsius
-  position?: number;      // 0-100; en relativo, desplazamiento de -100 a 100
-  rotation?: number;      // 0-359: el firmware ignora 360 o más; el formulario guarda 356 o más como 0
-  time?: number;          // en segundos
+  action?: string;        // only "flip" for now
+  temperature?: number;   // in degrees Celsius
+  position?: number;      // 0-100; in relative programs, an offset from -100 to 100
+  rotation?: number;      // 0-359: the firmware ignores 360 and above; the form stores 356 and above as 0
+  time?: number;          // in seconds
 }
 ```
 
 ### Category
 
-Representa una categoría para agrupar programas.
+A category to group programs.
 
 ```typescript
 interface Category {
@@ -75,20 +75,20 @@ interface Category {
 
 ## Endpoints
 
-### Programas
+### Programs
 
 #### `GET /api/programs`
 
-Obtiene una lista de todos los programas activos.
+Returns all active programs.
 
-*   **Método:** `GET`
-*   **Respuesta Exitosa (200 OK):**
+*   **Method:** `GET`
+*   **Success response (200 OK):**
     ```json
     [
       {
         "id": 1,
-        "name": "Chuletón al punto",
-        "description": "Chuletón de 500g a la brasa.",
+        "name": "Txuleta",
+        "description": "500 g txuleta on the embers.",
         "category_id": 1,
         "steps_json": "[{\"position\":50},{\"time\":300},{\"action\":\"flip\"}]",
         "usage_count": 42,
@@ -103,111 +103,111 @@ Obtiene una lista de todos los programas activos.
 
 #### `GET /api/programs/{id}`
 
-Obtiene los detalles de un programa específico por su ID. No filtra por `is_active`, a diferencia del listado.
+Returns one program by its ID. Unlike the list, it does not filter by `is_active`.
 
-*   **Método:** `GET`
-*   **Respuesta Exitosa (200 OK):**
+*   **Method:** `GET`
+*   **Success response (200 OK):**
     ```json
     {
       "id": 1,
-      "name": "Chuletón al punto",
-      // ... resto de campos del programa
+      "name": "Txuleta",
+      // ... rest of the program's fields
     }
     ```
 
 #### `POST /api/programs`
 
-Crea un nuevo programa.
+Creates a program.
 
-*   **Método:** `POST`
-*   **Cuerpo de la Petición (Request Body):**
+*   **Method:** `POST`
+*   **Request body:**
     ```json
     {
-      "name": "Nuevo Programa",
-      "description": "Descripción opcional",
+      "name": "New program",
+      "description": "Optional description",
       "userId": 1,
       "stepsJson": "[{\"position\":30},{\"time\":60}]",
       "categoryId": 2,
       "referenceType": "absolute"
     }
     ```
-    `referenceType` es opcional y vale `absolute` por defecto. Sin `name`, `stepsJson` o `userId` responde 400.
-*   **Respuesta Exitosa (201 Created):**
+    `referenceType` is optional and defaults to `absolute`. Without `name`, `stepsJson` or `userId` it responds 400.
+*   **Success response (201 Created):**
     ```json
-    { "success": true, "message": "Programa creado correctamente", "id": 38 }
+    { "success": true, "message": "Programa behar bezala sortu da", "id": 38 }
     ```
 
 #### `PATCH /api/programs/{id}`
 
-Actualiza un programa existente. Se pueden enviar solo los campos a modificar: un campo que falta o llega a `null` se deja como estaba, así que `categoryId: null` no quita la categoría. Acepta además `userId`, `creationDate`, `updateDate`, `usageCount` y `referenceType`. Sin ningún campo responde 400; con un id que no existe, 404.
+Updates an existing program. Only the fields to change need to be sent: a field that is missing or `null` is left as it was, so `categoryId: null` does not remove the category. It also accepts `userId`, `creationDate`, `updateDate`, `usageCount` and `referenceType`. With no field at all it responds 400; with an id that does not exist, 404.
 
-*   **Método:** `PATCH`
-*   **Cuerpo de la Petición (Request Body):**
+*   **Method:** `PATCH`
+*   **Request body:**
     ```json
     {
-      "name": "Nombre del Programa Actualizado",
-      "description": "Descripción actualizada",
+      "name": "Updated program name",
+      "description": "Updated description",
       "stepsJson": "[{\"position\":30},{\"time\":120}]"
     }
     ```
-*   **Respuesta Exitosa (200 OK):**
+*   **Success response (200 OK):**
     ```json
-    { "success": true, "message": "Programa actualizado correctamente" }
+    { "success": true, "message": "Programa behar bezala eguneratu da" }
     ```
 
 #### `DELETE /api/programs/{id}`
 
-Borrado lógico: pone `is_active` a 0, así que el programa desaparece del listado pero sigue en la base de datos. 404 si no existe, 400 si ya estaba inactivo.
+Soft delete: sets `is_active` to 0, so the program disappears from the list but stays in the database. 404 if it does not exist, 400 if it was already inactive.
 
-*   **Método:** `DELETE`
-*   **Respuesta Exitosa (200 OK):**
+*   **Method:** `DELETE`
+*   **Success response (200 OK):**
     ```json
-    { "success": true, "message": "Programa desactivado correctamente" }
+    { "success": true, "message": "Programa behar bezala desaktibatu da" }
     ```
 
-### Categorías
+### Categories
 
 #### `GET /api/categories`
 
-Obtiene una lista de todas las categorías disponibles.
+Returns all categories.
 
-*   **Método:** `GET`
-*   **Respuesta Exitosa (200 OK):**
+*   **Method:** `GET`
+*   **Success response (200 OK):**
     ```json
     [
-      { "id": 1, "name": "Carnes" },
-      { "id": 2, "name": "Pescados" }
+      { "id": 1, "name": "Haragia" },
+      { "id": 2, "name": "Arraina" }
     ]
     ```
 
 #### `POST /api/categories`
 
-Crea una nueva categoría. `name` es único, así que un nombre repetido devuelve 409.
+Creates a category. `name` is unique, so a repeated name returns 409.
 
-*   **Método:** `POST`
-*   **Cuerpo de la Petición (Request Body):**
+*   **Method:** `POST`
+*   **Request body:**
     ```json
     {
-      "name": "Nueva Categoría"
+      "name": "New category"
     }
     ```
-*   **Respuesta Exitosa (201 Created):**
+*   **Success response (201 Created):**
     ```json
     {
       "success": true,
       "id": 3,
-      "message": "Categoria creada correctamente"
+      "message": "Kategoria behar bezala sortu da"
     }
     ```
 
-### Usuarios
+### Users
 
 #### `GET /api/users`
 
-Obtiene la lista de usuarios activos. `CurrentUserContext` la pide al arrancar para validar el usuario guardado en `localStorage`, y `ProgramForm` la usa para el desplegable de creador.
+Returns the active users. `CurrentUserContext` fetches it at startup to validate the user stored in `localStorage`, and `ProgramForm` uses it for the creator dropdown.
 
-*   **Método:** `GET`
-*   **Respuesta Exitosa (200 OK):**
+*   **Method:** `GET`
+*   **Success response (200 OK):**
     ```json
     [
       { "id": 1, "name": "Gaztaindi", "creation_date": "2026-09-10T23:09:29", "is_active": 1 }
@@ -216,20 +216,20 @@ Obtiene la lista de usuarios activos. `CurrentUserContext` la pide al arrancar p
 
 #### `POST /api/users`
 
-Crea un usuario nuevo. `name` es único, así que un nombre repetido devuelve 409 en vez de 500.
+Creates a user. `name` is unique, so a repeated name returns 409 instead of 500.
 
-*   **Método:** `POST`
-*   **Cuerpo de la Petición (Request Body):**
+*   **Method:** `POST`
+*   **Request body:**
     ```json
     {
       "name": "Julen"
     }
     ```
-*   **Respuesta Exitosa (201 Created):**
+*   **Success response (201 Created):**
     ```json
     {
       "success": true,
       "id": 3,
-      "message": "Usuario creado correctamente"
+      "message": "Erabiltzailea behar bezala sortu da"
     }
     ```

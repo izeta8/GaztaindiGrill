@@ -1,81 +1,81 @@
-# Arquitectura del Firmware - GaztaindiGrill
+# Firmware architecture - GaztaindiGrill
 
-Este documento describe la arquitectura del software para el microcontrolador ESP32 del proyecto GaztaindiGrill. Su objetivo es servir como guía de mantenimiento y referencia para futuras modificaciones.
+This document describes the software architecture of the GaztaindiGrill ESP32 microcontroller. It is meant as a maintenance guide and a reference for future changes.
 
-## 1. Estructura de Clases y Separación de Responsabilidades
+## 1. Class structure and separation of responsibilities
 
-El firmware sigue un diseño orientado a objetos para separar las responsabilidades y facilitar su mantenimiento. Las clases principales son:
+The firmware follows an object-oriented design to separate responsibilities and make it easier to maintain. The main classes are:
 
--   **`GaztaindiGrill.cpp` (Fichero Principal):**
-    -   Es el punto de entrada de la aplicación (`setup()` y `loop()`).
-    -   Gestiona las conexiones primarias (WiFi y MQTT).
-    -   Actúa como un **despachador principal**: en el `loop()` llama a las actualizaciones de los sistemas principales y en el `callback` de MQTT enruta los mensajes a la clase `Grill` correspondiente.
+-   **`GaztaindiGrill.cpp` (main file):**
+    -   The application's entry point (`setup()` and `loop()`).
+    -   Handles the primary connections (network and MQTT).
+    -   Acts as the **main dispatcher**: in `loop()` it calls the updates of the main systems, and in the MQTT `callback` it routes messages to the matching `Grill`.
 
 -   **`GrillSystem`:**
-    -   Clase contenedora que gestiona el conjunto de todas las parrillas (`Grill`). En nuestro caso, crea y mantiene las 2 instancias de `Grill`.
+    -   Container class that manages the set of all grills (`Grill`). Here it creates and keeps the 2 `Grill` instances.
 
 -   **`Grill`:**
-    -   Representa una única parrilla. Actúa como una **fachada (Facade)** que simplifica la interacción con los subsistemas.
-    -   Recibe los comandos MQTT (ej: `action/program/execute`) y los delega al gestor apropiado (ej: `ProgramManager`).
+    -   Represents a single grill. It acts as a **Facade** that simplifies talking to the subsystems.
+    -   Receives the MQTT commands (e.g. `action/program/execute`) and delegates them to the right manager (e.g. `ProgramManager`).
 
 -   **`ProgramManager`:**
-    -   **Es el cerebro de la ejecución de programas.** Contiene la máquina de estados (`ProgramState`, `StepState`) que controla el avance de un programa paso a paso.
-    -   Interpreta el JSON del programa y lo convierte en una secuencia de acciones. Cada paso es **una sola cosa**, y `start_current_step()` decide cuál en este orden: `action`, `temperature`, `position`, `rotation`, `time` (espera). Un paso sin ninguno de esos campos se salta.
-    -   Mantiene el estado del programa actual **en RAM** (no sobrevive a reinicios en la versión actual).
+    -   **The brain of program execution.** Holds the state machine (`ProgramState`, `StepState`) that drives a program step by step.
+    -   Reads the program JSON and turns it into a sequence of actions. Each step is **one thing only**, and `start_current_step()` decides which in this order: `action`, `temperature`, `position`, `rotation`, `time` (wait). A step with none of those fields is skipped.
+    -   Keeps the current program's state **in RAM** (it does not survive reboots in the current version).
 
 -   **`MovementManager`:**
-    -   Responsable de todo el movimiento físico: actuador lineal (posición) y motor de rotación (inclinación).
-    -   Aloja el **seguro de holgura de rotación** descrito en §6.
-    -   Todo arranque o parada de un motor pasa por sus seis funciones básicas (`go_up_raw()`, `go_down_raw()`, `stop_lineal_actuator_raw()`, `rotate_clockwise()`, `rotate_counter_clockwise()`, `stop_rotor()`), que apuntan lo que hace cada motor. `publish_movement_state()`, en cada vuelta del bucle, lo publica retenido en `status/movement/vertical` y `status/movement/rotation` solo si ha cambiado, así que los mandos de la web reflejan el motor real aunque lo haya movido un programa, la igualación de dual u otro usuario.
+    -   Responsible for all physical movement: linear actuator (position) and rotation motor (tilt).
+    -   Hosts the **rotation headroom guard** described in §6.
+    -   Every motor start or stop goes through its six basic functions (`go_up_raw()`, `go_down_raw()`, `stop_lineal_actuator_raw()`, `rotate_clockwise()`, `rotate_counter_clockwise()`, `stop_rotor()`), which record what each motor is doing. `publish_movement_state()`, on every loop pass, publishes it retained on `status/movement/vertical` and `status/movement/rotation` only when it has changed, so the web's control pads reflect the real motor even when a program, the dual matching or another user moved it.
 
 -   **`GrillMQTT`:**
-    -   Es un "wrapper" o envoltorio que simplifica la comunicación con el broker MQTT. Centraliza la lógica para publicar y suscribirse a topics, parsearlos, etc.
-    -   `parse_topic()` es quien antepone el prefijo: `grill/{id}/<accion>` para una parrilla concreta, o `grill/<accion>` cuando el índice es `-1` (instancia de sistema).
-    -   Implementa además el protocolo petición/respuesta descrito en §2.
+    -   A wrapper that simplifies talking to the MQTT broker. It centralizes the logic to publish and subscribe to topics, parse them, etc.
+    -   `parse_topic()` is what prepends the prefix: `grill/{id}/<action>` for a given grill, or `grill/<action>` when the index is `-1` (system instance).
+    -   It also implements the request/response protocol described in §2.
 
 -   **`DualModeCoordinator`:**
-    -   Coordina las dos parrillas cuando el sistema está en modo `dual` (frente a `single`), incluyendo la recalibración conjunta que publica `grill/reset_status`.
+    -   Coordinates both grills when the system is in `dual` mode (as opposed to `single`), including the joint recalibration that publishes `grill/reset_status`.
 
 -   **`HardwareManager`, `GrillSensor`, `StatusLed`:**
-    -   Clases de bajo nivel que abstraen la interacción directa con el hardware (sensores, motores, LEDs).
+    -   Low-level classes that abstract direct interaction with the hardware (sensors, motors, LEDs).
 
-## 2. Protocolo de Comandos: Petición / Respuesta
+## 2. Command protocol: request / response
 
-Los comandos no son "dispara y olvida". Todo lo que llega a un topic `action/...` viene envuelto como `{ "value": <payload>, "requestId": "<uuid>" }`, y el ESP32 contesta en `grill/{id}/status/result` (QoS 1, **sin retain**) con `{ requestId, command, ok, error? }`.
+Commands are not fire-and-forget. Everything that arrives on an `action/...` topic comes wrapped as `{ "value": <payload>, "requestId": "<uuid>" }`, and the ESP32 replies on `grill/{id}/status/result` (QoS 1, **no retain**) with `{ requestId, command, ok, error? }`.
 
-El flujo dentro del firmware:
+The flow inside the firmware:
 
-1.  El despachador (`GaztaindiGrill.cpp`) llama a `GrillMQTT::parse_request()`, que desenvuelve el sobre **una sola vez**. Si el payload no es JSON (un `mosquitto_pub` a pelo, un cliente antiguo), sigue siendo utilizable: se trata como `value` plano y se le asigna el `requestId` centinela `EVERYONE`.
-2.  Se pasa la `GrillRequest` **por referencia** al handler. Es un valor por petición y no estado dentro de `GrillMQTT` a propósito: `client.loop()` puede entregar varios mensajes en una misma iteración, y un "id actual" como miembro de la clase acabaría respondiendo al cliente equivocado.
-3.  **El éxito es lo que no falló.** Los handlers solo escriben sus rechazos (`reply_error()`); al volver, el despachador llama a `reply_ok_if_unanswered()`, que responde `ok` si nadie contestó.
-4.  `defer()` marca la petición como respondida sin responder: es para resultados que se deciden en una iteración posterior del `loop()` (el cambio de modo), que contestarán con `reply_to()`.
-5.  Una petición con id `EVERYONE` **no** recibe ok automático: significa que nadie está esperando. Esto es lo que evita que el ESP32 se conteste a sí mismo al releer, al arrancar, sus propios topics retenidos (`current_mode`, `reset_status`).
+1.  The dispatcher (`GaztaindiGrill.cpp`) calls `GrillMQTT::parse_request()`, which unwraps the envelope **only once**. If the payload is not JSON (a bare `mosquitto_pub`, an old client), it is still usable: it is treated as a plain `value` and given the sentinel `requestId` `EVERYONE`.
+2.  The `GrillRequest` is passed **by reference** to the handler. It is a per-request value and not state inside `GrillMQTT` on purpose: `client.loop()` can deliver several messages in the same iteration, and a "current id" class member would end up replying to the wrong client.
+3.  **Success is whatever did not fail.** Handlers only write their rejections (`reply_error()`); on return, the dispatcher calls `reply_ok_if_unanswered()`, which replies `ok` if nobody answered.
+4.  `defer()` marks the request as answered without answering: it is for results decided in a later `loop()` iteration (the mode change), which will reply with `reply_to()`.
+5.  A request with id `EVERYONE` gets **no** automatic ok: it means nobody is waiting. This is what stops the ESP32 from answering itself when, at boot, it reads back its own retained topics (`current_mode`, `reset_status`).
 
-Los códigos de error (`ERROR_*` en `GrillConstants.h`) son códigos máquina, nunca texto de interfaz: el texto vive en el cliente, para que reescribir un mensaje no obligue a reflashear la parrilla.
+The error codes (`ERROR_*` in `GrillConstants.h`) are machine codes, never UI text: the text lives in the client, so rewording a message does not mean reflashing the grill.
 
-### Eventos: quién hizo qué
+### Events: who did what
 
-El sobre puede traer también `user`, el nombre de quien mandó la orden; `parse_request()` lo guarda en `GrillRequest.user`. Cuando una orden se aplica de verdad, el firmware lo cuenta en `grill/event` (sin retain) con `GrillMQTT::publish_event()`:
+The envelope can also carry `user`, the name of whoever sent the order; `parse_request()` keeps it in `GrillRequest.user`. When an order is really applied, the firmware says so on `grill/event` (no retain) with `GrillMQTT::publish_event()`:
 
-- `ProgramManager`: `program_started` al final de `execute_program()`, `program_cancelled` en `cancel_program()` (el `cancel`, un `execute` encima de otro programa y la parada de emergencia pasan por ahí), `program_completed` cuando `update_program()` acaba los pasos, `step_skipped` y `step_edited`.
-- `GrillSystem`: `emergency_stop`, y `mode_changed` en `set_system_mode()` cuando el cambio vino de `request_mode_change`. `ModeManager` guarda el usuario junto al `requestId`, porque el cambio se decide en otra iteración del `loop()`.
+- `ProgramManager`: `program_started` at the end of `execute_program()`, `program_cancelled` in `cancel_program()` (the `cancel`, an `execute` on top of another program and the emergency stop all go through it), `program_completed` when `update_program()` runs out of steps, `step_skipped` and `step_edited`.
+- `GrillSystem`: `emergency_stop`, and `mode_changed` in `set_system_mode()` when the change came from `request_mode_change`. `ModeManager` keeps the user next to the `requestId`, because the change is decided in another `loop()` iteration.
 
-La tabla completa está en `GaztaindiGrill-NextJS/docs/mqtt.md` (flujo 6). La web enseña estos eventos como toasts y Home Assistant manda avisos al móvil con ellos.
+The full table is in `GaztaindiGrill-NextJS/docs/mqtt.md` (flow 6). The web shows these events as toasts and Home Assistant sends phone alerts from them.
 
-## 3. Flujo de Sincronización de Estado (Multi-Usuario)
+## 3. State sync flow (multi-user)
 
-Este es el flujo clave para asegurar que cualquier cliente que se conecte pueda ver el estado actual de un programa en ejecución.
+This is the key flow that makes sure any client that connects can see the current state of a running program.
 
-**Problema:** Un nuevo cliente (Usuario B) se conecta y necesita saber qué programa está ejecutando la parrilla, que fue iniciado por el Usuario A. No puede pedirlo a la API, porque la API podría tener una versión más nueva del programa que la que se está cocinando ahora mismo. La fuente de verdad es la RAM del ESP32.
+**Problem:** A new client (User B) connects and needs to know which program the grill is running, started by User A. It cannot ask the API, because the API could hold a newer version of the program than the one being cooked right now. The source of truth is the ESP32's RAM.
 
-**Solución: un único topic retenido.**
+**Solution: a single retained topic.**
 
-`ProgramManager::publish_program_status()` publica el estado en `grill/{id}/status/program/current` **con el flag `retain`**, y ese mensaje contiene el programa **entero**, no solo el progreso:
+`ProgramManager::publish_program_status()` publishes the state on `grill/{id}/status/program/current` **with the `retain` flag**, and that message holds the **whole** program, not just the progress:
 
 ```json
 {
   "isRunning": true,
-  "name": "Chuletón",
+  "name": "Txuleta",
   "programId": 123,
   "currentStepIndex": 1,
   "referenceType": "absolute",
@@ -88,106 +88,106 @@ Este es el flujo clave para asegurar que cualquier cliente que se conecte pueda 
 }
 ```
 
-El broker guarda el último mensaje retenido y se lo entrega automáticamente a cualquier cliente en cuanto se suscribe. **No hace falta ninguna petición de detalles**: el cliente nuevo tiene la información completa nada más conectarse.
+The broker keeps the last retained message and hands it automatically to any client as soon as it subscribes. **No details request is needed**: the new client has the full information the moment it connects.
 
-Detalles que importan:
+Details that matter:
 
--   Los campos vacíos de cada paso se **omiten** del JSON en lugar de enviarse a `null`.
--   `stepStartUnix` se inyecta **solo en el paso actual**: es el timestamp UTC en que arrancó ese paso, y es lo que permite a un cliente recién conectado calcular bien el tiempo restante en lugar de suponer que el paso empezó cuando él llegó.
--   `positionAnchor` se añade **solo en los programas `relative`**: es el `positionAnchor` que `execute_program()` tomó del encoder, la altura a la que se suman los pasos. El cliente lo necesita para simular los pasos que faltan desde donde está la parrilla.
--   Cuando no hay nada ejecutándose el payload es `{ "isRunning": false }`, también retenido, lo que limpia el estado en todos los clientes.
--   El retenido sobrevive a un reinicio del ESP32, así que el firmware lo **reescribe** en tres momentos además de cada avance: al arrancar (`GrillSystem::initialize_system()`, antes de esperar al reset), en cada reconexión al broker (`connect_to_mqtt()`) y cuando rechaza un `cancel` o `skip_step` con `no_program_running`. Tras un reinicio eso publica `false`; tras un corte de red sin reinicio, el programa real que sigue en RAM.
--   `action/program/edit_step` (`{ index, step }`) reescribe un paso de la copia en RAM y republica el retenido: los cambios son solo para esa ejecución, nunca vuelven a la API. `ProgramManager::edit_step()` comprueba que haya programa y que `index` esté dentro del array, y rechaza con `step_not_editable` un paso ya hecho, uno en marcha que no sea una espera, una acción o un cambio de tipo (`step_kind()`, en el orden de `start_current_step()`). Mantener el tipo es lo que impide que una edición meta en la parrilla 1 un giro o una temperatura que `missing_hardware()` habría rechazado al ejecutar. Una espera en curso vuelve a empezar con el tiempo nuevo (`stepDurationStart` y `stepStartUnix` se reinician), para que lo que pone el usuario cuente desde ese momento; un paso de movimiento o temperatura ya arrancado sigue como empezó.
--   Existe `grill/{id}/action/request/program_status`, que fuerza una republicación. El cliente web **no lo usa**; queda como herramienta de depuración manual.
+-   A step's empty fields are **omitted** from the JSON instead of being sent as `null`.
+-   `stepStartUnix` is injected **only on the current step**: it is the UTC timestamp when that step started, and it is what lets a newly connected client compute the remaining time correctly instead of assuming the step started when it arrived.
+-   `positionAnchor` is added **only in `relative` programs**: it is the `positionAnchor` that `execute_program()` took from the encoder, the height the steps are added to. The client needs it to simulate the steps left from where the grill is.
+-   When nothing is running the payload is `{ "isRunning": false }`, also retained, which clears the state on every client.
+-   The retained message survives an ESP32 reboot, so the firmware **rewrites** it at three moments besides each advance: at boot (`GrillSystem::initialize_system()`, before waiting for the reset), on every broker reconnection (`connect_to_mqtt()`) and when it rejects a `cancel` or `skip_step` with `no_program_running`. After a reboot that publishes `false`; after a network drop with no reboot, the real program still in RAM.
+-   `action/program/edit_step` (`{ index, step }`) rewrites a step of the copy in RAM and republishes the retained message: changes are for that run only, they never go back to the API. `ProgramManager::edit_step()` checks there is a program and that `index` is inside the array, and rejects with `step_not_editable` a step already done, a running one that is not a wait, an action or a change of type (`step_kind()`, in `start_current_step()`'s order). Keeping the type is what stops an edit from putting on grill 1 a turn or a temperature that `missing_hardware()` would have rejected at execution. A wait under way starts again with the new time (`stepDurationStart` and `stepStartUnix` are reset), so what the user enters counts from that moment; a movement or temperature step already started carries on as it began.
+-   There is `grill/{id}/action/request/program_status`, which forces a republication. The web client **does not use it**; it stays as a manual debugging tool.
 
-> Versiones anteriores de este documento describían un esquema de petición/respuesta con `get_running_program_details` y `running_program_details_response`. **Ese esquema ya no existe**, y sus topics tampoco.
+> Earlier versions of this document described a request/response scheme with `get_running_program_details` and `running_program_details_response`. **That scheme no longer exists**, and neither do its topics.
 
-## 4. Gestión de Desconexiones (Robustez del Sistema)
+## 4. Handling disconnections (system robustness)
 
-Para evitar "estados fantasma" en los clientes (que la UI muestre un programa en ejecución cuando el ESP32 está apagado), se utiliza el mecanismo **Last Will and Testament (LWT)** de MQTT.
+To avoid "ghost states" on the clients (the UI showing a running program while the ESP32 is off), MQTT's **Last Will and Testament (LWT)** mechanism is used.
 
--   **Al Conectar:** El ESP32 se registra en el broker con una "última voluntad" sobre el topic **global** `grill/connection` (`TOPIC_LWT`): si se desconecta de forma inesperada, el broker publicará `offline` ahí. Es un único topic para todo el sistema, no uno por parrilla — las dos parrillas viven en el mismo microcontrolador, así que caen juntas.
--   **Al Desconectar:** El broker ejecuta la "voluntad" y notifica a todos los clientes.
--   **En el Cliente:** La aplicación web está suscrita a `grill/connection`. Si recibe `offline`, marca la parrilla como desconectada; si se intenta enviar un comando en ese estado, avisa en vez de fallar en silencio. El LWT **no** limpia el programa en ejecución: `RunningProgramsContext` no mira `grill/connection`, así que el panel sigue visible (con los botones desactivados) hasta que el ESP32 vuelve y reescribe `status/program/current` (§3).
--   **Recalibración:** aparte del LWT, `grill/reset_status` (retenido) alterna entre `resetting` y `ready`. Mientras está en `resetting` el firmware rechaza cualquier comando de parrilla con el código de error `resetting`. Al pasar a dual, `DualModeCoordinator` mueve las dos parrillas a la vez hasta la altura media (redondeada hacia arriba, y nunca por debajo del suelo de inclinación de la izquierda): la de arriba baja y la de abajo sube. Cada una para al llegar o pasarse; si la inercia las deja separadas, la más baja sube hasta igualar. Si un encoder no contesta, las dos paran y no se baja a ciegas. El cambio de modo sí entra: pedir `single` a mitad de la igualación de `DualModeCoordinator` para los dos actuadores donde estén, y el coordinador publica `ready` al ver que ha dejado de estar en dual, porque si no el estado retenido se quedaría en `resetting`. `resetting` se publica una sola vez, al empezar a igualar.
+-   **On connect:** The ESP32 registers with the broker a "last will" on the **global** topic `grill/connection` (`TOPIC_LWT`): if it disconnects unexpectedly, the broker will publish `offline` there. It is a single topic for the whole system, not one per grill — both grills live on the same microcontroller, so they go down together.
+-   **On disconnect:** The broker carries out the "will" and notifies every client.
+-   **On the client:** The web app is subscribed to `grill/connection`. If it gets `offline`, it marks the grill as disconnected; if a command is sent in that state, it warns instead of failing silently. The LWT does **not** clear the running program: `RunningProgramsContext` does not look at `grill/connection`, so the panel stays visible (with the buttons disabled) until the ESP32 comes back and rewrites `status/program/current` (§3).
+-   **Recalibration:** besides the LWT, `grill/reset_status` (retained) switches between `resetting` and `ready`. While it is `resetting` the firmware rejects any grill command with the error code `resetting`. When switching to dual, `DualModeCoordinator` moves both grills at once to the middle height (rounded up, and never below the left grill's tilt floor): the upper one goes down and the lower one goes up. Each stops when it arrives or overshoots; if inertia leaves them apart, the lower one goes up until they match. If an encoder does not answer, both stop and nothing goes down blind. The mode change does get through: asking for `single` halfway through `DualModeCoordinator`'s matching stops both actuators where they are, and the coordinator publishes `ready` when it sees it is no longer in dual, because otherwise the retained state would stay at `resetting`. `resetting` is published only once, when the matching starts.
 
-## 5. Nota sobre la Persistencia de Estado (Futuras Mejoras)
+## 5. Note on state persistence (future improvements)
 
-**IMPORTANTE:** La versión actual del firmware **NO guarda el estado de ejecución si el ESP32 se reinicia o se corta la alimentación.**
+**IMPORTANT:** The current firmware **does NOT save the execution state if the ESP32 reboots or loses power.**
 
--   **Efecto:** un corte de luz **cancela** el programa. Al arrancar, el firmware publica `{ "isRunning": false }` en las dos parrillas para que ningún cliente siga mostrando el programa perdido (§3).
+-   **Effect:** a power cut **cancels** the program. At boot, the firmware publishes `{ "isRunning": false }` on both grills so no client keeps showing the lost program (§3).
 
--   **Decisión de Diseño:** Se eliminó la lógica de guardado en la memoria Flash interna para simplificar el código y evitar el desgaste prematuro del chip por escrituras constantes.
+-   **Design decision:** The logic that saved to the internal flash memory was removed to simplify the code and avoid wearing the chip out early with constant writes.
 
--   **Solución Futura (Ideal):** Para implementar una reanudación precisa al segundo, la solución correcta es añadir al circuito un chip de **memoria FRAM (RAM Ferroeléctrica)**.
-    -   La FRAM permite escrituras constantes y rápidas sin desgaste y no es volátil.
-    -   La arquitectura futura consistiría en guardar el JSON del programa en la Flash una vez, y actualizar el progreso (`paso_actual`, `segundos_transcurridos`) en la FRAM cada segundo.
+-   **Future (ideal) solution:** To resume precisely to the second, the right solution is to add a **FRAM (ferroelectric RAM)** chip to the circuit.
+    -   FRAM allows constant, fast writes with no wear and is non-volatile.
+    -   The future architecture would save the program JSON to flash once, and update the progress (`current_step`, `elapsed_seconds`) in FRAM every second.
 
-## 6. Seguro de Holgura de Rotación
+## 6. Rotation headroom guard
 
-La rejilla mide 30 cm de fondo y gira sobre su eje central, así que inclinarla 90° baja su borde 15 cm. El recorrido completo del actuador lineal es también de 30 cm y a la posición 0 % la rejilla ya llega a las brasas: esos 15 cm son **la mitad del recorrido**.
+The rack is 30 cm deep and turns on its central axis, so tilting it 90° lowers its edge by 15 cm. The linear actuator's full travel is also 30 cm, and at position 0 % the rack already reaches the embers: those 15 cm are **half the travel**.
 
-Sin seguro, pedir un giro con la parrilla abajo mete la rejilla en la brasa.
+With no guard, asking for a turn with the grill down puts the rack into the embers.
 
-**Qué hace.** Ante un giro con destino, `MovementManager` guarda la posición actual, sube a la altura que ese giro concreto necesita, gira, y vuelve a donde estaba.
+**What it does.** Before a turn with a target, `MovementManager` stores the current position, goes up to the height that particular turn needs, turns, and goes back to where it was.
 
 ```
-IDLE ──(giro pedido, demasiado bajo)──► LIFTING ──(arriba)──► ROTATING ──(rotor parado)──► RETURNING ──► IDLE
-  └──(ya hay holgura)──────────────────────────────────────► ROTATING ──► ...
+IDLE ──(turn requested, too low)──► LIFTING ──(up)──► ROTATING ──(rotor stopped)──► RETURNING ──► IDLE
+  └──(already enough headroom)─────────────────────► ROTATING ──► ...
 ```
 
-El guard avanza en cada iteración del `loop()` desde `GrillSystem::handle_rotor_operations()`, que ya solo se ejecuta para la parrilla 0.
+The guard advances on every `loop()` iteration from `GrillSystem::handle_rotor_operations()`, which now only runs for grill 0.
 
-**Cuánto sube.** `min_safe_position(θ) = (50 + CLEARANCE_PCT)·|sin θ|`, redondeado hacia arriba: el margen de 3 cm bajo el borde crece con la inclinación igual que la caída, así que a 4° pide un 5 % y a 90° un 60 %, sin saltar de golpe al empezar a inclinar. Con una excepción: a menos de `ROTOR_MARGIN` de la horizontal (0° o 180°) devuelve 0, porque no hay borde colgando y la parrilla puede bajar del todo.
+**How far it goes up.** `min_safe_position(θ) = (50 + CLEARANCE_PCT)·|sin θ|`, rounded up: the 3 cm margin under the edge grows with the tilt just like the drop does, so at 4° it asks for 5 % and at 90° for 60 %, without jumping all at once when it starts to tilt. With one exception: within `ROTOR_MARGIN` of horizontal (0° or 180°) it returns 0, because no edge hangs down and the grill can go all the way down.
 
-La altura que se exige no es la del ángulo destino sino la del **peor punto del arco recorrido**, que calcula `min_safe_position_for_turn()`. Un volteo de 180° cruza los 90° aunque empiece y acabe en horizontal, así que pide el máximo (`SAFE_ROTATION_POSITION_PCT`, 60 %); un giro de 10° no cruza nada y desde el 20 % no sube. Solo cuenta lo que el giro empeora: si ningún punto del arco cuelga más que la rejilla ahora, no sube nada. Un giro hacia plano (de 20° a 0°, de 90° a 0°) nunca sube, aunque la parrilla esté por debajo del suelo del ángulo del que sale.
+The height required is not the target angle's but the one of the **worst point of the arc travelled**, computed by `min_safe_position_for_turn()`. A 180° flip crosses 90° even though it starts and ends flat, so it asks for the maximum (`SAFE_ROTATION_POSITION_PCT`, 60 %); a 10° turn crosses nothing and from 20 % does not go up. Only what the turn makes worse counts: if no point of the arc hangs lower than the rack does now, it does not go up at all. A turn towards flat (20° to 0°, 90° to 0°) never goes up, even if the grill is below the floor of the angle it starts from.
 
-**Qué cubre y qué no.** Cubre los cuatro caminos que pasan por `go_to_rotor()`: `action/movement/set_rotation`, `action/movement/set_pose`, los pasos de rotación de un programa y la acción `flip` (vía `turn_around()`). **No** cubre los giros manuales (`rotate_clockwise()` / `rotate_counter_clockwise()`): esos los da alguien mirando la parrilla, y frenarlos con una subida automática estorbaba más de lo que protegía. Tampoco pone tope a los movimientos verticales normales.
+**What it covers and what not.** It covers the four paths that go through `go_to_rotor()`: `action/movement/set_rotation`, `action/movement/set_pose`, a program's rotation steps and the `flip` action (via `turn_around()`). It does **not** cover manual turns (`rotate_clockwise()` / `rotate_counter_clockwise()`): those are given by someone looking at the grill, and holding them back with an automatic lift got in the way more than it protected. Nor does it cap normal vertical movements.
 
-**Altura e inclinación juntas (`set_pose`).** `go_to_rotor()` acepta una altura final: en vez de volver a donde estaba, la maniobra acaba donde pide el comando. Si esa altura ya es más alta que la que exige el giro, sube directamente hasta ella y se ahorra el viaje de vuelta. El suelo lo pone `go_to()`, así que un destino bajo con la rejilla inclinada se queda en la altura segura. El handler rechaza antes con `rotor_busy` si hay un programa o un movimiento en marcha: la maniobra mide contra la inclinación de la que parte, y pisarla a medias la dejaría midiendo contra otra.
+**Height and tilt together (`set_pose`).** `go_to_rotor()` accepts a final height: instead of going back to where it was, the manoeuvre ends where the command asks. If that height is already above what the turn requires, it goes straight up to it and saves the trip back. The floor is set by `go_to()`, so a low target with the rack tilted stays at the safe height. The handler rejects earlier with `rotor_busy` if a program or a movement is under way: the manoeuvre measures against the tilt it starts from, and overriding it halfway would leave it measuring against another.
 
-**Interacción con los programas.** `has_any_active_target()` cuenta el estado del guard además de los tres targets. Sin eso, entre la subida y el giro hay un instante en que `targetPosition` ya está limpio y `targetDegrees` todavía no está puesto, y `ProgramManager::check_target_reached()` daría el paso por terminado a mitad de maniobra. Con ello, el tiempo de un paso empieza a contar cuando la maniobra entera ha acabado.
+**Interaction with programs.** `has_any_active_target()` counts the guard's state as well as the three targets. Without that, between the lift and the turn there is an instant when `targetPosition` is already cleared and `targetDegrees` is not set yet, and `ProgramManager::check_target_reached()` would call the step done halfway through the manoeuvre. With it, a step's time starts counting when the whole manoeuvre has finished.
 
-**Saltar un paso no espera al guard.** `action/program/skip_step` llega a `ProgramManager::skip_current_step()`, que limpia los tres targets, llama a `reset_rotation_guard()` y para actuador y rotor donde estén, en cualquier fase: subiendo, girando o volviendo. Saltar a mitad de giro deja la rejilla inclinada, y el paso siguiente arranca desde ahí.
+**Skipping a step does not wait for the guard.** `action/program/skip_step` reaches `ProgramManager::skip_current_step()`, which clears the three targets, calls `reset_rotation_guard()` and stops actuator and rotor where they are, in any phase: going up, turning or coming back. Skipping halfway through a turn leaves the rack tilted, and the next step starts from there.
 
-**Suelo en `go_to()`.** Una rejilla que se queda inclinada —tras un paso `rotation`, o tras saltar un paso a mitad de giro— seguiría colgando por debajo de su eje, así que `go_to()` sube cualquier destino hasta `min_safe_position()` del ángulo actual y lo anota en el log. Cubre `set_position`, los pasos de posición de un programa y las propias llamadas del guard, que ya piden alturas por encima del suelo. Los movimientos manuales (`up`/`down`) siguen sin tope: los da alguien mirando la parrilla. En la parrilla 1 no se consulta, porque no lleva encoder de rotor.
+**Floor in `go_to()`.** A rack left tilted —after a `rotation` step, or after skipping a step halfway through a turn— would still hang below its axis, so `go_to()` raises any target to the current angle's `min_safe_position()` and writes it in the log. It covers `set_position`, a program's position steps and the guard's own calls, which already ask for heights above the floor. Manual movements (`up`/`down`) are still uncapped: they are given by someone looking at the grill. On grill 1 it is not checked, because it has no rotor encoder.
 
-**Si no se puede asegurar**, el firmware responde `rotation_unsafe`: o el encoder de posición no contesta al recibir el comando, o la subida no llegó dentro de `MOVEMENT_TIMEOUT`. Como en el segundo caso la respuesta llega tarde, el handler llama a `defer()` y contesta después con `reply_to()`.
+**If it cannot be made safe**, the firmware replies `rotation_unsafe`: either the position encoder does not answer when the command arrives, or the lift did not arrive within `MOVEMENT_TIMEOUT`. Since in the second case the reply comes late, the handler calls `defer()` and answers later with `reply_to()`.
 
-> **Supuesto de operación:** el encoder del rotor es incremental y `DeviceEncoder::begin()` lo pone a 0 en cada arranque, sin homing. El firmware da por hecho que **al encender la rejilla está horizontal**. No hay código que lo verifique, pero corregirlo ya no obliga a reiniciar: ver §7.
+> **Operating assumption:** the rotor encoder is incremental and `DeviceEncoder::begin()` sets it to 0 at every boot, with no homing. The firmware assumes that **the rack is horizontal at power-on**. No code checks it, but fixing it no longer needs a reboot: see §7.
 
-## 7. Recolocar el Cero del Rotor
+## 7. Re-zeroing the rotor
 
-Como el cero lo fija `begin()` al arrancar, lo que la parrilla llama 0° es la inclinación que tenía la rejilla al encenderse. Si se montó torcida, todo el §6 mide contra un cero equivocado.
+Since `begin()` sets the zero at boot, what the grill calls 0° is the tilt the rack had when it was switched on. If it was mounted crooked, all of §6 measures against a wrong zero.
 
-`grill/{id}/action/movement/reset_rotation` (sin `value`) declara cero la inclinación actual. El handler de `Grill` rechaza antes de tocar nada:
+`grill/{id}/action/movement/reset_rotation` (no `value`) declares the current tilt as zero. `Grill`'s handler rejects before touching anything:
 
--   **`no_rotor`** en la parrilla 1, que no lleva rotor.
--   **`rotor_busy`** si hay un programa en marcha o `has_any_active_target()` es cierto. El seguro del §6 calcula cuánto subir a partir del ángulo **reportado**; mover el cero a mitad de maniobra lo dejaría midiendo contra un marco que ya no existe.
+-   **`no_rotor`** on grill 1, which has no rotor.
+-   **`rotor_busy`** if a program is running or `has_any_active_target()` is true. The §6 guard works out how far to go up from the **reported** angle; moving the zero halfway through a manoeuvre would leave it measuring against a frame that no longer exists.
 
-**Por qué publica él mismo el 0.** `GrillSensor::reset_rotor_encoder()` pone `lastRotorEncoderValue` a 0 y publica `"0"` retenido en `status/sensor/rotation` a mano, en vez de dejarlo para el `update_rotor_encoder()` del `loop()`. Tiene que hacerlo porque `get_rotor_encoder_value()` trata una lectura de 0 como muestra mala y devuelve el último valor bueno: por esa vía el topic retenido se quedaría con el ángulo viejo para siempre.
+**Why it publishes the 0 itself.** `GrillSensor::reset_rotor_encoder()` sets `lastRotorEncoderValue` to 0 and publishes `"0"` retained on `status/sensor/rotation` by hand, instead of leaving it to `loop()`'s `update_rotor_encoder()`. It has to, because `get_rotor_encoder_value()` treats a reading of 0 as a bad sample and returns the last good value: that way the retained topic would keep the old angle forever.
 
-## 8. Pasos de Temperatura
+## 8. Temperature steps
 
-El termopar va montado a la altura de la rejilla y sube y baja con ella. No mide la brasa sino lo que le llega a la carne, así que las temperaturas de los programas se escriben en esa escala: no son comparables con una pistola de infrarrojos apuntando al carbón.
+The thermocouple is mounted at the rack's height and goes up and down with it. It does not measure the embers but what reaches the meat, so the programs' temperatures are written on that scale: they are not comparable with an infrared gun aimed at the charcoal.
 
-**Qué hace un paso `temperature`.** `ProgramManager` arranca una regulación por pasos:
+**What a `temperature` step does.** `ProgramManager` starts a step-wise regulation:
 
--   Decide sobre la media de las últimas `TEMPERATURE_AVERAGE_SAMPLES` lecturas de `GrillSensor`, no sobre la última.
--   Dentro de `TEMPERATURE_BAND` no mueve nada. Por debajo baja la parrilla `TEMPERATURE_STEP_PCT` (se acerca a la brasa); por encima la sube.
--   Tras cada corrección espera `TEMPERATURE_SETTLE_MS` a que el termopar reaccione. La espera cuenta desde que el actuador llega, no desde que arranca.
+-   It decides on the average of the last `TEMPERATURE_AVERAGE_SAMPLES` readings from `GrillSensor`, not on the last one.
+-   Inside `TEMPERATURE_BAND` it moves nothing. Below it, it lowers the grill by `TEMPERATURE_STEP_PCT` (closer to the embers); above it, it raises it.
+-   After each correction it waits `TEMPERATURE_SETTLE_MS` for the thermocouple to react. The wait counts from when the actuator arrives, not from when it starts.
 
-El paso termina la primera vez que la lectura entra en el margen. Si no entra en `TEMPERATURE_REACH_TIMEOUT_MS`, el programa sigue igualmente: nunca se queda colgado por un fuego que no llega.
+The step ends the first time the reading enters the band. If it does not within `TEMPERATURE_REACH_TIMEOUT_MS`, the program carries on anyway: it never hangs on a fire that does not get there.
 
-**Mantener, no buscar una vez.** La regulación sobrevive al paso que la arrancó y sigue durante los pasos siguientes, que es lo que compensa una brasa que se va apagando. La paran:
+**Holding, not reaching once.** The regulation outlives the step that started it and goes on through the following steps, which is what makes up for embers that are dying down. It is stopped by:
 
--   un paso `position`, porque pide una altura explícita;
--   otro paso `temperature`, que la sustituye;
--   saltar el propio paso de temperatura (saltar un paso posterior no la para);
--   el fin o la cancelación del programa, y la parada de emergencia, que ahora cancela el programa en marcha para que nada vuelva a mover la parrilla después de pararla.
+-   a `position` step, because it asks for an explicit height;
+-   another `temperature` step, which replaces it;
+-   skipping the temperature step itself (skipping a later step does not stop it);
+-   the end or cancellation of the program, and the emergency stop, which now cancels the running program so nothing moves the grill again after stopping it.
 
-Un paso `rotation` o `flip` no la para: mientras `has_any_active_target()` sea cierto (el giro o la subida del seguro del §6) la regulación no corrige, y retoma cuando termina.
+A `rotation` or `flip` step does not stop it: while `has_any_active_target()` is true (the turn or the §6 guard's lift) the regulation does not correct, and it resumes when that ends.
 
-**Límites.** Mueve con `go_to()`, así que con la rejilla inclinada nunca baja del suelo seguro del §6. Si hace falta más calor y ya está en ese suelo, o menos y ya está al 100 %, no mueve y lo registra como `fire_too_weak` o `fire_too_strong`. Sin lectura del termopar o del encoder no mueve (`sensor_failed`).
+**Limits.** It moves with `go_to()`, so with the rack tilted it never goes below the §6 safe floor. If more heat is needed and it is already at that floor, or less and it is already at 100 %, it does not move and records it as `fire_too_weak` or `fire_too_strong`. With no thermocouple or encoder reading it does not move (`sensor_failed`).
 
-**Ajuste.** Todas las cifras son constantes en `GrillConstants.h`. Con un margen estrecho y un sensor que tarda unos 30 s en asentarse, si la parrilla no para de corregir el orden de ajuste es: subir `TEMPERATURE_SETTLE_MS`, bajar `TEMPERATURE_STEP_PCT` y, por último, ampliar `TEMPERATURE_BAND`.
+**Tuning.** Every figure is a constant in `GrillConstants.h`. With a narrow band and a sensor that takes about 30 s to settle, if the grill keeps correcting, the order of tuning is: raise `TEMPERATURE_SETTLE_MS`, lower `TEMPERATURE_STEP_PCT` and, last of all, widen `TEMPERATURE_BAND`.

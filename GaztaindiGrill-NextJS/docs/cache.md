@@ -1,51 +1,51 @@
-# Estado del programa en ejecución (en memoria)
+# Running-program state (in memory)
 
-El objetivo es tener los **detalles completos del programa en curso** (nombre, pasos, paso actual) para pintarlos en la interfaz, incluso si el usuario abre la aplicación a mitad de una cocción.
+The goal is to have the **full details of the running program** (name, steps, current step) to draw them in the UI, even when the user opens the app halfway through a cook.
 
-## Cómo funciona hoy: no hay caché, hay retained
+## How it works today: no cache, a retained message
 
-La solución no es una caché con invalidación, ni una petición de detalles al ESP32, ni una consulta a la API. Es una única propiedad del protocolo MQTT:
+The solution is not a cache with invalidation, nor a details request to the ESP32, nor an API query. It is a single property of the MQTT protocol:
 
-> El ESP32 publica el programa **completo** en `grill/{id}/status/program/current` **con el flag `retain`**.
+> The ESP32 publishes the **whole** program on `grill/{id}/status/program/current` **with the `retain` flag**.
 
-El broker guarda el último mensaje retenido de ese topic y se lo entrega automáticamente a cualquier cliente en cuanto se suscribe. Un cliente nuevo recibe el programa entero sin pedir nada.
+The broker keeps the last retained message of that topic and hands it automatically to any client as soon as it subscribes. A new client gets the whole program without asking for anything.
 
 ```mermaid
 sequenceDiagram
     participant E as ESP32
     participant B as Broker
-    participant C as Cliente nuevo
+    participant C as New client
 
     E->>B: grill/0/status/program/current (retain=true)<br/>{ isRunning, name, programId, currentStepIndex, steps[] }
     C->>B: subscribe grill/+/status/program/current
-    B-->>C: entrega el mensaje retenido
-    Note over C: UI completa, cero peticiones extra
+    B-->>C: delivers the retained message
+    Note over C: Full UI, zero extra requests
 ```
 
-## Implementación
+## Implementation
 
-`src/contexts/RunningProgramsContext.tsx` es todo el mecanismo:
+`src/contexts/RunningProgramsContext.tsx` is the whole mechanism:
 
-- Una única suscripción con comodín, `grill/+/status/program/current`, cubre las dos parrillas.
-- El estado es `RunningPrograms`: `{ 0: RunningProgram | null, 1: RunningProgram | null }`.
-- `parseGrillIndex(topic)` saca el índice del topic para saber a qué parrilla pertenece el mensaje.
-- Si llega `{ "isRunning": false }`, la entrada de esa parrilla se pone a `null` — y si ya era `null` se devuelve el estado anterior tal cual, para no provocar un re-render inútil.
-- Si `isRunning` es `true`, el payload **se guarda entero**: es exactamente lo que la UI necesita.
+- A single wildcard subscription, `grill/+/status/program/current`, covers both grills.
+- The state is `RunningPrograms`: `{ 0: RunningProgram | null, 1: RunningProgram | null }`.
+- `parseGrillIndex(topic)` takes the index from the topic to know which grill the message belongs to.
+- If `{ "isRunning": false }` arrives, that grill's entry is set to `null` — and if it was already `null` the previous state is returned as is, to avoid a useless re-render.
+- If `isRunning` is `true`, the payload **is stored whole**: it is exactly what the UI needs.
 
-Consumidores: `isProgramRunning(programId)` (¿está corriendo este programa, y en qué parrilla?) y `isAnyProgramRunning()`.
+Consumers: `isProgramRunning(programId)` (is this program running, and on which grill?) and `isAnyProgramRunning()`.
 
-### Por qué importa el orden de suscripción
+### Why the subscription order matters
 
-`useMqtt.subscribe()` registra el handler local **antes** de llamar a `client.subscribe()`. Es deliberado: el mensaje retenido llega inmediatamente después de la confirmación de suscripción, y con el orden inverso se perdería justo el mensaje que da sentido a todo esto.
+`useMqtt.subscribe()` registers the local handler **before** calling `client.subscribe()`. This is deliberate: the retained message arrives right after the subscription is acknowledged, and with the opposite order the one message that makes all this work would be lost.
 
-## Contenido del payload
+## Payload contents
 
-Publicado por `ProgramManager::publish_program_status()` en el firmware:
+Published by `ProgramManager::publish_program_status()` in the firmware:
 
 ```json
 {
   "isRunning": true,
-  "name": "Chuletón",
+  "name": "Txuleta",
   "programId": 123,
   "currentStepIndex": 1,
   "referenceType": "absolute",
@@ -58,20 +58,20 @@ Publicado por `ProgramManager::publish_program_status()` en el firmware:
 }
 ```
 
-- Los campos sin valor de cada paso se **omiten**, no se envían a `null`.
-- `hold` aparece **solo mientras un paso `temperature` mantiene una temperatura**, y sobrevive a ese paso: la regulación sigue durante los pasos de espera siguientes. Es `{ "temperature": 180, "band": 5, "status": "..." }`, con `status` en `reaching` (buscándola), `holding` (dentro del margen), `fire_too_weak` (parrilla en su altura mínima y aún por debajo), `fire_too_strong` (al 100 % y aún por encima), `not_reached` (el paso agotó su plazo y el programa siguió) o `sensor_failed` (sin lectura del termopar; la parrilla no se mueve). Se republica cuando cambia el estado, nunca en cada corrección. El cliente lo enseña como una línea fija en el panel de ejecución, sin toasts.
-- `positionAnchor` aparece **solo en los programas `relative`**: es la altura (0-100) a la que el firmware suma sus pasos, la que tenía la parrilla al arrancar. El cliente lo usa para simular los pasos que faltan y avisar de los que no harán lo escrito; sin él tendría que suponer que el ancla es la altura actual, que en marcha ya no lo es.
-- `stepStartUnix` (timestamp UTC de inicio) aparece **solo en el paso actual**. Es lo que permite calcular el tiempo restante correctamente aunque el cliente acabe de conectarse: sin él habría que asumir que el paso empezó al recibir el mensaje.
-  El cliente lo usa solo en los **pasos de espera**: la fila del paso actual muestra "quedan m:ss", restando del `time` del paso lo transcurrido según el reloj de la tablet (`useSecondsSince`). Si el valor es menor de `1000000000`, el ESP32 aún no ha sincronizado NTP y son segundos desde el arranque, así que no se muestra nada.
+- A step's fields with no value are **omitted**, not sent as `null`.
+- `hold` appears **only while a `temperature` step holds a temperature**, and it outlives that step: regulation goes on through the wait steps that follow. It is `{ "temperature": 180, "band": 5, "status": "..." }`, with `status` one of `reaching` (looking for it), `holding` (inside the band), `fire_too_weak` (grill at its lowest height and still below), `fire_too_strong` (at 100 % and still above), `not_reached` (the step ran out of time and the program moved on) or `sensor_failed` (no thermocouple reading; the grill does not move). It is republished when the status changes, never on every correction. The client shows it as a fixed line in the execution panel, with no toasts.
+- `positionAnchor` appears **only in `relative` programs**: it is the height (0-100) the firmware adds its steps to, the one the grill had when the program started. The client uses it to simulate the steps left and warn about those that will not do what they say; without it the client would have to assume the anchor is the current height, which mid-run it no longer is.
+- `stepStartUnix` (UTC start timestamp) appears **only on the current step**. It is what lets the remaining time be computed correctly even if the client has just connected: without it the client would have to assume the step started when the message arrived.
+  The client uses it only on **wait steps**: the current step's row shows "m:ss falta", subtracting from the step's `time` what has elapsed by the tablet's clock (`useSecondsSince`). If the value is below `1000000000`, the ESP32 has not synced NTP yet and it is seconds since boot, so nothing is shown.
 
-## Limpieza
+## Cleanup
 
-- Al terminar o cancelarse el programa, el firmware publica `{ "isRunning": false }` (también retenido) y el contexto pone la entrada a `null`.
-- El retenido sobrevive a un reinicio del ESP32. Para que no quede un programa fantasma, el firmware lo reescribe al arrancar, al reconectar con el broker y al rechazar un `cancel` o `skip_step` con `no_program_running`.
-- El estado vive en RAM del navegador: recargar la página lo borra, y la suscripción lo repuebla sola con el mensaje retenido.
-- No hay nada que invalidar. Si un programa se **edita** en la API mientras se está ejecutando, el cambio no afecta a la ejecución en curso: el ESP32 corre la copia que recibió por MQTT y tiene en su RAM, que es justamente la versión que se está cocinando.
-- Al revés también: editar un paso desde `/control` con `action/program/edit_step` cambia solo esa copia en RAM, y el ESP32 republica el retenido con el paso nuevo. El programa guardado en la API no se entera.
+- When the program ends or is cancelled, the firmware publishes `{ "isRunning": false }` (also retained) and the context sets the entry to `null`.
+- The retained message survives an ESP32 reboot. So that no ghost program is left, the firmware rewrites it at boot, when it reconnects to the broker and when it rejects a `cancel` or `skip_step` with `no_program_running`.
+- The state lives in the browser's RAM: reloading the page clears it, and the subscription refills it on its own with the retained message.
+- There is nothing to invalidate. If a program is **edited** in the API while it runs, the change does not affect the run in progress: the ESP32 runs the copy it received over MQTT and holds in RAM, which is precisely the version being cooked.
+- The other way round too: editing a step from `/control` with `action/program/edit_step` changes only that copy in RAM, and the ESP32 republishes the retained message with the new step. The program saved in the API never hears of it.
 
-## Nota histórica
+## Historical note
 
-Versiones anteriores documentaban un flujo de *cache miss* con topics `get_running_program_details` / `running_program_details_response`. **Eso ya no existe** ni en el firmware ni en el cliente. El firmware sí conserva `grill/{id}/action/request/program_status`, que fuerza una republicación del estado, pero el cliente no lo usa: con el mensaje retenido no le hace falta.
+Earlier versions documented a *cache miss* flow with the topics `get_running_program_details` / `running_program_details_response`. **That no longer exists**, neither in the firmware nor in the client. The firmware does keep `grill/{id}/action/request/program_status`, which forces the state to be republished, but the client does not use it: with the retained message it has no need to.

@@ -11,7 +11,7 @@ export const simulateProgramExecution = async (
   program: Program | undefined
 ) => {
   if (!program) {
-    toast.error("No hay un programa disponible para simular.");
+    toast.error("Ez dago simulatzeko programarik.");
     return;
   }
 
@@ -33,9 +33,9 @@ export const simulateProgramExecution = async (
     
     await publish(topic, JSON.stringify(simulatePayload), { qos: 1, retain: true });
     
-    toast.success(`Simulación enviada a MQTT (Grill ${grillIndex})`);
+    toast.success(`Simulazioa MQTTra bidalia (${grillIndex}. parrilla)`);
   } catch (error) {
-    console.error("Error al crear el payload de simulación:", error);
-    toast.error("Error al parsear los pasos del programa para la simulación.");
+    console.error("Failed to build the simulation payload:", error);
+    toast.error("Errorea programaren pausoak simulaziorako irakurtzean.");
   }
 };

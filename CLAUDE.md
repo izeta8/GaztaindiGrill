@@ -2,54 +2,54 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Pendiente de probar en el caserío
+## To try in real life
 
-**El ESP32 se flasheó el 03/10/2026 y otra vez el 06/12/2026, pero lo nuevo está sin probar en la parrilla.**
-Si el punto 10 no se comporta así, puede que el flasheo del 06/12 fuera anterior a `e43ce0f`: flashear de nuevo.
-Qué probar, con `mosquitto_sub -v -t 'grill/#'` mirando:
+**The ESP32 was flashed on 2026-10-03 and again on 2026-12-06, but the new work has not been tried on the grill.**
+If item 10 does not behave as described, the 2026-12-06 flash may predate `e43ce0f`: flash again.
+What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
 
-1. **Pasos de temperatura en programas** (lo último, ver `.claude/plans/temperature-steps.md`):
-   un programa `[{temperature: T}, {time: 600}]` con T por encima de la lectura actual baja la
-   parrilla a pasos del 2 %, espera 10 s entre correcciones y termina el paso al entrar en T±5;
-   durante la espera sigue corrigiendo. En la parrilla derecha, el mismo programa se rechaza con
-   `no_sensor`. En la web sale la línea "Manteniendo T ±5°C" en el panel de ejecución.
-2. **Ajustar el regulador si oscila:** las cifras son constantes en `GrillConstants.h`
-   (`TEMPERATURE_*`). Orden de ajuste: subir `TEMPERATURE_SETTLE_MS`, bajar
-   `TEMPERATURE_STEP_PCT`, y solo al final ampliar `TEMPERATURE_BAND`.
-3. **Giro por el lado corto** (`a450bd7`): desde 0° pedir 200° debe ir por 359, 358, 357...
-4. **`set_pose` y el suelo de seguridad** (`213dba8`, `d92f514`): con la rejilla a 90°,
-   `set_position 0` para en el 60 %; `set_pose {40, 90}` desde el 20 % sube, gira y acaba en 60.
-5. **Parar a mano un `set_pose`:** lanzarlo desde el modal, pararlo con el botón central de los
-   controles a mitad de giro, y darle al punto 0 (botón azul). Antes daba `rotor_busy` para siempre.
-6. **Girar hacia plano no sube:** con la rejilla a 20° y al 16 %, `set_rotation 0` gira sin mover
-   la altura; de 0° a 90° desde el 20 % sigue subiendo al 60 %, y de 20° a 60° sube al 52 %.
-7. **Editar un paso en marcha**: con un programa en una espera, cambiarla desde
-   el lápiz de "Secuencia" en `/control`: la espera vuelve a empezar con lo que pongas (poner 10 s
-   deja "Espera: 10s" y la cuenta atrás en 10) y el programa guardado en la API no cambia. Editar un paso futuro y ver que se ejecuta con el valor nuevo.
-8. **Suelo de inclinación proporcional** (`3df86a7`): con la rejilla al 0 %, pedir 4° sube solo
-   al 5 % (antes 14 %); a 90° sigue siendo 60 %.
-9. **Cancelar la igualación de dual** (`1a8f739`): pedir dual con las parrillas a alturas
-   distintas, pulsar "Ezeztatu": paran donde estén, vuelve a single y la ventana se cierra en
-   todos los móviles.
-10. **Encuentro a media altura** (`e43ce0f`): de 100 % y 20 %, al pedir dual la de arriba baja y
-    la de abajo sube a la vez y se encuentran en el 60 %. Con la izquierda inclinada, nunca por
-    debajo de su suelo.
-11. **Programas con giros en la derecha** (rama `feat/no-rotor-program-guard`, sin flashear aún):
-    mandar a `grill/1/action/program/execute` un programa con un paso `rotation` o `flip` debe
-    contestar `no_rotor` en `status/result` sin mover nada (con temperatura, `no_sensor`).
-12. **`edit_step` con reglas en el firmware**: editar desde `/control` una espera en curso y un paso
-    futuro sigue funcionando igual que en el punto 7. Un `edit_step` a mano a un paso ya hecho, a
-    una acción o cambiando el tipo contesta `step_not_editable` y el paso no cambia.
-13. **Cancelar un programa a mitad de giro** (`5563c84`): con un paso de giro o un `flip` en marcha,
-    cancelar el programa para también el rotor. Antes seguía girando hasta la parada de emergencia.
-14. **Eventos de quién hizo qué** (rama `feat/global-events`): con `mosquitto_sub -v -t 'grill/event'`,
-    lanzar, saltar un paso, editar, cancelar y cambiar de modo desde un móvil con un usuario, y ver en
-    otro móvil con otro usuario el toast con el nombre; en el primero no sale. Un programa que acaba
-    solo publica `program_completed`; la parada de emergencia, `emergency_stop` y `program_cancelled`.
+1. **Temperature steps in programs** (the latest, see `.claude/plans/temperature-steps.md`):
+   a program `[{temperature: T}, {time: 600}]` with T above the current reading lowers the
+   grill in 2 % steps, waits 10 s between corrections and ends the step on entering T±5;
+   during the wait it keeps correcting. On the right grill, the same program is rejected with
+   `no_sensor`. The web shows the line "T ±5°C mantentzen" in the execution panel.
+2. **Tune the regulator if it oscillates:** the figures are constants in `GrillConstants.h`
+   (`TEMPERATURE_*`). Tuning order: raise `TEMPERATURE_SETTLE_MS`, lower
+   `TEMPERATURE_STEP_PCT`, and only at the end widen `TEMPERATURE_BAND`.
+3. **Turning the short way** (`a450bd7`): from 0°, asking for 200° must go through 359, 358, 357...
+4. **`set_pose` and the safety floor** (`213dba8`, `d92f514`): with the rack at 90°,
+   `set_position 0` stops at 60 %; `set_pose {40, 90}` from 20 % goes up, turns and ends at 60.
+5. **Stopping a `set_pose` by hand:** start it from the modal, stop it with the controls' middle
+   button halfway through the turn, and press the zero point (blue button). It used to give `rotor_busy` forever.
+6. **Turning towards flat does not go up:** with the rack at 20° and at 16 %, `set_rotation 0` turns without
+   changing the height; from 0° to 90° from 20 % it still goes up to 60 %, and from 20° to 60° it goes up to 52 %.
+7. **Editing a running step**: with a program in a wait, change it from
+   the pencil in "Sekuentzia" on `/control`: the wait starts again with what you enter (entering 10 s
+   leaves "Itxaronaldia: 10s" and the countdown at 10) and the program saved in the API does not change. Edit a future step and check it runs with the new value.
+8. **Proportional tilt floor** (`3df86a7`): with the rack at 0 %, asking for 4° only goes up
+   to 5 % (14 % before); at 90° it is still 60 %.
+9. **Cancelling the dual matching** (`1a8f739`): ask for dual with the grills at different
+   heights, press "Ezeztatu": they stop where they are, it goes back to single and the window closes on
+   every phone.
+10. **Meeting halfway** (`e43ce0f`): from 100 % and 20 %, on asking for dual the upper one goes down and
+    the lower one goes up at the same time and they meet at 60 %. With the left one tilted, never
+    below its floor.
+11. **Programs with turns on the right grill** (branch `feat/no-rotor-program-guard`, not flashed yet):
+    sending `grill/1/action/program/execute` a program with a `rotation` or `flip` step must
+    reply `no_rotor` on `status/result` without moving anything (with temperature, `no_sensor`).
+12. **`edit_step` with rules in the firmware**: editing from `/control` a wait under way and a future
+    step still works as in item 7. A manual `edit_step` to a step already done, to
+    an action or changing the type replies `step_not_editable` and the step does not change.
+13. **Cancelling a program halfway through a turn** (`5563c84`): with a turn step or a `flip` under way,
+    cancelling the program also stops the rotor. It used to keep turning until the emergency stop.
+14. **Who-did-what events** (branch `feat/global-events`): with `mosquitto_sub -v -t 'grill/event'`,
+    start, skip a step, edit, cancel and change mode from one phone with one user, and see on
+    another phone with another user the toast with the name; it does not show on the first. A program that ends
+    on its own publishes `program_completed`; the emergency stop, `emergency_stop` and `program_cancelled`.
 
-Los mandos de `/control` con el movimiento real (`af73a6d`) ya están probados.
+The `/control` pads with the real movement (`af73a6d`) are already tried.
 
-Cuando todo esté probado, borrar esta sección.
+Once everything is tried, delete this section.
 
 ## What this repository is
 
@@ -61,13 +61,14 @@ Cuando todo esté probado, borrar esta sección.
 |---|---|---|
 | `GaztaindiGrill-ESP32/` | Firmware running on the ESP32 that physically drives the grill (vertical position, rotation/tilt, temperature, cooking programs). | C++ / Arduino framework / PlatformIO |
 | `GaztaindiGrill-NextJS/` | Web app: the pages that control the grill in real time and manage programs, plus the REST API under `src/app/api/` (CRUD for programs, categories and users on MariaDB). | Next.js 15 / React 19 / TypeScript / Drizzle |
+| `hardware/` | 3D-printed parts, one folder per assembly (`as5600-encoder/`: the rotation encoder of grill 0), each with its `.blend`, final `.3mf` and a README holding its state. | Blender / Elegoo Centauri Carbon 2 |
 
 The FastAPI service `GaztaindiGrill-API/` and its Home Assistant add-on were removed once the web stopped being a static export: the API only existed apart because the HA Apache add-on could serve nothing but static files.
 
 ### Deploying the web
 
 The web runs as a Docker container on a Proxmox LXC in the home lab (CT 103, port 3000), and people open it through Home Assistant: the "Ingress" integration (HACS) proxies it at `/api/ingress/parrilla/` with HA's login, from the LAN and from outside alike. MariaDB and Mosquitto stay as Home Assistant add-ons, reached over the LAN. `GaztaindiGrill-NextJS/docs/deploy.md`
-is the whole runbook (LXC, Docker install, first deploy, updates, troubleshooting), in Spanish.
+is the whole runbook (LXC, Docker install, first deploy, updates, troubleshooting).
 
 - `next.config.ts` sets `output: 'standalone'`; the multi-stage `Dockerfile` copies only `server.js`, the traced `node_modules` and the static files. `compose.yml` starts it with `restart: unless-stopped`, its variables from `/etc/gaztaindigrill-web.env`, and the healthcheck hits `/api/ingress/parrilla/api/health`.
 - **`basePath` is `/api/ingress/parrilla`** (`src/constants/basePath.ts`), because the ingress proxy forwards that path unchanged. Next adds it to links and its own files; `fetch()` and files loaded by URL (model, HDRI, font) go through `withBasePath()`. In dev the app is at `http://localhost:3000/api/ingress/parrilla/`.
@@ -105,7 +106,7 @@ flowchart TB
 **`GaztaindiGrill-ESP32/lib/Grill/GrillConstants.h`** is the authoritative definition of every MQTT topic, payload string, error code and protocol constant. When implementing or debugging anything MQTT-related:
 
 1. Check `GrillConstants.h` first.
-2. Cross-check against `GaztaindiGrill-NextJS/src/constants/mqtt.ts` (the frontend's mirror of the topics and payloads) and `GaztaindiGrill-NextJS/src/constants/commandErrors.ts` (the frontend's mapping of the firmware's `ERROR_*` codes to Spanish display text).
+2. Cross-check against `GaztaindiGrill-NextJS/src/constants/mqtt.ts` (the frontend's mirror of the topics and payloads) and `GaztaindiGrill-NextJS/src/constants/commandErrors.ts` (the frontend's mapping of the firmware's `ERROR_*` codes to Basque display text).
 3. `GaztaindiGrill-NextJS/docs/mqtt.md` is the prose version of the same contract — full topic tables, the request/response envelope, retained-vs-not semantics and the main flows. It was rewritten against the code, so it is accurate, but it is still a *copy*: on any disagreement, `GrillConstants.h` wins.
 
 The contract is duplicated between C++ and TypeScript with nothing enforcing agreement — use the `mqtt-contract-auditor` agent (see below) rather than eyeballing it.
@@ -130,13 +131,14 @@ Commands are no longer fire-and-forget. Every command the client sends is wrappe
 Each project's own docs are more detailed than this overview — read them before making changes in that project:
 
 - `GaztaindiGrill-ESP32/ARCHITECTURE.md` — class structure (Grill, ProgramManager, MovementManager, GrillMQTT, HardwareManager...), the multi-user state-sync flow, and LWT-based disconnect handling. `GaztaindiGrill-ESP32/TODO.md` carries known bugs with detailed reasoning — read it before touching encoder or program-execution code.
-- `GaztaindiGrill-NextJS/docs/mqtt.md` — the full MQTT contract in prose: topic tables, the `{ value, requestId }` envelope, error codes and the main flows. `docs/cache.md` — how a client that connects mid-cooking gets the whole running program (short version: the retained `status/program/current` topic, not a cache). `docs/api.md` — the REST contract and how the `/api` routes are layered. `docs/database.md` — the MariaDB schema. `docs/deploy.md` — the home lab runbook. `TODO.md` is a mix of Spanish and Basque.
+- `GaztaindiGrill-NextJS/docs/mqtt.md` — the full MQTT contract in prose: topic tables, the `{ value, requestId }` envelope, error codes and the main flows. `docs/cache.md` — how a client that connects mid-cooking gets the whole running program (short version: the retained `status/program/current` topic, not a cache). `docs/api.md` — the REST contract and how the `/api` routes are layered. `docs/database.md` — the MariaDB schema. `docs/deploy.md` — the home lab runbook.
+- `hardware/AGENTS.md` — rules for the 3D-printed parts, shared by every AI tool. `hardware/README.md` — printer, ASA profile, measured tolerances, support-free design rules, slicing. `hardware/<assembly>/README.md` — that assembly's parts, printing state, what is left and its change log.
 
 ## Conventions worth knowing
 
 - **One branch covers a whole feature.** Before the monorepo this meant creating and remembering to merge the same branch name in three separate repos by hand; now it's just a branch, same as any other project.
-- **Code comments are written in English**, in every project — `.h`/`.cpp` and `.ts`/`.tsx` alike. The split is by audience: what a *developer* reads in the source is English (comments, identifiers, log strings, commit messages); what a *user* reads is Spanish (UI copy, `commandErrors.ts` wording, `docs/`, `TODO.md`). Plenty of Spanish comments predate this rule — translate them when you are already editing that code, don't sweep the repo for them.
-- **New code copies the file it lands in.** Before writing anything, read what is already around it and match it: comment density, naming, spacing and brace style, how errors are returned, how things are named in Spanish or English. The surrounding file wins over any habit brought in from outside — a change should be hard to spot as new.
+- **Two languages: the web UI is Basque, everything else is English.** Every text visible in the web UI is **Basque** (page copy, buttons, toasts, modals, API messages, `commandErrors.ts` wording) — never Spanish or English. Everything else is **English**, in every project: code comments, identifiers, log strings, commit messages, the docs (`docs/`, `ARCHITECTURE.md`, `TODO.md`, `hardware/` READMEs) and the agent instruction files. Docs quote UI text as it appears, in Basque. Plenty of Spanish comments predate this rule — translate them when you are already editing that code, don't sweep the repo for them.
+- **New code copies the file it lands in.** Before writing anything, read what is already around it and match it: comment density, naming, spacing and brace style, how errors are returned, how things are named in Basque or English. The surrounding file wins over any habit brought in from outside — a change should be hard to spot as new.
 - **Comments are short and plain.** One line unless the code truly needs two. Write simple English that any developer on the team can scan at a glance — no idioms, no build-up, no restating the line below. Give the fact or the constraint and stop. If it takes a paragraph, it belongs in the plan file or the commit body, not above the code.
 - **Do not comment what the code already says.** A comment earns its place only when it carries something the code cannot: a constraint, a hardware quirk, a reason a tempting alternative was rejected. Obvious code gets none — if the neighbouring lines are bare, the new lines are bare too. Never narrate a change ("added to fix X", "now also handles Y"); that is what the commit message is for.
 - **Commits follow Conventional Commits** in English, lowercase after the prefix, describing the behaviour change rather than the file touched: `feat: let programs run their positions relative to the starting point`, `fix: replace curl with a Python OTA uploader in platformio.ini`, `docs: update TODO.md`. Prefixes in use: `feat`, `fix`, `docs`, `refactor`, `chore` (repo-maintenance work rather than product behaviour).
@@ -174,6 +176,17 @@ Steps 2 and 3 deliberately stop after each unit of work instead of batching: the
 
 - **Never commit without being asked.** Staging and committing happen when the user runs `/commit` or says so explicitly — not as the tail end of a task.
 - **Uncommitted work never blocks new work.** If the user changes direction with a dirty tree, follow them. Don't insist on committing, stashing, or "cleaning up" first, and don't refuse to start something new. Just keep track of what's pending.
+- **Hardware changes are written down in the same turn.** The user switches between AI tools, and the READMEs in `hardware/` are the hand-off. Any relevant change to a part (geometry, slicing, a print that worked, failed or broke, a new tolerance) updates its `hardware/<assembly>/README.md` — state and a dated "Change log" entry — and, for lessons valid for every part, `hardware/README.md`. Details in `hardware/AGENTS.md`.
 - **Features get their own branch, switched to by the agent.** `/feature-plan` creates `<type>/<slug>` from the current branch (normally `develop`) and switches to it, and `/feature-implement` makes sure it is still on it; a feature never lands on `develop` or `main` directly. Any other branch change is the user's call.
 - **A branch merged into `develop` gets deleted.** Once a feature or fix branch is merged, delete it locally (`git branch -d`, never `-D`) and on `origin` if it was pushed (`git push origin --delete <branch>`), after checking `origin/develop` contains it. Only branches `git branch --merged develop` lists; never `develop` or `main`.
 - **Shell commands you hand the user must be PowerShell 5.1**, unless they run on the home lab's Linux LXC (bash). PowerShell is what the Windows machine runs. `&&` is a parser error there — chain with `; if ($?) { ... }`, and tag the fence `powershell`. Same for `head`/`tail`/`which`/`touch`, which don't exist as such.
+
+## Handing off between chats
+
+The user opens a new chat for each task and moves between AI tools, so anything only in the chat is lost. **Write down what matters in the repo as you go**, in the file of that work:
+
+- a feature or any other unfinished work: `.claude/plans/<slug>.md`;
+- a 3D-printed part: `hardware/<assembly>/README.md`;
+- things to try on the real grill: "To try in real life" at the top of this file.
+
+What matters: the next step, the user's decisions and why, and what was tried and dropped and why. Not what git history already says.

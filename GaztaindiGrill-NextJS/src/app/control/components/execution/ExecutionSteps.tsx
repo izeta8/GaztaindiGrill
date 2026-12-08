@@ -23,7 +23,7 @@ function WaitCountdown({ step }: { step: RunningProgramStep }) {
 
   return (
     <span className="flex-shrink-0 text-[0.6875rem] font-bold tabular-nums text-blue-600">
-      {formatDuration(Math.max(0, step.time! - elapsed))} falta
+      {formatDuration(Math.max(0, step.time! - elapsed))}
     </span>
   );
 }

@@ -24,7 +24,8 @@ How:
 1. In `<assembly>/README.md`, update the part table, "What is left" and "Known problems" so they describe the state now.
 2. Add one entry at the top of its "Change log": `**YYYY-MM-DD:**` + what changed and why. Absolute dates only.
 3. Lessons that apply to every part (tolerances, ASA profile, design rules, slicer quirks) go in `hardware/README.md`, not in the assembly.
-4. A new assembly gets its own folder with `.blend`, one `.3mf` and a `README.md` copying the as5600-encoder layout, plus a row in the table at the top of `hardware/README.md`.
+4. The first item of "What is left" is the next step. "Known problems" also holds the user's decisions and what was tried and dropped, with the reason.
+5. A new assembly gets its own folder with `.blend`, one `.3mf` and a `README.md` copying the as5600-encoder layout, plus a row in the table at the top of `hardware/README.md`.
 
 Write the READMEs in English, short and factual. Do not paste whole G-code or slicer output.
 

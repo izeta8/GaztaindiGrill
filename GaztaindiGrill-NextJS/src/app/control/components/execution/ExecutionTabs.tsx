@@ -13,7 +13,7 @@ export function ExecutionTabs({ activeTab, hasProgram0, hasProgram1, onTabChange
       <button
         onClick={() => onTabChange(0)}
         disabled={!hasProgram0}
-        className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-r border-gray-100 ${
+        className={`flex-1 py-3 text-[0.625rem] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 border-r border-gray-100 ${
           activeTab === 0 
             ? "bg-white text-blue-600 border-b-2 border-b-blue-500" 
             : hasProgram0 
@@ -29,7 +29,7 @@ export function ExecutionTabs({ activeTab, hasProgram0, hasProgram1, onTabChange
       <button
         onClick={() => onTabChange(1)}
         disabled={!hasProgram1}
-        className={`flex-1 py-3 text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
+        className={`flex-1 py-3 text-[0.625rem] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 ${
           activeTab === 1 
             ? "bg-white text-blue-600 border-b-2 border-b-blue-500" 
             : hasProgram1 

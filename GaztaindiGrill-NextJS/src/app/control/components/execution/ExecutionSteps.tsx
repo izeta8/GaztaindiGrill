@@ -22,8 +22,8 @@ function WaitCountdown({ step }: { step: RunningProgramStep }) {
   if (elapsed === null) return null;
 
   return (
-    <span className="flex-shrink-0 text-[11px] font-bold tabular-nums text-blue-600">
-      {formatDuration(Math.max(0, step.time! - elapsed))} falta
+    <span className="flex-shrink-0 text-[0.6875rem] font-bold tabular-nums text-blue-600">
+      {formatDuration(Math.max(0, step.time! - elapsed))}
     </span>
   );
 }
@@ -35,8 +35,8 @@ const isEditable = (step: RunningProgramStep, index: number, currentStepIndex: n
 
 export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: ExecutionStepsProps) {
   return (
-    <div className="mb-6">
-      <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4 px-1">Sekuentzia</h4>
+    <div className="mb-4">
+      <h4 className="text-[0.625rem] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Sekuentzia</h4>
       <div className="space-y-1.5 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
         {steps.map((step, index) => {
           const isPast = index < currentStepIndex;
@@ -47,7 +47,7 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
             <div
               key={index}
               className={`
-                p-2.5 rounded-lg transition-all border
+                px-[8px] py-2 rounded-lg transition-all border
                 ${isCurrent 
                   ? 'bg-blue-50 border-blue-200 shadow-sm' 
                   : isPast 
@@ -55,9 +55,9 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
                     : 'bg-white border-gray-50 text-gray-500'}
               `}
             >
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
                 <span className={`
-                  flex-shrink-0 w-6 h-6 rounded flex items-center justify-center text-[10px] font-black
+                  flex-shrink-0 w-6 h-6 rounded flex items-center justify-center text-[0.625rem] font-black
                   ${isCurrent ? 'bg-blue-500 text-white' : 'bg-gray-100 text-gray-400'}
                 `}>
                   {index + 1}
@@ -67,7 +67,7 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
                   {getStepIcon(step)}
                 </div>
               
-                <span className={`text-[11px] font-semibold flex-grow ${isCurrent ? 'text-blue-900' : ''}`}>
+                <span className={`text-[0.6875rem] font-semibold flex-grow ${isCurrent ? 'text-blue-900' : ''}`}>
                   {getStepDescription(step)}
                 </span>
 
@@ -85,7 +85,7 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
                 )}
               </div>
               {notice && (
-                <p className={`mt-1 pl-9 text-[11px] ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>
+                <p className={`mt-1 pl-8 text-[0.6875rem] ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>
               )}
             </div>
           );

@@ -105,7 +105,7 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
         onTabChange={handleTabChange} 
       />
 
-      <div className="p-6">
+      <div className="p-[12px] sm:p-6">
         {!runningProgram ? (
           <div className="py-12 text-center flex flex-col items-center gap-3">
              <div className="w-10 h-10 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin" />
@@ -113,11 +113,11 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
           </div>
         ) : (
           <>
-            <div className="text-center mb-6">
+            <div className="text-center mb-4">
               <h3 className="text-lg font-black text-gray-900 leading-tight uppercase tracking-tight">
                 {programName}
               </h3>
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+              <p className="text-[0.625rem] font-bold text-gray-400 uppercase tracking-widest mt-1">
                 {currentStepIndex + 1} / {runningProgram.steps.length} pausoa
               </p>
               {runningProgram.hold && (
@@ -138,7 +138,7 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
               onClick={() => handleSkipSteps[activeTab]()}
               disabled={!isConnected || !runningProgram?.isRunning}
               variant="secondary"
-              className="w-full py-3 mb-2 rounded-lg text-[10px] font-black uppercase tracking-widest active:scale-95 transition-all"
+              className="w-full py-3 mb-2 rounded-lg text-[0.625rem] font-black uppercase tracking-widest active:scale-95 transition-all"
             >
               <SkipForward className="h-3.5 w-3.5 mr-2" /> Pausoa saltatu
             </Button>
@@ -151,7 +151,7 @@ export function ProgramExecutionStatus({ handleCancelPrograms, handleSkipSteps, 
               }}
               disabled={!isConnected || !runningProgram?.isRunning}
               variant="danger"
-              className="w-full py-3 rounded-lg text-[10px] font-black uppercase tracking-widest shadow-md shadow-red-500/5 hover:shadow-red-500/10 active:scale-95 transition-all"
+              className="w-full py-3 rounded-lg text-[0.625rem] font-black uppercase tracking-widest shadow-md shadow-red-500/5 hover:shadow-red-500/10 active:scale-95 transition-all"
             >
               <Pause className="h-3.5 w-3.5 mr-2" /> Programa bertan behera utzi
             </Button>

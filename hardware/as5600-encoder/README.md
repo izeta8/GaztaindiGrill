@@ -12,7 +12,7 @@ General printing rules and tolerances: [../README.md](../README.md).
 | File | What it is |
 |---|---|
 | `encoder_as5600.blend` | Master model. The single source of truth for the geometry. |
-| `encoder_as5600_ASA.3mf` | The 9 parts sliced in ASA on one bed, no supports: ~6h 19m, 108 g. |
+| `encoder_as5600_ASA.3mf` | The 9 parts sliced in ASA on one bed, no supports, `v2_lowfan` + 10 min chamber preheat: ~6h 53m, 108 g. |
 
 Outside the repo, in `C:\Users\Izeta\Downloads\Impresion3D_Pruebas\as5600-pruebas\`:
 
@@ -92,9 +92,25 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
   inside the housing there is `R_inner = 17.78 mm` at that height (`Y = -29..-22`), so that wall
   can be made **+1.5 mm** thicker (up to `X = 11.7`) without touching anything.
 
+- **PCB screws go in crooked and stiff** (found when mounting, 2026-12-08). The CAD holes line up
+  with the PCB (`X = ±8.5`, `Z = 54.5 / 71.5`, `Ø2.75`), but each pivot boss is only `2.95 mm`
+  deep (`Y = -35.85..-32.90`) with air below, so the screw has no guide. Its wall on the shaft
+  side thins from `3.6` to `~0.5 mm` (magnet holder clearance cut), so it gives way there and the
+  screw leans towards the shaft. Screws longer than `M3 × 8` reach the set screw's sweep
+  (`Y > -28.15`).
+
 ## Change log
 
 Newest first. One line per relevant change: date, what changed and why.
+
+- **2026-12-08:** `encoder_as5600_ASA.3mf` re-sliced with all `v2_lowfan` overrides (the previous
+  one had the fan up to 80 %) and a 10 min chamber preheat (`G4 P600000` before
+  `BED_MESH_CALIBRATE`). No printability warnings; part fan ≤ `S48` (19 %), overhangs `S89`
+  (35 %), also on the back cover's last layers; the only `S200` is the factory purge line. Not
+  printed. Copy outside the repo: `encoder_as5600_ASA_v2_lowfan_preheat.3mf` / `.gcode`.
+
+- **2026-12-08:** Mounting the PCB: the self-tapping screws do not enter straight in the pivots.
+  Cause measured in the `.blend` (see "Known problems"). The CAD has not changed.
 
 - **2026-12-08:** `Carcasa_Sensor_AS5600` redesigned with no supports (all 153 G-code layers
   checked). It failed with spaghetti at `Z ≈ 16.3–18.8 mm` because of three things: (1) the PCB

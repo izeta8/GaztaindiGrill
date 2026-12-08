@@ -30,6 +30,7 @@ Write the READMEs in English, short and factual. Do not paste whole G-code or sl
 
 ## Rules
 
+- **Use the Blender MCP first** to inspect or change a `.blend` (Blender open, MCP add-on on port `9876`). Only if the MCP is not available or does not answer, fall back to another way (e.g. `blender.exe -b <file> --python <script>`), and say so.
 - **Only the master `.blend`, one final `.3mf` and the README go in an assembly folder.** STLs, tolerance coupons, partial slices and `.gcode` go in `C:\Users\Izeta\Downloads\Impresion3D_Pruebas\`. `*.blend1` is git-ignored.
 - **The `.blend` is the source of truth.** In `encoder_as5600.blend`, every geometry change goes into the three part collections (`02_Sistema_Final_Montado`, `03_Vista_Explosionada`, `04_Corte_Seccion`); see the assembly README.
 - **Slice with `slice_cc2.py`** (path in `README.md`), never with raw preset JSONs. Always apply the `v2_lowfan` ASA overrides.

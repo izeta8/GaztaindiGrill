@@ -1,4 +1,3 @@
-
 TODO: 
 
-- Nada pendiente aquí: los avisos de Home Assistant ya están montados y su prueba está en el `TODO.md` raíz.
+- Nothing pending here: the Home Assistant alerts are already set up and their test is in the root `TODO.md`.

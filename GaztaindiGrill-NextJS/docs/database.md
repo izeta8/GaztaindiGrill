@@ -1,99 +1,99 @@
-# Documentación de la Base de Datos
+# Database documentation
 
-Este documento describe el esquema de la base de datos que usan las rutas `/api` de la web, el motor y las relaciones entre las tablas. Está comprobado contra la base real (`SHOW CREATE TABLE`), no contra el código.
+This document describes the database schema used by the web's `/api` routes, the engine and the relations between tables. It was checked against the real database (`SHOW CREATE TABLE`), not against the code.
 
-## 1. Motor de Base de Datos
+## 1. Database engine
 
-- **Sistema**: **MariaDB 11.4**, el add-on de Home Assistant. Habla el protocolo de MySQL.
-- **Librería de Conexión**: **Drizzle ORM** sobre `mysql2`.
-- **Gestión de Conexión**: un pool de `mysql2` en `src/db/index.ts`, guardado en `globalThis` para que la recarga de `next dev` no abra uno nuevo con cada cambio. Se configura con las variables `DB_*` del servidor.
-- **Esquema en código**: `src/db/schema.ts`. Está escrito a mano a partir de la base real, porque `drizzle-kit pull` se cuelga con la restricción `json_valid` de MariaDB. Si cambias una tabla, cambia también ese fichero.
-- **Cambios de esquema**: todavía se hacen a mano con SQL. `drizzle.config.ts` ya apunta a `./drizzle`, por si se pasa a migraciones con `drizzle-kit generate`.
+- **System**: **MariaDB 11.4**, the Home Assistant add-on. It speaks the MySQL protocol.
+- **Connection library**: **Drizzle ORM** on top of `mysql2`.
+- **Connection handling**: a `mysql2` pool in `src/db/index.ts`, kept on `globalThis` so that `next dev`'s reload does not open a new one on every change. Configured with the server's `DB_*` variables.
+- **Schema in code**: `src/db/schema.ts`. It is written by hand from the real database, because `drizzle-kit pull` hangs on MariaDB's `json_valid` constraint. If you change a table, change that file too.
+- **Schema changes**: still done by hand in SQL. `drizzle.config.ts` already points at `./drizzle`, in case it moves to migrations with `drizzle-kit generate`.
 
-## 2. Diagrama del Esquema (ERD)
+## 2. Schema diagram (ERD)
 
-El siguiente diagrama Mermaid ilustra las tablas principales y sus relaciones.
+The following Mermaid diagram shows the main tables and their relations.
 
 ```mermaid
 erDiagram
     CATEGORIES {
-        INT id PK "Clave Primaria"
-        VARCHAR(200) name "Nombre de la categoría"
+        INT id PK "Primary key"
+        VARCHAR(200) name "Category name"
     }
 
     USERS {
-        INT id PK "Clave Primaria"
-        VARCHAR(100) name "Nombre del usuario"
-        TIMESTAMP creation_date "Fecha de creación"
-        BOOLEAN is_active "Borrado lógico (1=activo, 0=inactivo)"
+        INT id PK "Primary key"
+        VARCHAR(100) name "User name"
+        TIMESTAMP creation_date "Creation date"
+        BOOLEAN is_active "Soft delete (1=active, 0=inactive)"
     }
 
     PROGRAMS {
-        INT id PK "Clave Primaria"
-        VARCHAR(200) name "Nombre del programa"
-        VARCHAR(1000) description "Descripción detallada"
-        INT category_id FK "Referencia a CATEGORIES"
-        INT user_id FK "Referencia a USERS"
-        LONGTEXT steps_json "Pasos del programa en formato JSON"
-        DATE creation_date "Fecha de creación"
-        DATE update_date "Fecha de última modificación"
-        INT usage_count "Contador de uso"
-        BOOLEAN is_active "Borrado lógico (1=activo, 0=inactivo)"
-        ENUM reference_type "absolute o relative"
+        INT id PK "Primary key"
+        VARCHAR(200) name "Program name"
+        VARCHAR(1000) description "Detailed description"
+        INT category_id FK "Reference to CATEGORIES"
+        INT user_id FK "Reference to USERS"
+        LONGTEXT steps_json "Program steps as JSON"
+        DATE creation_date "Creation date"
+        DATE update_date "Last update date"
+        INT usage_count "Usage counter"
+        BOOLEAN is_active "Soft delete (1=active, 0=inactive)"
+        ENUM reference_type "absolute or relative"
     }
 
-    PROGRAMS }|--|| CATEGORIES : "pertenece a"
-    PROGRAMS }|--|| USERS : "creado por"
+    PROGRAMS }|--|| CATEGORIES : "belongs to"
+    PROGRAMS }|--|| USERS : "created by"
 ```
 
-## 3. Descripción de Tablas
+## 3. Tables
 
-### Tabla: `categories`
+### Table: `categories`
 
-Almacena las categorías para agrupar los programas de cocción.
+Stores the categories that group cooking programs.
 
-| Columna | Tipo de Dato | Restricciones | Descripción |
+| Column | Data type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
-| `id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` | Identificador único de la categoría. |
-| `name` | `VARCHAR(200)` | `NOT NULL`, `UNIQUE` | Nombre de la categoría (ej. "Carnes", "Pescados"). Un nombre repetido da 409. |
+| `id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` | Unique category id. |
+| `name` | `VARCHAR(200)` | `NOT NULL`, `UNIQUE` | Category name (e.g. "Haragia", "Arraina"). A repeated name gives 409. |
 
 ---
 
-### Tabla: `users`
+### Table: `users`
 
-Almacena las personas que crean programas. El cliente web pide elegir uno la primera vez que se abre la aplicación y lo recuerda en `localStorage`.
+Stores the people who create programs. The web client asks to pick one the first time the app is opened and remembers it in `localStorage`.
 
-| Columna | Tipo de Dato | Restricciones | Descripción |
+| Column | Data type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
-| `id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` | Identificador único del usuario. |
-| `name` | `VARCHAR(100)` | `NOT NULL`, `UNIQUE` | Nombre del usuario (ej. "Jon"). |
-| `creation_date` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP`| Fecha y hora de creación del registro. |
-| `is_active` | `BOOLEAN` / `TINYINT(1)` | `DEFAULT 1` | Para borrado lógico. 1 para activo, 0 para inactivo. |
+| `id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` | Unique user id. |
+| `name` | `VARCHAR(100)` | `NOT NULL`, `UNIQUE` | User name (e.g. "Jon"). |
+| `creation_date` | `TIMESTAMP` | `DEFAULT CURRENT_TIMESTAMP`| Date and time the row was created. |
+| `is_active` | `BOOLEAN` / `TINYINT(1)` | `DEFAULT 1` | For soft delete. 1 for active, 0 for inactive. |
 
-La clave foránea desde `programs` impide borrar un usuario que tenga programas, y por eso existe `is_active`: un usuario que ya no cocina se desactiva, no se elimina.
+The foreign key from `programs` prevents deleting a user who has programs, which is why `is_active` exists: a user who no longer cooks is deactivated, not deleted.
 
-No se guarda nada más que el nombre. La identidad es autodeclarada — el usuario se elige de un desplegable, sin contraseña — así que un rol no podría hacerse cumplir y un PIN sería fricción en cada guardado.
+Nothing but the name is stored. Identity is self-declared — the user is picked from a dropdown, with no password — so a role could not be enforced and a PIN would be friction on every save.
 
 ---
 
-### Tabla: `programs`
+### Table: `programs`
 
-Contiene los programas de cocción con todos sus detalles y pasos.
+Holds the cooking programs with all their details and steps.
 
-| Columna | Tipo de Dato | Restricciones | Descripción |
+| Column | Data type | Constraints | Description |
 | :--- | :--- | :--- | :--- |
-| `id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` | Identificador único del programa. |
-| `name` | `VARCHAR(200)` | `NOT NULL` | Nombre descriptivo del programa. |
-| `description` | `VARCHAR(1000)` | `NULL` | Explicación más detallada del programa. |
-| `category_id` | `INT` | `FOREIGN KEY(categories.id) ON DELETE SET NULL` | ID de la categoría a la que pertenece. |
-| `user_id` | `INT` | `NOT NULL`, `FOREIGN KEY(users.id)` | ID del usuario que creó el programa. |
-| `steps_json` | `LONGTEXT` | `NOT NULL`, `CHECK (json_valid(steps_json))` | Array de objetos JSON que define los pasos de cocción. Cada paso hace una sola cosa: `action`, `temperature`, `position`, `rotation` o `time`. Un paso con solo `time` es una **espera**. En MariaDB `JSON` es un alias de `LONGTEXT`, y la API lo devuelve como string. |
-| `creation_date` | `DATE` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP`| Día de creación del registro. |
-| `update_date` | `DATE` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Día de la última actualización. Lo manda el formulario; la base no lo toca sola. |
-| `usage_count` | `INT` | `NOT NULL`, `DEFAULT 0` | Cuántas veces se ha utilizado el programa. |
-| `is_active` | `BOOLEAN` / `TINYINT(1)` | `DEFAULT 1` | Para borrado lógico. 1 para activo, 0 para inactivo. |
-| `reference_type` | `ENUM('absolute','relative')` | `NOT NULL` | Cómo se interpreta el campo `position` de cada paso. `"absolute"`: la posición es el objetivo fijo 0-100%. `"relative"`: la posición es un delta (puede ser negativo) que se suma a la posición de la parrilla en el momento de iniciar la ejecución del programa, y se clampa a 0-100%.
+| `id` | `INT` | `PRIMARY KEY`, `AUTO_INCREMENT` | Unique program id. |
+| `name` | `VARCHAR(200)` | `NOT NULL` | Descriptive program name. |
+| `description` | `VARCHAR(1000)` | `NULL` | Longer explanation of the program. |
+| `category_id` | `INT` | `FOREIGN KEY(categories.id) ON DELETE SET NULL` | Id of the category it belongs to. |
+| `user_id` | `INT` | `NOT NULL`, `FOREIGN KEY(users.id)` | Id of the user who created the program. |
+| `steps_json` | `LONGTEXT` | `NOT NULL`, `CHECK (json_valid(steps_json))` | Array of JSON objects defining the cooking steps. Each step does one thing: `action`, `temperature`, `position`, `rotation` or `time`. A step with only `time` is a **wait**. In MariaDB `JSON` is an alias of `LONGTEXT`, and the API returns it as a string. |
+| `creation_date` | `DATE` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP`| Day the row was created. |
+| `update_date` | `DATE` | `NOT NULL`, `DEFAULT CURRENT_TIMESTAMP` | Day of the last update. The form sends it; the database does not set it on its own. |
+| `usage_count` | `INT` | `NOT NULL`, `DEFAULT 0` | How many times the program has been used. |
+| `is_active` | `BOOLEAN` / `TINYINT(1)` | `DEFAULT 1` | For soft delete. 1 for active, 0 for inactive. |
+| `reference_type` | `ENUM('absolute','relative')` | `NOT NULL` | How each step's `position` field is read. `"absolute"`: the position is the fixed 0-100 % target. `"relative"`: the position is a delta (it may be negative) added to the grill's position when the program starts, and clamped to 0-100 %.
 
-El nombre del creador no se guarda aquí: se lee de `users` mediante el `JOIN` que hacen los endpoints de programas, así que renombrar un usuario cambia el creador que se muestra en todos sus programas.
+The creator's name is not stored here: it is read from `users` through the `JOIN` the program endpoints do, so renaming a user changes the creator shown on all their programs.
 
-La columna `creator_name` que hacía ese trabajo antes ya no existe. Pasó por un estado intermedio nullable, para que la API vieja y la nueva pudieran convivir durante el despliegue, y se soltó después junto con el estrechamiento de `user_id` a `NOT NULL`.
+The `creator_name` column that used to do that job no longer exists. It went through a nullable intermediate state, so the old and new APIs could live side by side during the deploy, and was dropped afterwards along with narrowing `user_id` to `NOT NULL`.

@@ -61,6 +61,7 @@ Cuando todo esté probado, borrar esta sección.
 |---|---|---|
 | `GaztaindiGrill-ESP32/` | Firmware running on the ESP32 that physically drives the grill (vertical position, rotation/tilt, temperature, cooking programs). | C++ / Arduino framework / PlatformIO |
 | `GaztaindiGrill-NextJS/` | Web app: the pages that control the grill in real time and manage programs, plus the REST API under `src/app/api/` (CRUD for programs, categories and users on MariaDB). | Next.js 15 / React 19 / TypeScript / Drizzle |
+| `hardware/` | 3D-printed parts, one folder per assembly (`as5600-encoder/`: the rotation encoder of grill 0), each with its `.blend`, final `.3mf` and a README holding its state. | Blender / Elegoo Centauri Carbon 2 |
 
 The FastAPI service `GaztaindiGrill-API/` and its Home Assistant add-on were removed once the web stopped being a static export: the API only existed apart because the HA Apache add-on could serve nothing but static files.
 
@@ -131,6 +132,7 @@ Each project's own docs are more detailed than this overview — read them befor
 
 - `GaztaindiGrill-ESP32/ARCHITECTURE.md` — class structure (Grill, ProgramManager, MovementManager, GrillMQTT, HardwareManager...), the multi-user state-sync flow, and LWT-based disconnect handling. `GaztaindiGrill-ESP32/TODO.md` carries known bugs with detailed reasoning — read it before touching encoder or program-execution code.
 - `GaztaindiGrill-NextJS/docs/mqtt.md` — the full MQTT contract in prose: topic tables, the `{ value, requestId }` envelope, error codes and the main flows. `docs/cache.md` — how a client that connects mid-cooking gets the whole running program (short version: the retained `status/program/current` topic, not a cache). `docs/api.md` — the REST contract and how the `/api` routes are layered. `docs/database.md` — the MariaDB schema. `docs/deploy.md` — the home lab runbook. `TODO.md` is a mix of Spanish and Basque.
+- `hardware/AGENTS.md` — rules for the 3D-printed parts, shared by every AI tool. `hardware/README.md` — printer, ASA profile, measured tolerances, support-free design rules, slicing. `hardware/<assembly>/README.md` — that assembly's parts, printing state, what is left and its change log.
 
 ## Conventions worth knowing
 
@@ -174,6 +176,7 @@ Steps 2 and 3 deliberately stop after each unit of work instead of batching: the
 
 - **Never commit without being asked.** Staging and committing happen when the user runs `/commit` or says so explicitly — not as the tail end of a task.
 - **Uncommitted work never blocks new work.** If the user changes direction with a dirty tree, follow them. Don't insist on committing, stashing, or "cleaning up" first, and don't refuse to start something new. Just keep track of what's pending.
+- **Hardware changes are written down in the same turn.** The user switches between AI tools, and the READMEs in `hardware/` are the hand-off. Any relevant change to a part (geometry, slicing, a print that worked, failed or broke, a new tolerance) updates its `hardware/<assembly>/README.md` — state and a dated "Change log" entry — and, for lessons valid for every part, `hardware/README.md`. Details in `hardware/AGENTS.md`.
 - **Features get their own branch, switched to by the agent.** `/feature-plan` creates `<type>/<slug>` from the current branch (normally `develop`) and switches to it, and `/feature-implement` makes sure it is still on it; a feature never lands on `develop` or `main` directly. Any other branch change is the user's call.
 - **A branch merged into `develop` gets deleted.** Once a feature or fix branch is merged, delete it locally (`git branch -d`, never `-D`) and on `origin` if it was pushed (`git push origin --delete <branch>`), after checking `origin/develop` contains it. Only branches `git branch --merged develop` lists; never `develop` or `main`.
 - **Shell commands you hand the user must be PowerShell 5.1**, unless they run on the home lab's Linux LXC (bash). PowerShell is what the Windows machine runs. `&&` is a parser error there — chain with `; if ($?) { ... }`, and tag the fence `powershell`. Same for `head`/`tail`/`which`/`touch`, which don't exist as such.

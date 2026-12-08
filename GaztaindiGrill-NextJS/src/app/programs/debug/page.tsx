@@ -14,7 +14,7 @@ function GrillStatusCard({ grillIndex }: { grillIndex: number }) {
     if (!grillState) {
       return (
         <div className="p-4 bg-gray-100 rounded-lg">
-          <p className="font-semibold text-gray-800">Parrilla libre</p>
+          <p className="font-semibold text-gray-800">Parrilla libre dago</p>
           <p className="text-sm text-gray-600">Programa bat hasteko prest.</p>
         </div>
       );

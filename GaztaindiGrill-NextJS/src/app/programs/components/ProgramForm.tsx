@@ -311,7 +311,7 @@ export function ProgramForm({ mode, initialValues, onSubmit, submitLabel }: Prog
 
         {/* Header */}
         {/* <PageHeader
-           pageTitle={mode === 'edit' ? 'Editar Programa' : 'Crear Nuevo Programa'}
+           pageTitle={mode === 'edit' ? 'Programa editatu' : 'Programa berria sortu'}
         />  */}
 
         <form onSubmit={handleSubmit} className="space-y-6">

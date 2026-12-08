@@ -14,6 +14,8 @@ export interface GrillSlotProps {
   // Keeps the model at this height in pixels however tall the slot is, centred with the rest
   // as margin. Without it the model scales with the slot.
   modelHeight?: number
+  // Draws the model this many times larger, but never past MAX_MODEL_FILL of the slot.
+  zoom?: number
 }
 
 interface Slot {
@@ -63,26 +65,31 @@ function CameraReset({ position }: { position: [number, number, number] }) {
 // Share of the slot the model may take at most: the rest stays as margin for the labels above
 // the towers and for the shadow when the grill is turned.
 const MAX_MODEL_SHARE = 0.86
+// With an extra zoom: the shadow and the labels still fit, just.
+const MAX_MODEL_FILL = 0.96
+// The same for the width: past this the grill's own sides, not just its shadow, reach the edges.
+const MAX_ZOOMED_HEIGHT_PER_WIDTH = 0.94
 
 // Where the camera looks. The base of the grill by default; with a fixed model height, the middle
 // of the grill with its labels and shadow, so the model sits centred in a tall slot.
 const ORBIT_TARGET_Y = 0.1
-const CENTRED_TARGET_Y = 0.35
+const CENTRED_TARGET_Y = 0.17
 
 // The model with its shadow is about this much wider than tall: on a narrow slot its height is
 // capped by the width, so the sides are not cut.
 const MODEL_HEIGHT_PER_WIDTH = 0.88
 
 // Zoom scales the drawing without moving the camera, so orbit and framing stay as they are.
-function ModelHeight({ height }: { height?: number }) {
+function ModelHeight({ height, zoom = 1 }: { height?: number; zoom?: number }) {
   const camera = useThree((state) => state.camera)
   const slotWidth = useThree((state) => state.size.width)
   const slotHeight = useThree((state) => state.size.height)
   useLayoutEffect(() => {
     const wanted = height ? Math.min(height, slotWidth * MODEL_HEIGHT_PER_WIDTH) : 0
-    camera.zoom = wanted && slotHeight > 0 ? Math.min(MAX_MODEL_SHARE, wanted / slotHeight) : 1
+    const share = wanted && slotHeight > 0 ? Math.min(MAX_MODEL_SHARE, wanted / slotHeight) : 1
+    camera.zoom = zoom === 1 ? share : Math.min(MAX_MODEL_FILL, (slotWidth * MAX_ZOOMED_HEIGHT_PER_WIDTH) / slotHeight, share * zoom)
     camera.updateProjectionMatrix()
-  }, [camera, height, slotWidth, slotHeight])
+  }, [camera, height, zoom, slotWidth, slotHeight])
   return null
 }
 
@@ -166,7 +173,7 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
                 // Keyed by slot so the model, its camera framing and the controls start clean.
                 <React.Fragment key={active.id}>
                   <CameraReset position={active.props.cameraPosition} />
-                  <ModelHeight height={active.props.modelHeight} />
+                  <ModelHeight height={active.props.modelHeight} zoom={active.props.zoom} />
                   <RevealWhenReady host={host} slot={active.element} />
                   <Center top>
                     {active.props.content}

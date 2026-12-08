@@ -13,6 +13,7 @@ interface GrillSceneProps {
   focusGrill?: 0 | 1
   target?: GrillModelProps['target']
   modelHeight?: number
+  zoom?: number
 }
 
 const DEFAULT_CAMERA: [number, number, number] = [0, 6.2, 9]
@@ -27,6 +28,7 @@ export default function GrillScene({
   focusGrill,
   target,
   modelHeight,
+  zoom,
 }: GrillSceneProps) {
   const id = useId()
   const ref = useRef<HTMLDivElement>(null)
@@ -42,6 +44,7 @@ export default function GrillScene({
         cameraPosition,
         controls,
         modelHeight,
+        zoom,
         content: (
           <GrillModel
             scale={1}

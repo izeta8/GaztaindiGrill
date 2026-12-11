@@ -36,7 +36,6 @@ export const isEditable = (step: RunningProgramStep, index: number, currentStepI
 export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: ExecutionStepsProps) {
   return (
     <div>
-      <h4 className="text-[0.625rem] font-black text-gray-400 uppercase tracking-widest mb-2 px-1">Sekuentzia</h4>
       <div className="space-y-1.5">
         {steps.map((step, index) => {
           const isPast = index < currentStepIndex;

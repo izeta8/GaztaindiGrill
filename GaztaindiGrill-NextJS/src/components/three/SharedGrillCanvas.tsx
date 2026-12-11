@@ -159,6 +159,8 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
           // Nothing to draw with no slot mounted, e.g. away from /control.
           frameloop={active ? 'always' : 'never'}
           shadows
+          // Resized on every frame, so the model follows a slot whose height animates.
+          resize={{ scroll: false, debounce: 0 }}
           camera={CAMERA}
           gl={{ antialias: true, alpha: true }}
         >

@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useCallback, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useMqtt } from '@/hooks/useMqtt'
 import { ConnectionStatus as ConnectionStatusEnum, GrillModes } from '@/types'
 import { useRunningPrograms } from '@/contexts/RunningProgramsContext'
@@ -11,13 +11,17 @@ import { GlobalStatusDock } from '@/components/shared/GlobalStatusDock'
 import GrillScene from '@/components/three/GrillScene'
 import { ControlColumn } from './components/ControlColumn'
 import { ProgramNowBar } from './components/ProgramNowBar'
-import { ProgramSheet } from './components/ProgramSheet'
+import { ProgramPanel } from './components/ProgramPanel'
 import { GrillPositionModal } from './components/GrillPositionModal'
 import { Loader2 } from 'lucide-react'
 
 // Picked by hand on a phone.
 const IDLE_ZOOM = 1.11
 const PROGRAM_ZOOM = 1.23
+
+// How far a sideways swipe has to go to change view, and how far it moves before it counts as one.
+const SWIPE_PX = 60
+const SWIPE_LOCK_PX = 10
 
 function GrillControlContent() {
   const { espConnectionStatus, clientConnectionStatus } = useMqtt()
@@ -36,8 +40,72 @@ function GrillControlContent() {
   const hasProgram = isAnyProgramRunning()
 
   const [selectedGrill, setSelectedGrill] = useState<0 | 1 | null>(null)
-  const [sheetGrill, setSheetGrill] = useState<0 | 1 | null>(null)
-  const closeSheet = useCallback(() => setSheetGrill(null), [])
+
+  // While a program runs the pads and the program panel share the room under the model.
+  const [showProgram, setShowProgram] = useState(false)
+  const [panelGrill, setPanelGrill] = useState<0 | 1>(0)
+  const running0 = !!runningPrograms[0]
+  const running1 = !!runningPrograms[1]
+  const wasRunning = useRef([false, false])
+
+  // A program that starts slides its panel in; once none runs, the pads come back.
+  useEffect(() => {
+    const running = [running0, running1]
+    const started = running.findIndex((now, index) => now && !wasRunning.current[index])
+    wasRunning.current = running
+    if (started !== -1) {
+      setPanelGrill(started as 0 | 1)
+      setShowProgram(true)
+    }
+    if (!running0 && !running1) setShowProgram(false)
+  }, [running0, running1])
+
+  const shownGrill: 0 | 1 = runningPrograms[panelGrill] ? panelGrill : panelGrill === 0 ? 1 : 0
+
+  const swipe = useRef<{ x: number; y: number; locked: boolean } | null>(null)
+  const swiped = useRef(false)
+  const [dragX, setDragX] = useState(0)
+
+  // Not from the hold-to-move pads: they already move the motor while pressed.
+  const onSwipeStart = (e: React.PointerEvent) => {
+    if ((e.target as HTMLElement).closest('.touch-none')) return
+    swipe.current = { x: e.clientX, y: e.clientY, locked: false }
+    swiped.current = false
+  }
+  const onSwipeMove = (e: React.PointerEvent) => {
+    const start = swipe.current
+    if (!start) return
+    const dx = e.clientX - start.x
+    const dy = e.clientY - start.y
+    if (!start.locked) {
+      if (Math.abs(dy) > SWIPE_LOCK_PX) swipe.current = null
+      else if (Math.abs(dx) > SWIPE_LOCK_PX) {
+        start.locked = true
+        e.currentTarget.setPointerCapture(e.pointerId)
+      }
+      return
+    }
+    setDragX(showProgram ? Math.max(0, dx) : Math.min(0, dx))
+  }
+  const onSwipeEnd = () => {
+    const start = swipe.current
+    swipe.current = null
+    if (!start?.locked) return
+    swiped.current = true
+    if (Math.abs(dragX) > SWIPE_PX) setShowProgram(!showProgram)
+    setDragX(0)
+  }
+  // A swipe that ends on the program bar must not also tap it.
+  const onSwipeClick = (e: React.MouseEvent) => {
+    if (!swiped.current) return
+    swiped.current = false
+    e.stopPropagation()
+  }
+
+  const paneStyle = (offset: number) => ({
+    transform: `translateX(calc(${offset}% + ${dragX}px))`,
+    transition: dragX ? 'none' : undefined,
+  })
 
   const handleGrillSelect = (index: 0 | 1) => {
     // In dual mode both grills move together through grill 0.
@@ -57,6 +125,41 @@ function GrillControlContent() {
     commands.handleSetPosition(String(position))
   }
 
+  const pads = (
+    <div className="flex justify-center items-start gap-[32px] sm:gap-[64px] animate-in fade-in slide-in-from-top-4 duration-500">
+      {isDualMode ? (
+        <ControlColumn
+          label="Parrillak batera"
+          isConnected={isConnected}
+          isRunning={isAnyProgramRunning()}
+          commands={commands0}
+          grillState={state0}
+          grillIndex={0}
+        />
+      ) : (
+        <>
+          <ControlColumn
+            label="Ezkerrekoa"
+            isConnected={isConnected}
+            isRunning={!!runningPrograms[0]}
+            commands={commands0}
+            grillState={state0}
+            grillIndex={0}
+          />
+
+          <ControlColumn
+            label="Eskuinekoa"
+            isConnected={isConnected}
+            isRunning={!!runningPrograms[1]}
+            commands={commands1}
+            grillState={state1}
+            grillIndex={1}
+          />
+        </>
+      )}
+    </div>
+  )
+
   return (
     <div className="bg-gray-50 px-[8px] sm:px-2 font-sans">
       <div className="max-w-4xl mx-auto">
@@ -71,20 +174,21 @@ function GrillControlContent() {
         /> */}
 
         {/* Exactly the viewport minus the navbar (56px), so nothing scrolls; the dock's top is 62px up.
-            The spacers share the height left over equally above the model, under it and, idle, under
-            the pads. With a program the pads, the program bar and the dock are 32px apart instead. */}
+            Idle, spacers share the height left over equally above the model, under it and under the
+            pads. With a program the stage under the model takes it, 32px above the dock. */}
         <section className={`min-h-[calc(100dvh-56px)] flex flex-col ${hasProgram ? 'pb-[94px]' : 'pb-[80px]'}`}>
-          <div className="flex-1" />
+          {!hasProgram && <div className="flex-1" />}
 
-          {/* Modelo 3D: takes the free height before the spacers do, up to 360px */}
+          {/* Modelo 3D: takes the free height before the spacers do, up to 360px; less with the
+              program panel in view, so the step list has room. */}
           <GrillScene
-            className={`w-full basis-0 grow-[1000] max-h-[360px] ${hasProgram ? 'min-h-[220px]' : 'min-h-[240px]'}`}
+            className={`w-full basis-0 grow-[1000] transition-[max-height] duration-300 ${showProgram ? 'max-h-[240px] min-h-[180px]' : `max-h-[360px] ${hasProgram ? 'min-h-[220px]' : 'min-h-[240px]'}`}`}
             modelHeight={hasProgram ? 280 : 340}
             zoom={hasProgram ? PROGRAM_ZOOM : IDLE_ZOOM}
             onGrillSelect={currentMode === undefined ? undefined : handleGrillSelect}
           />
 
-          <div className="flex-1" />
+          {!hasProgram && <div className="flex-1" />}
 
           {/* Esperar a que se fetcheé el modo */}
           {currentMode === undefined && (
@@ -94,55 +198,53 @@ function GrillControlContent() {
             </div>
           )}
 
-          {currentMode !== undefined && (
-            <div className="flex justify-center items-start gap-[32px] sm:gap-[64px] animate-in fade-in slide-in-from-top-4 duration-500">
-              
-              {isDualMode ? (
-                <ControlColumn
-                  label="Parrillak batera"
+          {currentMode !== undefined && !hasProgram && pads}
+
+          {/* The pads and the program panel swap sideways, by swipe or with the bar and "Kontrola". */}
+          {currentMode !== undefined && hasProgram && (
+            <div
+              className="relative grow flex overflow-hidden touch-pan-y select-none mt-[12px]"
+              onPointerDown={onSwipeStart}
+              onPointerMove={onSwipeMove}
+              onPointerUp={onSwipeEnd}
+              onPointerCancel={onSwipeEnd}
+              onClickCapture={onSwipeClick}
+            >
+              <div
+                className="w-full flex-shrink-0 flex flex-col transition-transform duration-300"
+                style={paneStyle(showProgram ? -100 : 0)}
+                aria-hidden={showProgram}
+                inert={showProgram}
+              >
+                <div className="flex-1" />
+                {pads}
+                <div className="flex-1 min-h-[24px]" />
+                <ProgramNowBar onOpen={(index) => { setPanelGrill(index); setShowProgram(true) }} />
+              </div>
+
+              <div
+                className="absolute inset-0 transition-transform duration-300"
+                style={paneStyle(showProgram ? 0 : 100)}
+                aria-hidden={!showProgram}
+                inert={!showProgram}
+              >
+                <ProgramPanel
+                  grillIndex={shownGrill}
+                  onGrillChange={setPanelGrill}
+                  onBack={() => setShowProgram(false)}
+                  isShown={showProgram}
+                  handleCancelPrograms={[commands0.handleCancelProgram, commands1.handleCancelProgram]}
+                  handleSkipSteps={[commands0.handleSkipStep, commands1.handleSkipStep]}
+                  handleEditSteps={[commands0.handleEditStep, commands1.handleEditStep]}
                   isConnected={isConnected}
-                  isRunning={isAnyProgramRunning()}
-                  commands={commands0}
-                  grillState={state0}
-                  grillIndex={0}
                 />
-              ) : (
-                <>
-                  <ControlColumn
-                    label="Ezkerrekoa"
-                    isConnected={isConnected}
-                    isRunning={!!runningPrograms[0]}
-                    commands={commands0}
-                    grillState={state0}
-                    grillIndex={0}
-                  />
-
-                  <ControlColumn
-                    label="Eskuinekoa"
-                    isConnected={isConnected}
-                    isRunning={!!runningPrograms[1]}
-                    commands={commands1}
-                    grillState={state1}
-                    grillIndex={1}
-                  />
-                </>
-              )}
-
+              </div>
             </div>
           )}
 
-          {hasProgram ? <ProgramNowBar onOpen={setSheetGrill} /> : <div className="flex-1" />}
+          {!hasProgram && <div className="flex-1" />}
         </section>
       </div>
-
-      <ProgramSheet
-        grillIndex={sheetGrill}
-        onClose={closeSheet}
-        handleCancelPrograms={[commands0.handleCancelProgram, commands1.handleCancelProgram]}
-        handleSkipSteps={[commands0.handleSkipStep, commands1.handleSkipStep]}
-        handleEditSteps={[commands0.handleEditStep, commands1.handleEditStep]}
-        isConnected={isConnected}
-      />
 
       <GrillPositionModal
         grillIndex={selectedGrill}

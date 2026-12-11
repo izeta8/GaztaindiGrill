@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronRight, Flame } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { useRunningPrograms } from "@/contexts/RunningProgramsContext";
 import { getStepIcon, getStepDescription } from "@/utils";
 import type { RunningProgram } from "@/types";
@@ -53,7 +53,6 @@ function NowBarRow({ program, label, onOpen }: { program: RunningProgram; label:
       className="w-full text-left bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden active:scale-[0.98] transition-transform"
     >
       <div className="flex items-center gap-[8px] px-[12px] pt-[8px]">
-        <Flame className="h-4 w-4 text-orange-500 animate-pulse flex-shrink-0" />
         {label && <span className="text-xs font-bold text-gray-400 uppercase">{label}</span>}
         <span className="flex-1 min-w-0 truncate text-sm font-black text-gray-900 uppercase">{name}</span>
         <span className="text-xs font-bold text-gray-400 tabular-nums">{index + 1}/{total}</span>

@@ -91,13 +91,13 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
   };
 
   return (
-    <div className="h-full w-full max-w-md mx-auto flex flex-col bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
-      <div className="px-[12px] pt-[8px] pb-[8px] border-b border-gray-100">
+    <div className="h-full w-full max-w-md mx-auto flex flex-col">
+      <div className="px-[4px] pb-[8px]">
         <div className="flex items-center gap-[8px]">
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-[2px] -ml-[4px] pl-[4px] pr-[10px] py-[6px] rounded-full bg-gray-100 text-gray-700 text-sm font-bold active:bg-gray-200"
+            className="flex items-center gap-[2px] -ml-[4px] pl-[4px] pr-[10px] py-[6px] rounded-full bg-white border border-gray-100 shadow-sm text-gray-700 text-sm font-bold active:bg-gray-100"
           >
             <ChevronLeft className="w-[20px] h-[20px]" /> Kontrola
           </button>
@@ -125,7 +125,7 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
         )}
       </div>
 
-      <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-[12px] py-[10px]">
+      <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-[4px]">
         <ExecutionDetails runningProgram={runningProgram} />
         <ExecutionSteps
           steps={steps}
@@ -135,7 +135,7 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
         />
       </div>
 
-      <div className="flex gap-[8px] px-[12px] py-[8px] border-t border-gray-100">
+      <div className="flex gap-[8px] px-[4px] pt-[8px]">
         <Button
           onClick={() => handleSkipSteps[grillIndex]()}
           disabled={!canAct}

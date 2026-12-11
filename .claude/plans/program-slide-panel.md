@@ -22,3 +22,11 @@ Branch: `feat/program-slide-panel`
 3. Probado con fake-grill (2026-12-11): entra solo al arrancar, barra, "‹ Kontrola", swipe en los dos sentidos, modal de editar, dos programas (Ezk/Esk) y vuelta a la botonera al acabar. Con el panel a la vista el 3D baja a 240px para que se vean ~4 pasos.
    Falta: probarlo en un móvil real (swipe táctil, `touch-pan-y`).
 4. `/docs-sync`.
+
+## Después de probarlo (2026-12-11)
+
+- Quitados "pausoa" de la cabecera y el título "Sekuentzia"; "‹ Kontrola" y "EZKERREKO PARRILLA · n / m" en la misma fila.
+- **Sin card:** el panel va sobre el fondo de la página, como la botonera. Se probó con card blanca y el usuario prefirió sin.
+- Sin el icono de fuego en la barra del programa.
+- El canvas 3D se redimensiona en cada frame (`resize` en `SharedGrillCanvas`): con el debounce de R3F saltaba al acabar la transición.
+- Falta: `/docs-sync` (las docs aún describen `ProgramSheet`) y probar el swipe en un móvil real.

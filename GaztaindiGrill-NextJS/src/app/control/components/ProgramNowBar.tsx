@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronUp, Flame } from "lucide-react";
+import { ChevronRight, Flame } from "lucide-react";
 import { useRunningPrograms } from "@/contexts/RunningProgramsContext";
 import { getStepIcon, getStepDescription } from "@/utils";
 import type { RunningProgram } from "@/types";
@@ -11,13 +11,13 @@ interface ProgramNowBarProps {
   onOpen: (grillIndex: 0 | 1) => void;
 }
 
-// One row per running program, always in sight above the dock; tapping it opens the program sheet.
+// One row per running program under the pads; tapping it slides the program panel in.
 export function ProgramNowBar({ onOpen }: ProgramNowBarProps) {
   const { runningPrograms } = useRunningPrograms();
   const both = !!runningPrograms[0] && !!runningPrograms[1];
 
   return (
-    <div className="sticky bottom-[94px] z-10 mt-[32px] flex flex-col gap-[8px] w-full max-w-md mx-auto">
+    <div className="flex flex-col gap-[8px] w-full max-w-md mx-auto">
       {([0, 1] as const).map((index) => {
         const program = runningPrograms[index];
         if (!program) return null;
@@ -57,7 +57,7 @@ function NowBarRow({ program, label, onOpen }: { program: RunningProgram; label:
         {label && <span className="text-xs font-bold text-gray-400 uppercase">{label}</span>}
         <span className="flex-1 min-w-0 truncate text-sm font-black text-gray-900 uppercase">{name}</span>
         <span className="text-xs font-bold text-gray-400 tabular-nums">{index + 1}/{total}</span>
-        <ChevronUp className="h-5 w-5 text-gray-400 flex-shrink-0" />
+        <ChevronRight className="h-5 w-5 text-gray-400 flex-shrink-0" />
       </div>
 
       {step && (

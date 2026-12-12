@@ -55,14 +55,16 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      # Builds the image on the CT and replaces the container; fails if it is not healthy.
-      - run: docker compose up -d --build --wait
-
-      # "latest" is what is running, so manual compose commands need no tag.
-      - run: docker tag "gaztaindigrill-web:$IMAGE_TAG" gaztaindigrill-web:latest
-
+      # Clean up before building, not after: the CT disk is small and a build that fills it
+      # fails, so cleanup steps placed after the build would never run and the disk stays full.
       # Images older than 30 days go; newer ones stay for rollbacks by commit.
       - run: docker image prune -af --filter "until=720h"
 
       # Build cache unused for 7 days goes; recent layers stay so the next build is fast.
       - run: docker builder prune -f --filter "until=168h"
+
+      # Builds the image on the CT and replaces the container; fails if it is not healthy.
+      - run: docker compose up -d --build --wait
+
+      # "latest" is what is running, so manual compose commands need no tag.
+      - run: docker tag "gaztaindigrill-web:$IMAGE_TAG" gaztaindigrill-web:latest

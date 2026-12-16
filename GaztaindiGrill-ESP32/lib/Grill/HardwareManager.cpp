@@ -33,12 +33,13 @@ bool HardwareManager::setup_devices() {
         // Rotor
         rotor = new DeviceRotorDrive(PIN_EN3, PIN_EN4, PIN_ENB);
         
+        pinMode(PIN_SPI_CS_OLD_ROTOR_ENC, OUTPUT);
+        digitalWrite(PIN_SPI_CS_OLD_ROTOR_ENC, HIGH);
+
         // Rotor Encoder
-        rotorEncoder = new DeviceEncoder(PIN_SPI_CS_ROTOR_ENC);
-        if (!rotorEncoder->begin(PULSES_ENCODER_ROTOR, DATA_INTERVAL_ROTOR, true)) {
-            mqtt->print("Error Begin Rotor Encoder");
-            return false;
-        }
+        rotorEncoder = new As5600Analog(PIN_ROTOR_ANGLE, GrillConstants::ROTOR_ADC_SAMPLES,
+                                        ROTOR_MV_SPAN, ROTOR_DIRECTION, ROTOR_ZERO_DEG);
+        rotorEncoder->begin();
 
         // Thermocouple. Hardware SPI: software SPI would take pins 18/19 from the encoders and the W5500.
         thermocouple = new Adafruit_MAX31855(PIN_SPI_CS_GRILL_PT);

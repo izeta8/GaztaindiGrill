@@ -26,6 +26,9 @@ public:
     static constexpr int ROTOR_PUBLISH_STEP = 5;
     static constexpr unsigned long ROTOR_SETTLE_MS = 300;
 
+    // ADC reads averaged into each rotor angle, every loop pass (about 25 us each).
+    static constexpr int ROTOR_ADC_SAMPLES = 16;
+
     // Temperature steps. The thermocouple rides with the rack, so these are what the meat gets,
     // not the embers. The sensor lags about 30 s, so a narrow band wants small steps.
     static constexpr int TEMPERATURE_BAND = 5;                             // degrees either side

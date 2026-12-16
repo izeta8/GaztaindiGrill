@@ -45,17 +45,13 @@ bool GrillSensor::limit_switch_pressed(const int CS_LIMIT_SWITCH) {
 // ------------- ROTOR ENCODER ------------- //
  
 int GrillSensor::get_rotor_encoder_value()
-{  
-    int rotorEncoderValue = hardware->rotorEncoder->get_data();
-     
-    if (rotorEncoderValue<0) { rotorEncoderValue+=360; }  
-    if (rotorEncoderValue == 0) return lastRotorEncoderValue;
- 
-    return rotorEncoderValue;
+{
+    return hardware->rotorEncoder->get_angle();
 }
 
 void GrillSensor::update_rotor_encoder() { 
 
+    hardware->rotorEncoder->update();
     int rotorEncoderValue = get_rotor_encoder_value();
 
     if (rotorEncoderValue != lastRotorEncoderValue) {

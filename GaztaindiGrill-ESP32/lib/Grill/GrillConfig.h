@@ -28,7 +28,11 @@ const int PIN_SPI_CS_GRILL_PT    = 14;
 
 // SPI SELEC Encoders
 const int PIN_SPI_CS_GRILL_ENC[] = {17, 16}; // Ezkerra: CS2, Eskubi CS3
-const int PIN_SPI_CS_ROTOR_ENC   = 5;     // CS: 1
+// The rotor's old LS7366R is still on the board: its CS is held high so it never drives MISO.
+const int PIN_SPI_CS_OLD_ROTOR_ENC = 5;
+
+// Rotor tilt: AS5600 analog OUT. ADC1, the only ADC that works with the network up.
+const int PIN_ROTOR_ANGLE        = 34;
 
 // W5500 Ethernet chip-select
 const int PIN_W5500_CS           = 2;
@@ -81,8 +85,12 @@ const int          OTA_PORT      = 3232;
 //====================================================================================
 const long PULSES_ENCODER_GRILL  = 5344L; // Default: 2400L
 extern float DATA_INTERVAL_GRILL[]; // Declare as extern (Assign value in GrillConfig.cpp)
-const long PULSES_ENCODER_ROTOR  = 2400L;
-extern float DATA_INTERVAL_ROTOR[]; // Declare as extern (Assign value in GrillConfig.cpp)
+
+// Rotor tilt (AS5600). Calibrate on the grill: with ROTOR_ZERO_DEG = 0 and ROTOR_DIRECTION = 1,
+// status/sensor/rotation shows the sensor's own angle.
+const float ROTOR_MV_SPAN        = 3200.0f; // OUT at 360 degrees: the module's VDD, the ESP32's 3V3
+const int   ROTOR_DIRECTION      = 1;       // -1 if the angle goes down while rotate_clockwise() runs
+const float ROTOR_ZERO_DEG       = 0.0f;    // sensor angle with the rack flat
 
 //====================================================================================
 //   NTP

@@ -29,6 +29,13 @@ public:
     // ADC reads averaged into each rotor angle, every loop pass (about 25 us each).
     static constexpr int ROTOR_ADC_SAMPLES = 16;
 
+    // Rotor tilt faults. A cut OUT wire leaves GPIO 34 floating, which reads as noise; a lost VCC or
+    // a jam reads as an angle that stops changing. The stuck time must cover crossing the ~22
+    // degrees around the sensor's 0 that the ADC reads clipped.
+    static constexpr float ROTOR_NOISE_MAX = 0.1f;            // 1 - mean resultant length of a burst
+    static constexpr unsigned long ROTOR_FAULT_MS = 500;      // noisy this long means faulty
+    static constexpr unsigned long ROTOR_STUCK_MS = 3000;     // turning without the angle changing
+
     // Temperature steps. The thermocouple rides with the rack, so these are what the meat gets,
     // not the embers. The sensor lags about 30 s, so a narrow band wants small steps.
     static constexpr int TEMPERATURE_BAND = 5;                             // degrees either side

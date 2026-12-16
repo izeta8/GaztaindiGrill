@@ -4,7 +4,7 @@
 GrillSensor::GrillSensor(int index, GrillMQTT* mqtt, HardwareManager* hardware, ModeManager* modeManager):
     grillIndex(index), mqtt(mqtt), hardware(hardware), modeManager(modeManager),
     lastEncoderValue(GrillConstants::ENCODER_ERROR), lastRotorEncoderValue(0),
-    lastPublishedRotorValue(GrillConstants::NO_TARGET), lastRotorChangeAt(0), temperatureError(false),
+    lastPublishedRotorValue(GrillConstants::NO_TARGET), lastRotorChangeAt(0), rotorNoisySince(0), rotorEncoderFault(false), temperatureError(false),
     temperatureSampleCount(0), temperatureSampleNext(0) {}
 
 
@@ -49,9 +49,30 @@ int GrillSensor::get_rotor_encoder_value()
     return hardware->rotorEncoder->get_angle();
 }
 
+bool GrillSensor::is_rotor_encoder_ok()
+{
+    return !rotorEncoderFault;
+}
+
 void GrillSensor::update_rotor_encoder() { 
 
     hardware->rotorEncoder->update();
+
+    if (hardware->rotorEncoder->get_spread() > GrillConstants::ROTOR_NOISE_MAX) {
+        if (rotorNoisySince == 0) { rotorNoisySince = millis(); }
+        if (!rotorEncoderFault && millis() - rotorNoisySince >= GrillConstants::ROTOR_FAULT_MS) {
+            rotorEncoderFault = true;
+            mqtt->print("Rotor tilt sensor fault: readings are noise");
+        }
+    } else {
+        if (rotorEncoderFault) { mqtt->print("Rotor tilt sensor readings are clean again"); }
+        rotorNoisySince = 0;
+        rotorEncoderFault = false;
+    }
+
+    // The last good angle stays retained rather than publishing noise.
+    if (rotorEncoderFault) { return; }
+
     int rotorEncoderValue = get_rotor_encoder_value();
 
     if (rotorEncoderValue != lastRotorEncoderValue) {

@@ -13,6 +13,8 @@ public:
 
     // ----------------- SENSORS ----------------- //
     int get_rotor_encoder_value();
+    // False while the tilt sensor reads noise, e.g. its OUT wire is cut.
+    bool is_rotor_encoder_ok();
     long get_encoder_value();
     int  get_temperature();
     bool limit_switch_pressed(const int cs_limit_switch);
@@ -40,6 +42,8 @@ private:
     int lastRotorEncoderValue;
     int lastPublishedRotorValue;
     unsigned long lastRotorChangeAt;
+    unsigned long rotorNoisySince; // 0 while the readings are clean
+    bool rotorEncoderFault;
     bool temperatureError;
 
     // Ring buffer of the last good readings, filled by update_temperature().

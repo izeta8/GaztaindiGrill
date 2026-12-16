@@ -86,8 +86,7 @@ long Grill::get_encoder() {
 }
 
 int Grill::tilt_floor() {
-    if (!movement->has_rotor()) { return 0; }
-    return movement->min_safe_position(sensor->get_rotor_encoder_value());
+    return movement->tilt_floor();
 }
 
 bool Grill::is_at_top() {
@@ -287,6 +286,11 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
             return;
         }
 
+        if (!movement->rotor_angle_known()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ENCODER_NOT_ANSWERING);
+            return;
+        }
+
         if (movement->go_to_rotor(grades, request.id, request.command)) { mqtt->defer(request); }
     }
 
@@ -327,6 +331,11 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
 
         if (sensor->get_encoder_value() == (long)GrillConstants::ENCODER_ERROR) {
             mqtt->reply_error(request, GrillConstants::ERROR_ROTATION_UNSAFE);
+            return;
+        }
+
+        if (!movement->rotor_angle_known()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ENCODER_NOT_ANSWERING);
             return;
         }
 

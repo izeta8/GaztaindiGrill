@@ -351,9 +351,13 @@ void MovementManager::reset_rotation_guard() {
 
 void MovementManager::handle_rotor_stop() {
     
-    int currentRotorPosition = sensor->get_rotor_encoder_value();
+    if (targetDegrees == GrillConstants::NO_TARGET) { return; }
 
-    if (abs(currentRotorPosition-targetDegrees) <= GrillConstants::ROTOR_MARGIN && targetDegrees != GrillConstants::NO_TARGET ) {
+    // Short-way distance: 358 is 2 degrees from a target of 0, not 358.
+    int distance = (sensor->get_rotor_encoder_value() - targetDegrees + 360) % 360;
+    if (distance > 180) { distance = 360 - distance; }
+
+    if (distance <= GrillConstants::ROTOR_MARGIN) {
         stop_rotor();
         targetDegrees = GrillConstants::NO_TARGET;
     }

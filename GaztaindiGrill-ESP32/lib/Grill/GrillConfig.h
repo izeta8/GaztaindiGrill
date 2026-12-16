@@ -28,8 +28,6 @@ const int PIN_SPI_CS_GRILL_PT    = 14;
 
 // SPI SELEC Encoders
 const int PIN_SPI_CS_GRILL_ENC[] = {17, 16}; // Ezkerra: CS2, Eskubi CS3
-// The rotor's old LS7366R is still on the board: its CS is held high so it never drives MISO.
-const int PIN_SPI_CS_OLD_ROTOR_ENC = 5;
 
 // Rotor tilt: AS5600 analog OUT. ADC1, the only ADC that works with the network up.
 const int PIN_ROTOR_ANGLE        = 34;

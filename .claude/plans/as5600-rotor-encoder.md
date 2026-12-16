@@ -113,8 +113,8 @@ two linear actuators still use it.
 All five tasks are committed. Next step: flash and try it on the grill (root `CLAUDE.md`,
 "To try in real life", item 16). Task 4 deviates from the plan in one point: the noise check lives in
 `GrillSensor` (the library only reports `get_spread()`), and the stuck check only watches turns with
-a target, so manual turns are never stopped by it. The rotor's old LS7366R CS (GPIO 5) is held high
-because the chip is still on the SPI bus; drop that once the chip is off the board.
+a target, so manual turns are never stopped by it. GPIO 5 (the old rotor LS7366R's CS) is not
+touched any more (user): if that chip stays on the board, its CS rests on the ESP32's default pull-up.
 
 ## Decided
 

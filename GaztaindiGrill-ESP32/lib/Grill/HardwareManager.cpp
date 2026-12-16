@@ -33,9 +33,6 @@ bool HardwareManager::setup_devices() {
         // Rotor
         rotor = new DeviceRotorDrive(PIN_EN3, PIN_EN4, PIN_ENB);
         
-        pinMode(PIN_SPI_CS_OLD_ROTOR_ENC, OUTPUT);
-        digitalWrite(PIN_SPI_CS_OLD_ROTOR_ENC, HIGH);
-
         // Rotor Encoder
         rotorEncoder = new As5600Analog(PIN_ROTOR_ANGLE, GrillConstants::ROTOR_ADC_SAMPLES,
                                         ROTOR_MV_SPAN, ROTOR_DIRECTION, ROTOR_ZERO_DEG);

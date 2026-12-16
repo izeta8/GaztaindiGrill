@@ -84,9 +84,6 @@ public:
     // Height and tilt in one manoeuvre: { "position": 0-100, "rotation": 0-359 }.
     static constexpr const char* TOPIC_CMD_SET_POSE = "action/movement/set_pose";
 
-    
-    static constexpr const char* TOPIC_CMD_RESET_ROTATION = "action/movement/reset_rotation";
-    
     static constexpr const char* TOPIC_CMD_PROG_EXECUTE = "action/program/execute";
     static constexpr const char* TOPIC_CMD_PROG_CANCEL = "action/program/cancel";
     static constexpr const char* TOPIC_CMD_PROG_SKIP_STEP = "action/program/skip_step";

@@ -128,12 +128,6 @@ client.on('message', (topic, buffer) => {
       if (goToRotor(g, value.rotation, value.position, { base, requestId, command })) return
       break
     }
-    case 'action/movement/reset_rotation':
-      if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
-      if (g.program || hasActiveTarget(g)) return reply(base, requestId, command, 'rotor_busy')
-      g.rotation = 0
-      g.targetRotation = null
-      break
     case 'action/program/execute':
       // ProgramManager::execute_program() ends the running program before it checks the new one.
       if (g.program) cancelProgram(g, user)

@@ -52,6 +52,3 @@ void HardwareManager::reset_encoder(DeviceEncoder* selected_encoder) {
     selected_encoder->reset_counter(PULSES_ENCODER_GRILL);
 }
 
-void HardwareManager::reset_rotor_encoder() {
-    rotorEncoder->reset_counter(0);
-}

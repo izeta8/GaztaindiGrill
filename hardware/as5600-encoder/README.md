@@ -86,7 +86,9 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
    4× `M3 × 16`.
 4. Fix the front cover + gearbox to the green carriage with through `M3 × 30/35` (`M3 × 12`
    where they only close cover against base).
-5. Connect it to the ESP32 and check it reads `0–359°` on the real shaft.
+5. Wire it to the ESP32 with 3 wires: VCC→3V3, GND→GND, OUT→**GPIO 34** (analog; the firmware
+   reads it since `feat/as5600-rotor-encoder`). Then calibrate and check it on the grill: root
+   `CLAUDE.md`, "To try in real life", item 16.
 
 ## Known problems
 

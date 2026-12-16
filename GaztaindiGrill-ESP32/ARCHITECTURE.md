@@ -150,22 +150,28 @@ The height required is not the target angle's but the one of the **worst point o
 
 **Skipping a step does not wait for the guard.** `action/program/skip_step` reaches `ProgramManager::skip_current_step()`, which clears the three targets, calls `reset_rotation_guard()` and stops actuator and rotor where they are, in any phase: going up, turning or coming back. Skipping halfway through a turn leaves the rack tilted, and the next step starts from there.
 
-**Floor in `go_to()`.** A rack left tilted —after a `rotation` step, or after skipping a step halfway through a turn— would still hang below its axis, so `go_to()` raises any target to the current angle's `min_safe_position()` and writes it in the log. It covers `set_position`, a program's position steps and the guard's own calls, which already ask for heights above the floor. Manual movements (`up`/`down`) are still uncapped: they are given by someone looking at the grill. On grill 1 it is not checked, because it has no rotor encoder.
+**Floor in `go_to()`.** A rack left tilted —after a `rotation` step, or after skipping a step halfway through a turn— would still hang below its axis, so `go_to()` raises any target to `tilt_floor()`, the current angle's `min_safe_position()` (the worst case while the angle is unknown, §7), and writes it in the log. It covers `set_position`, a program's position steps and the guard's own calls, which already ask for heights above the floor. Manual movements (`up`/`down`) are still uncapped: they are given by someone looking at the grill. On grill 1 it is not checked, because it has no rotor encoder.
 
 **If it cannot be made safe**, the firmware replies `rotation_unsafe`: either the position encoder does not answer when the command arrives, or the lift did not arrive within `MOVEMENT_TIMEOUT`. Since in the second case the reply comes late, the handler calls `defer()` and answers later with `reply_to()`.
 
-> **Operating assumption:** the rotor encoder is incremental and `DeviceEncoder::begin()` sets it to 0 at every boot, with no homing. The firmware assumes that **the rack is horizontal at power-on**. No code checks it, but fixing it no longer needs a reboot: see §7.
+> **The tilt is absolute:** it comes from an AS5600 magnet sensor (§7), so it is right from power-on and needs no homing.
 
-## 7. Re-zeroing the rotor
+## 7. Reading the tilt (AS5600)
 
-Since `begin()` sets the zero at boot, what the grill calls 0° is the tilt the rack had when it was switched on. If it was mounted crooked, all of §6 measures against a wrong zero.
+Grill 0's tilt comes from an AS5600 magnetic encoder on the rotor shaft, read through its **analog OUT** on GPIO 34 (ADC1: ADC2 cannot be used with the network up). The module could not be burned to PWM and the grill has no pins left for I2C, so it runs on the factory default: OUT goes linearly from 0 V at 0° to VDD (the ESP32's 3V3, ~3.2 V) just before 360°.
 
-`grill/{id}/action/movement/reset_rotation` (no `value`) declares the current tilt as zero. `Grill`'s handler rejects before touching anything:
+**Reading.** `As5600Analog` (`lib/As5600Analog/`) takes a burst of `ROTOR_ADC_SAMPLES` `analogReadMilliVolts()` reads on every loop pass, from `GrillSensor::update_rotor_encoder()`, with no `delay()`. The samples are averaged **on the circle** (mean of sin and cos): OUT jumps from VDD to 0 V at 360°, and a plain mean of samples either side of the jump would land near 180°. Everything else reads the cached angle through `get_rotor_encoder_value()`.
 
--   **`no_rotor`** on grill 1, which has no rotor.
--   **`rotor_busy`** if a program is running or `has_any_active_target()` is true. The §6 guard works out how far to go up from the **reported** angle; moving the zero halfway through a manoeuvre would leave it measuring against a frame that no longer exists.
+**Calibration.** The zero and the direction are constants in `GrillConfig.h`, set once on the grill: `ROTOR_ZERO_DEG` (the sensor's angle with the rack flat), `ROTOR_DIRECTION` (−1 if the angle goes down while `rotate_clockwise()` runs) and `ROTOR_MV_SPAN` (OUT at 360°). With the zero at 0 and the direction at 1, `status/sensor/rotation` shows the sensor's own angle. There is no command to move the zero at runtime: the old incremental encoder needed `reset_rotation` because it lost its zero at every boot; this one does not.
 
-**Why it publishes the 0 itself.** `GrillSensor::reset_rotor_encoder()` sets `lastRotorEncoderValue` to 0 and publishes `"0"` retained on `status/sensor/rotation` by hand, instead of leaving it to `loop()`'s `update_rotor_encoder()`. It has to, because `get_rotor_encoder_value()` treats a reading of 0 as a bad sample and returns the last good value: that way the retained topic would keep the old angle forever.
+**Blind arc.** The ADC at 11 dB does not tell readings apart below ~0.1 V or above ~3.1 V, so about ±11° around the **sensor's** 0° read clipped: the angle sits still at ~0° on one side and ~349° on the other while the shaft turns. `ROTOR_ZERO_DEG` renames the angles but cannot move the arc; only turning the magnet on the shaft does. Not handled yet: it is to be measured on the grill (TODO.md).
+
+**Faults.** Two checks make the angle unknown (`MovementManager::rotor_angle_known()` false):
+
+-   **Noise.** `get_spread()` is `1 − R`, R being the length of the burst's mean sin/cos vector: 0 when the samples agree. Above `ROTOR_NOISE_MAX` for `ROTOR_FAULT_MS`, `GrillSensor` flags a fault. A cut OUT wire leaves GPIO 34 floating, which reads like that. It clears as soon as a burst is clean again.
+-   **Stuck.** During a turn with a target, `handle_rotor_stop()` stops the rotor if the angle has not changed for `ROTOR_STUCK_MS`, and remembers that angle. A lost VCC (OUT reads 0 V, a clean but frozen angle) or a jam look like that. It clears once the angle moves, e.g. after a manual turn. The time has to cover crossing the blind arc.
+
+While the angle is unknown: `set_rotation` and `set_pose` reply `encoder_not_answering`; `go_to_rotor()` refuses, so a program's rotation or flip step does not start and the program moves on; a turn under way stops; `tilt_floor()` returns the worst case, `SAFE_ROTATION_POSITION_PCT`, for `go_to()`, the temperature hold and the dual matching; and `status/sensor/rotation` keeps the last good value retained. Manual turns are still allowed: someone is looking at the grill.
 
 ## 8. Temperature steps
 

@@ -20,7 +20,7 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
 4. **`set_pose` and the safety floor** (`213dba8`, `d92f514`): with the rack at 90°,
    `set_position 0` stops at 60 %; `set_pose {40, 90}` from 20 % goes up, turns and ends at 60.
 5. **Stopping a `set_pose` by hand:** start it from the modal, stop it with the controls' middle
-   button halfway through the turn, and press the zero point (blue button). It used to give `rotor_busy` forever.
+   button halfway through the turn, then send another `set_rotation`. It used to give `rotor_busy` forever.
 6. **Turning towards flat does not go up:** with the rack at 20° and at 16 %, `set_rotation 0` turns without
    changing the height; from 0° to 90° from 20 % it still goes up to 60 %, and from 20° to 60° it goes up to 52 %.
 7. **Editing a running step**: with a program in a wait, change it from
@@ -49,6 +49,19 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
 15. **The program panel on a phone** (`feat/program-slide-panel`, web only): starting a program slides the panel
     in over the pads; a sideways swipe, the bar under the pads and "Kontrola" switch between them, and the step
     list still scrolls up and down. Holding a rotation pad and dragging sideways must not change view.
+16. **AS5600 tilt sensor on GPIO 34** (branch `feat/as5600-rotor-encoder`, not flashed yet). Wire
+    OUT→GPIO 34, VCC→3V3, GND→GND. Then, watching `grill/0/status/sensor/rotation`:
+    - **Calibrate:** flash with `ROTOR_ZERO_DEG = 0` and `ROTOR_DIRECTION = 1` (`GrillConfig.h`). Turn
+      with the clockwise pad: if the angle goes down, set `ROTOR_DIRECTION = -1`. Put the rack flat,
+      write the angle shown into `ROTOR_ZERO_DEG` and flash again: flat must read 0 after a reboot too.
+    - **Turns:** `set_rotation 90`, `180`, `0` stop within 3°; from 10°, asking for 350 goes through 0.
+    - **Blind arc:** turn slowly by hand through the sensor's 0° (flat, if `ROTOR_ZERO_DEG` stayed near
+      0) and note how many degrees the reading stays still. Decide then whether it is worth fixing
+      (TODO.md). If a flip stops halfway with "the tilt stayed at ... while turning", raise
+      `ROTOR_STUCK_MS`.
+    - **Faults:** pull the OUT wire: within half a second the log says "readings are noise",
+      `set_rotation` replies `encoder_not_answering` and `set_position 0` stops at 60 %. Plug it back
+      and it turns again.
 
 The `/control` pads with the real movement (`af73a6d`) are already tried.
 

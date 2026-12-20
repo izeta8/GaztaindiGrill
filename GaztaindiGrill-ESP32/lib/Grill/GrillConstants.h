@@ -19,12 +19,22 @@ public:
     
     // Margins
     static constexpr int POSITION_MARGIN = 0;
-    static constexpr int ROTOR_MARGIN = 3;
+    static constexpr int ROTOR_MARGIN = 0;
     static constexpr int SYNC_MARGIN = 0; // Margin for dual mode synchronization
 
     // Rotation telemetry: a reading every few degrees while turning, and the exact one once still.
     static constexpr int ROTOR_PUBLISH_STEP = 5;
     static constexpr unsigned long ROTOR_SETTLE_MS = 300;
+
+    // ADC reads averaged into each rotor angle, every loop pass (about 25 us each).
+    static constexpr int ROTOR_ADC_SAMPLES = 16;
+
+    // Rotor tilt faults. A cut OUT wire leaves GPIO 34 floating, which reads as noise; a lost VCC or
+    // a jam reads as an angle that stops changing. The stuck time must cover crossing the ~22
+    // degrees around the sensor's 0 that the ADC reads clipped.
+    static constexpr float ROTOR_NOISE_MAX = 0.1f;            // 1 - mean resultant length of a burst
+    static constexpr unsigned long ROTOR_FAULT_MS = 500;      // noisy this long means faulty
+    static constexpr unsigned long ROTOR_STUCK_MS = 3000;     // turning without the angle changing
 
     // Temperature steps. The thermocouple rides with the rack, so these are what the meat gets,
     // not the embers. The sensor lags about 30 s, so a narrow band wants small steps.
@@ -51,6 +61,10 @@ public:
     // lower this only against real weight.
     static constexpr int ROTOR_PWM_MANUAL = 160;
     static constexpr int ROTOR_PWM_FULL = 255;
+
+    // Turns slow down over their last degrees: at full duty the rack coasts a degree past the target.
+    static constexpr int ROTOR_APPROACH_DEG = 10;
+    static constexpr int ROTOR_PWM_APPROACH = 160;
 
     // Timeouts
     static constexpr unsigned long RESET_TIMEOUT = 1000;
@@ -84,9 +98,6 @@ public:
     // Height and tilt in one manoeuvre: { "position": 0-100, "rotation": 0-359 }.
     static constexpr const char* TOPIC_CMD_SET_POSE = "action/movement/set_pose";
 
-    
-    static constexpr const char* TOPIC_CMD_RESET_ROTATION = "action/movement/reset_rotation";
-    
     static constexpr const char* TOPIC_CMD_PROG_EXECUTE = "action/program/execute";
     static constexpr const char* TOPIC_CMD_PROG_CANCEL = "action/program/cancel";
     static constexpr const char* TOPIC_CMD_PROG_SKIP_STEP = "action/program/skip_step";

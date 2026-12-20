@@ -128,12 +128,6 @@ client.on('message', (topic, buffer) => {
       if (goToRotor(g, value.rotation, value.position, { base, requestId, command })) return
       break
     }
-    case 'action/movement/reset_rotation':
-      if (!g.hasRotor) return reply(base, requestId, command, 'no_rotor')
-      if (g.program || hasActiveTarget(g)) return reply(base, requestId, command, 'rotor_busy')
-      g.rotation = 0
-      g.targetRotation = null
-      break
     case 'action/program/execute':
       // ProgramManager::execute_program() ends the running program before it checks the new one.
       if (g.program) cancelProgram(g, user)
@@ -238,7 +232,7 @@ function handleSystem(command, value, requestId, user) {
 }
 
 // MovementManager's rules, as src/utils/rotation.ts mirrors them, with GrillConstants.h's numbers.
-const ROTOR_MARGIN = 3
+const ROTOR_MARGIN = 0
 const ROTATION_MAX_DROP_PCT = 50
 const CLEARANCE_PCT = 10
 const SAFE_ROTATION_POSITION_PCT = 60

@@ -434,7 +434,7 @@ void ProgramManager::update_temperature_hold() {
     }
 
     // Too cold means closer to the embers, which is down. A tilted rack has a floor above 0.
-    int lowest = movement->has_rotor() ? movement->min_safe_position(sensor->get_rotor_encoder_value()) : 0;
+    int lowest = movement->tilt_floor();
 
     if (error < 0 && position <= lowest) {
         set_hold_status(HOLD_FIRE_TOO_WEAK);

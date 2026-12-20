@@ -89,15 +89,6 @@ export function useGrillCommands(grillIndex: number) {
     sendCommand(TOPICS.ACTION.MOVEMENT.SET_POSE, { position, rotation });
   }, [isLeftGrill, sendCommand]);
 
-  // Confirmed because it moves the reference every rotation is measured from.
-  const handleResetRotation = useCallback(async () => {
-    if (!isLeftGrill) return;
-    if (!window.confirm('Biraketa 0 puntuan jarri nahi duzu?')) return;
-    if (await sendCommand(TOPICS.ACTION.MOVEMENT.RESET_ROTATION, '')) {
-      toast.success('Biraketaren zero puntua eguneratu da');
-    }
-  }, [isLeftGrill, sendCommand]);
-
   const handleCancelProgram = useCallback(async () => {
     if (window.confirm(`Ziur zaude ${grillName} parrillako programa bertan behera utzi nahi duzula?`)) {
       
@@ -174,7 +165,6 @@ export function useGrillCommands(grillIndex: number) {
     handleSetTemperature,
     handleSetRotation,
     handleSetPose,
-    handleResetRotation,
     handleCancelProgram,
     handleSkipStep,
     handleEditStep

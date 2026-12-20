@@ -3,6 +3,7 @@
 
 #include <GrillConfig.h>
 #include <DeviceEncoder.h>
+#include <As5600Analog.h>
 #include <CytronMotorDriver.h>
 // #include <Adafruit_MAX31865.h>  
 #include <Adafruit_MAX31855.h>
@@ -15,12 +16,11 @@ public:
 
     bool setup_devices();
     void reset_encoder(DeviceEncoder* sel_encoder);
-    void reset_rotor_encoder();
 
     GrillMQTT* mqtt;
     CytronMD* drive;
     DeviceEncoder* encoder;
-    DeviceEncoder* rotorEncoder;
+    As5600Analog* rotorEncoder;
     DeviceRotorDrive* rotor;
     Adafruit_MAX31855* thermocouple;
 

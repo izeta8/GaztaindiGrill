@@ -1,12 +1,15 @@
 #include "As5600Analog.h"
 
+// Noise of a degree would flip the shown angle between two values at rest.
+const float HYSTERESIS_DEG = 1.0f;
+
 As5600Analog::As5600Analog(int pin, int samples, float mv_span, int direction, float zero_degrees) {
     _pin = pin;
     _samples = samples;
     _mv_span = mv_span;
     _direction = direction;
     _zero_degrees = zero_degrees;
-    _angle = 0;
+    _angle = -1;
     _spread = 0;
 }
 
@@ -27,8 +30,11 @@ void As5600Analog::update() {
     float sensor_degrees = atan2f(sum_sin, sum_cos) * RAD_TO_DEG;
     _spread = 1.0f - sqrtf(sum_sin * sum_sin + sum_cos * sum_cos) / _samples;
 
-    long angle = lroundf(_direction * (sensor_degrees - _zero_degrees));
-    _angle = ((angle % 360) + 360) % 360;
+    float angle = fmodf(_direction * (sensor_degrees - _zero_degrees) + 720.0f, 360.0f);
+    float moved = fabsf(remainderf(angle - _angle, 360.0f));
+    if (_angle < 0 || moved > HYSTERESIS_DEG) {
+        _angle = lroundf(angle) % 360;
+    }
 }
 
 int As5600Analog::get_angle() {

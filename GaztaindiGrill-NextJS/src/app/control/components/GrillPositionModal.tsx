@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import GrillScene from '@/components/three/GrillScene'
@@ -9,6 +9,9 @@ import { minSafePosition } from '@/utils/rotation'
 
 // Same step as the old slider: a finger cannot land on an exact number.
 const POSITION_STEP = 5
+
+// How much the visible height has to grow back to count as the keyboard closing.
+const KEYBOARD_CLOSED_PX = 100
 
 const snapPosition = (position: number) =>
   Math.min(100, Math.max(0, Math.round(position / POSITION_STEP) * POSITION_STEP))
@@ -59,6 +62,30 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
   // Kept apart from the targets so a half-typed or out-of-range value does not move the grill.
   const [positionDraft, setPositionDraft] = useState(() => String(target))
   const [rotationDraft, setRotationDraft] = useState(() => String(rotation))
+  // A phone keyboard covers half the screen, so the scene shrinks while a field is being typed in.
+  const [typing, setTyping] = useState(false)
+  const onFieldFocus = () => setTyping(window.matchMedia('(pointer: coarse)').matches)
+
+  // Android's back button hides the keyboard but keeps the field focused: a viewport that grows back blurs it.
+  useEffect(() => {
+    if (!typing) return
+    const windows: Window[] = [window]
+    try {
+      if (window.top && window.top !== window) windows.push(window.top)
+    } catch {
+      // Cross-origin parent cannot be observed.
+    }
+    const visibleHeight = () => Math.min(...windows.flatMap((w) => [w.innerHeight, w.visualViewport?.height ?? w.innerHeight]))
+    let lowest = visibleHeight()
+    const onResize = () => {
+      const height = visibleHeight()
+      lowest = Math.min(lowest, height)
+      if (height > lowest + KEYBOARD_CLOSED_PX && document.activeElement instanceof HTMLElement) document.activeElement.blur()
+    }
+    const targets = windows.flatMap((w) => [w, w.visualViewport]).filter((t): t is Window | VisualViewport => !!t)
+    targets.forEach((t) => t.addEventListener('resize', onResize))
+    return () => targets.forEach((t) => t.removeEventListener('resize', onResize))
+  }, [typing])
 
   // A tilted rack hangs below its axis, so the grill refuses to stay under this height.
   const applyPosition = (position: number, degrees: number) => {
@@ -122,7 +149,7 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
 
       <div className="relative">
         <GrillScene
-          className="w-full h-[320px] touch-none cursor-grab active:cursor-grabbing"
+          className={`w-full ${typing ? 'h-[160px]' : 'h-[320px]'} touch-none cursor-grab active:cursor-grabbing`}
           controls={false}
           showLabels={false}
           focusGrill={grillIndex}
@@ -143,7 +170,8 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
               value={positionDraft}
               unit="%"
               onChange={handlePositionDraft}
-              onBlur={() => setPositionDraft(String(target))}
+              onFocus={onFieldFocus}
+              onBlur={() => { setTyping(false); setPositionDraft(String(target)) }}
             />
           ) : (
             <ValueField
@@ -151,7 +179,8 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
               value={rotationDraft}
               unit="°"
               onChange={handleRotationDraft}
-              onBlur={() => setRotationDraft(String(rotation))}
+              onFocus={onFieldFocus}
+              onBlur={() => { setTyping(false); setRotationDraft(String(rotation)) }}
             />
           )}
         </div>
@@ -174,10 +203,11 @@ interface ValueFieldProps {
   value: string
   unit: string
   onChange: (value: string) => void
+  onFocus: () => void
   onBlur: () => void
 }
 
-function ValueField({ label, value, unit, onChange, onBlur }: ValueFieldProps) {
+function ValueField({ label, value, unit, onChange, onFocus, onBlur }: ValueFieldProps) {
   return (
     <label className="flex items-center gap-1 rounded-xl bg-white/90 border border-gray-200 shadow-sm px-3 h-10">
       <input
@@ -186,6 +216,7 @@ function ValueField({ label, value, unit, onChange, onBlur }: ValueFieldProps) {
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        onFocus={onFocus}
         onBlur={onBlur}
         className="w-10 bg-transparent text-center text-base font-semibold text-gray-900 focus:outline-none"
       />

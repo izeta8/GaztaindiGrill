@@ -110,8 +110,64 @@ two linear actuators still use it.
 
 ## State
 
-All five tasks are committed. Next step: flash and try it on the grill (root `CLAUDE.md`,
-"To try in real life", item 16). Task 4 deviates from the plan in one point: the noise check lives in
+All five tasks are committed. **Flashed on 2026-12-17** with the module on jumper wires: the angle
+is published and follows the shaft smoothly (85 → 224 in ~5° steps). Not calibrated yet.
+2026-12-19: on a test mount of the printed parts, `ROTOR_ZERO_DEG = 153` (the user's "current point
+= 0", uncommitted) and flashed: it reads 1. Direction not checked yet; the zero is redone once the
+rack is mounted flat for real.
+
+2026-12-19 measurements (zero 153, manual pad turns logged over MQTT):
+- **Blind arc confirmed:** the reading stalls at ~201 and jumps to ~223 (sensor 354 → 16), about 22°,
+  every turn. With this zero it sits just past rack 180.
+- **Non-linear:** stops on the user's hand marks read 0 → ~10, 90 → 96, 180 → 187, 270 → 258,
+  0 → 16 (pad coasting adds a few degrees). Near 0/90/180 it is right; near 270 it reads ~20° low.
+  The reading also moves ~38°/s over rack 230–360 vs ~21°/s over 0–90 at constant PWM. The error sits
+  in the half where OUT is low (sensor 0–153, 0–1.4 V).
+- Open: ADC or magnet? Measure OUT with a multimeter at rack 270: ~0.56 V means the ADC is wrong,
+  ~0.38 V means the field (magnet off-centre or PCB tilted). Either way a piecewise-linear table
+  from measured points (every 45°) in `As5600Analog` would correct it.
+- Multimeter at rack 270 (before re-seating): OUT = 0.5 V. Expected ~0.56 V for a true 270, and the
+  ADC reported ~0.38 V worth: mostly the ADC, partly the field.
+- The user then re-seated the PCB much better and asked for the current point as 0:
+  `ROTOR_ZERO_DEG = 88` (uncommitted), flashed, reads 0. With this zero the blind arc falls around
+  rack 261–283, i.e. on 270. Next: repeat the 0/90/180/270 check; if 270 matters, turn the magnet
+  ~90° on the shaft to move the arc and re-zero.
+- 17:32–17:42 log, rack still at its real 0, motor never driven: the reading sat at ~244 (not 0, so
+  the magnet or PCB moved against the shaft since the zero of 88) and swung 226 ↔ 262 non-stop at
+  ~6 Hz, ~38 publishes/s. Before the re-seat it was steady. Looks like mains hum (50 Hz aliased by the
+  loop rate) on OUT from a bad contact (dupont GND/DIR/VCC) or a loose magnet. The noise fault did not
+  trip: each 16-sample burst lasts ~0.5 ms and agrees with itself.
+  Firmware idea if wiring is fine: spread each burst over 20 ms (one mains cycle) so hum cancels.
+- 2026-12-19, later: the user fitted the housing lid (shaft held firmer) and re-seated the PCB again.
+  Still rack read 304 with zero 88 and stayed put (one publish in 8 s): the swing is gone. New zero:
+  `ROTOR_ZERO_DEG = 32` (uncommitted), flashed, reads 0/359. Blind arc now around rack 317–339.
+  At rest it flipped 0 ↔ 359 non-stop; `As5600Analog::update()` now keeps the shown angle until the
+  reading moves more than 1° (uncommitted, flashed): one publish in 15 s at rest.
+- `set_rotation 90` from 0 went 350, 280... the long way: the reading now drops with
+  rotate_clockwise() (the re-seated PCB flipped it), so `ROTOR_DIRECTION = -1` (zero 32 unchanged).
+  The user wants no stop margin: `ROTOR_MARGIN = 0` (firmware, rotation.ts, fake-grill.mjs) and
+  `handle_rotor_stop()` turns back when the reading passes the target. Hunting risk is in TODO.md.
+  All uncommitted, flashed.
+- The rack was physically at 90 (it read 92 with direction 1), so the reading was right and the
+  motor had flipped: `ROTOR_DIRECTION` back to 1 and IN3/IN4 swapped in `HardwareManager.cpp`.
+  Re-zeroed on the user's flat: `ROTOR_ZERO_DEG = 30`, flashed, reads 0. Uncommitted.
+- 2026-12-20: lid on, the user calls the housing done. Reading and turns work, but 90 stops at 91
+  (coast at full duty). The last 10° now run at PWM 160 (`ROTOR_APPROACH_DEG`, `ROTOR_PWM_APPROACH`),
+  flashed, not tried. Blind arc with zero 30: around rack 319–341.
+- `set_rotation 330` hunted back and forth (the reading skips the arc). A turn now turns back only
+  once (`rotorTurnedBack`); a second pass stops it, so a target in the arc ends at its edge. Flashed,
+  not tried.
+- 2026-12-20, tried: turns every 90° stop on the angle and take the short way; 330 stops a few
+  degrees off. The user accepts the blind arc where it is (that tilt is rarely set). Left: flip,
+  reboot and fault checks (root CLAUDE.md item 16), then commits, /docs-sync and the PR.
+- 2026-12-20: flip, reboot and the rest tried and working. Docs updated, merged into develop. Done.
+  Old next step, kept for history:
+once the printed housing is mounted: calibrate `ROTOR_DIRECTION`, `ROTOR_ZERO_DEG` and
+`ROTOR_MV_SPAN` (root `CLAUDE.md`, "To try in real life", item 16), then the rest of item 16.
+
+Wiring found on the bench: the expansion shield's V column is 5 V (jumper), and the W5500 needs it at
+5 V (removing the jumper took the grill offline). So the AS5600's VCC comes from the shield's 3V3 pin,
+not from V; OUT and GND go to S and G of the GPIO 34 row. Task 4 deviates from the plan in one point: the noise check lives in
 `GrillSensor` (the library only reports `get_spread()`), and the stuck check only watches turns with
 a target, so manual turns are never stopped by it. GPIO 5 (the old rotor LS7366R's CS) is not
 touched any more (user): if that chip stays on the board, its CS rests on the ESP32's default pull-up.

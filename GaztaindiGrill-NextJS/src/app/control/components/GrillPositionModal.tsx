@@ -27,7 +27,8 @@ interface GrillPositionModalProps {
 
 export function GrillPositionModal({ grillIndex, isLocked, onClose, onMove }: GrillPositionModalProps) {
   return (
-    <Modal isOpen={grillIndex !== null} onClose={onClose}>
+    // Only its buttons close it: closing on a tap outside was not obvious to everyone using the grill.
+    <Modal isOpen={grillIndex !== null} onClose={onClose} dismissible={false}>
       {grillIndex !== null && (
         // Keyed so the target starts again from the real pose every time the modal opens.
         <GrillPositionView

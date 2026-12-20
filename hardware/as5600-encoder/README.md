@@ -66,9 +66,14 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
 - **Magnet:** diametral neodymium `Ø5 × 2 mm` (`Y = -32.6..-30.6`), flush in the front of the
   magnet holder.
 - **Sensor:** `PCB_AS5600_23x23` (`Y = -37.45..-35.85`), chip facing the magnet (gap ≈ 1.5 mm),
-  fixed with self-tapping M3 screws in the 4 `Ø2.75` pivots.
+  fixed with 4× `M3 × 6` (`Tornillos_PCB_M3x6`) threaded straight into the 4 `Ø2.75` pivots.
+  The pivots are on the shaft side of the PCB (`Y = -35.85..-33.16`, `..-30.04` on the wall side),
+  so the screws go in **from the back (header side)**: head on the PCB, tip towards the magnet
+  (`Y = -37.45..-31.45`). `M3 × 6` because `M3 × 4` only bites `~2.4 mm` and longer than `M3 × 8`
+  reaches the set screw's sweep; the head has room inside the back cover.
 - **Wiring:** `Conector_Dupont_3Pin` + `Regleta_3Polos_25x16x14` inside the back cover.
 - **Screws:**
+  - PCB → housing: 4× `M3 × 6` from the back of the PCB into the pivots (see "Sensor" above).
   - Back cover → housing: 4× `M3 × 16` + 4 nuts in the ears' pockets.
   - Magnet holder: 1 captive M3 nut + 1 `M3 × 8` set screw against the shaft.
   - Front cover + gearbox → green plate: 6 M3 holes (`X = ±38.5`,
@@ -91,6 +96,28 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
    `CLAUDE.md`, "To try in real life", item 16.
 
 ## Known problems
+
+- **No module burned to PWM yet** (as of 2026-12-15). The burner firmware lives outside the repo
+  in `Neria\as5600-burner\`; it only burns when `BURN` is typed. Lessons from four boards:
+  - Wire for burning: VCC→3V3, GND→GND, SDA→D21, SCL→D22, OUT→D34, plus **4.7 kΩ from SDA and
+    from SCL to 3V3**. The white modules' own pull-ups were not enough (I2C error 263).
+  - Solder with little tin and check DIR–SCL, SCL–SDA, SDA–GPO do not beep: one board had the
+    whole right column bridged. Leave GPO unsoldered.
+  - The Fluke 322 only measures up to 400 Ω: an `OL` across a 1–10 kΩ resistor proves nothing.
+  - 3V3 and GND swapped at the ESP32 killed one AS5600 (3.3 V at its pins, no I2C answer); the
+    ESP32 survived.
+  - White boards tie GPO to GND through R4 (`102`, 1 kΩ): OUT stayed stuck at 3.15 V until R4 was
+    desoldered (2026-12-16). After that, PWM in RAM matched the I2C angle within 0.1°.
+  - A breadboard column dropped SDA/SCL; with the module's own 10 kΩ pull-ups (R2/R3) and five
+    direct female-female wires, I2C works with no external resistors.
+  - First `BURN` (2026-12-16) did nothing: OTP still read CONF 0x0000. The ESP32 3V3 gives only
+    ~3.2 V and the burn needs 3.3–3.5 V.
+  - Second `BURN` (2026-12-16) with module VCC from an LM2596 buck at ~3.35 V (PWM in RAM matched
+    I2C within 0.3°) also did nothing: after a full power cycle CONF is still 0x0000 and OUT is
+    analog again. Likely a clone chip without working OTP; not proven.
+  - Fallback under consideration: use OUT in its factory analog mode (no burn needed), read on
+    GPIO 34 with averaging. Caveats: ESP32 ADC is blind near 0 V and 3.3 V (a few degrees around
+    0°/360°), and averaging across the 359→0 jump must be circular.
 
 - **Magnet holder:** the bridge behind the nut pocket is 2.42 mm (`X = 7.78..10.20`) and the
   screw hole cuts through it; it cracked when tightened. If the solid replacement breaks too:
@@ -115,6 +142,19 @@ In world space it spans `Y ∈ [-39.6, -15.0]` (24.6 mm tall), `X ∈ [-27.354, 
 ## Change log
 
 Newest first. One line per relevant change: date, what changed and why.
+
+- **2026-12-20:** Assembled on grill 0 with the back cover on (the lid holds the shaft and PCB
+  steadier; before it the reading swung ±18° at rest). Calibrated (`ROTOR_ZERO_DEG = 30`): turns every
+  90°, flips and the short way all work. Blind arc at rack ~319–341°, accepted. Done.
+- **2026-12-17:** First read on the ESP32 over jumper wires (analog OUT → GPIO 34, VCC from the
+  shield's 3V3 pin because its V column must stay at 5 V for the W5500): the angle follows the
+  shaft. Not calibrated yet. Next: mount the printed parts.
+- **2026-12-15:** Tried to burn the AS5600 to PWM on four modules; none burned (see "Known
+  problems"). One module died from swapped 3V3/GND. The CAD has not changed.
+
+- **2026-12-12:** Added `Tornillos_PCB_M3x6` (4× `M3 × 6`, `Tornillo_M3_Inox`) to the 3 collections,
+  to show which way the PCB is screwed: from its back into the housing's pivots. BVH check: they
+  touch nothing but the housing and the PCB (thread). The housing has not changed.
 
 - **2026-12-08:** `encoder_as5600_ASA.3mf` re-sliced with all `v2_lowfan` overrides (the previous
   one had the fan up to 80 %) and a 10 min chamber preheat (`G4 P600000` before

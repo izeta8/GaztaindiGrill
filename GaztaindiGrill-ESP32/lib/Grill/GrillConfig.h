@@ -88,7 +88,7 @@ extern float DATA_INTERVAL_GRILL[]; // Declare as extern (Assign value in GrillC
 // status/sensor/rotation shows the sensor's own angle.
 const float ROTOR_MV_SPAN        = 3200.0f; // OUT at 360 degrees: the module's VDD, the ESP32's 3V3
 const int   ROTOR_DIRECTION      = 1;       // -1 if the angle goes down while rotate_clockwise() runs
-const float ROTOR_ZERO_DEG       = 0.0f;    // sensor angle with the rack flat
+const float ROTOR_ZERO_DEG       = 30.0f;    // sensor angle with the rack flat
 
 //====================================================================================
 //   NTP

@@ -31,7 +31,8 @@ bool HardwareManager::setup_devices() {
     if (grillIndex == 0)
     {
         // Rotor
-        rotor = new DeviceRotorDrive(PIN_EN3, PIN_EN4, PIN_ENB);
+        // IN3/IN4 swapped: with the motor as wired now, this way rotate_clockwise() makes the tilt count up.
+        rotor = new DeviceRotorDrive(PIN_EN4, PIN_EN3, PIN_ENB);
         
         // Rotor Encoder
         rotorEncoder = new As5600Analog(PIN_ROTOR_ANGLE, GrillConstants::ROTOR_ADC_SAMPLES,

@@ -24,6 +24,8 @@ MovementManager::MovementManager(int index, GrillMQTT* mqtt, HardwareManager* ha
     rotorStuckAngle(GrillConstants::NO_TARGET),
     linearState(GrillConstants::PAYLOAD_STOP),
     rotorState(GrillConstants::PAYLOAD_STOP),
+    rotorSpeed(0),
+    rotorTurnedBack(false),
     publishedLinearState(nullptr),
     publishedRotorState(nullptr)
      {}
@@ -91,6 +93,7 @@ void MovementManager::rotate_clockwise(int speed)
     hardware->rotor->set_speed(speed);
     hardware->rotor->rotate_clockwise();
     rotorState = GrillConstants::PAYLOAD_CLOCKWISE;
+    rotorSpeed = speed;
 }
 
 void MovementManager::rotate_counter_clockwise(int speed)
@@ -99,6 +102,7 @@ void MovementManager::rotate_counter_clockwise(int speed)
     hardware->rotor->set_speed(speed);
     hardware->rotor->rotate_counter_clockwise();
     rotorState = GrillConstants::PAYLOAD_COUNTER_CLOCKWISE;
+    rotorSpeed = speed;
 }
 
 void MovementManager::stop_rotor()
@@ -201,6 +205,7 @@ void MovementManager::start_rotation_to(int degrees) {
 
     int currentRotorPosition = sensor->get_rotor_encoder_value();
     targetDegrees = degrees;
+    rotorTurnedBack = false;
     lastTurnAngle = currentRotorPosition;
     lastTurnAngleChangeAt = millis();
 
@@ -213,12 +218,15 @@ void MovementManager::start_rotation_to(int degrees) {
 
     // Measured on the grill: rotate_clockwise() is the one that makes the encoder count up.
     // In the handle_rotor_stop() function that is called in loop, we handle when we have to stop
+    int speed = min(degreesUp, degreesDown) <= GrillConstants::ROTOR_APPROACH_DEG
+        ? GrillConstants::ROTOR_PWM_APPROACH : GrillConstants::ROTOR_PWM_FULL;
+
     if (degreesUp < degreesDown)
     {
-        rotate_clockwise(GrillConstants::ROTOR_PWM_FULL);
+        rotate_clockwise(speed);
     } else
     {
-        rotate_counter_clockwise(GrillConstants::ROTOR_PWM_FULL);
+        rotate_counter_clockwise(speed);
     }
 }
 
@@ -384,6 +392,31 @@ void MovementManager::handle_rotor_stop() {
         stop_rotor();
         targetDegrees = GrillConstants::NO_TARGET;
         return;
+    }
+
+    // Past the target, after an overshoot or a bad reading: turn back once instead of going round.
+    // Passing it again means the reading never lands on it (the blind arc), so it stops there.
+    int degreesUp = (targetDegrees - angle + 360) % 360;
+    bool clockwise = degreesUp < 360 - degreesUp;
+    if (clockwise != (rotorState == GrillConstants::PAYLOAD_CLOCKWISE)) {
+        if (rotorTurnedBack) {
+            mqtt->print("Rotation stopped at " + String(angle) + ": passed " + String(targetDegrees) + " twice");
+            stop_rotor();
+            targetDegrees = GrillConstants::NO_TARGET;
+            return;
+        }
+        rotorTurnedBack = true;
+        if (clockwise) {
+            rotate_clockwise(GrillConstants::ROTOR_PWM_APPROACH);
+        } else {
+            rotate_counter_clockwise(GrillConstants::ROTOR_PWM_APPROACH);
+        }
+        return;
+    }
+
+    if (distance <= GrillConstants::ROTOR_APPROACH_DEG && rotorSpeed != GrillConstants::ROTOR_PWM_APPROACH) {
+        hardware->rotor->set_speed(GrillConstants::ROTOR_PWM_APPROACH);
+        rotorSpeed = GrillConstants::ROTOR_PWM_APPROACH;
     }
 
     if (angle != lastTurnAngle) {

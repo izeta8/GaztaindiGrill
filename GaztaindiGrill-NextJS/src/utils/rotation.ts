@@ -4,7 +4,7 @@
 // simulator — but both sides should be changed together.
 const CLEARANCE_PCT = 10
 const ROTATION_MAX_DROP_PCT = 50
-export const ROTOR_MARGIN = 3
+export const ROTOR_MARGIN = 0
 const SAFE_ROTATION_POSITION_PCT = 60
 
 const wrap = (degrees: number) => ((degrees % 360) + 360) % 360

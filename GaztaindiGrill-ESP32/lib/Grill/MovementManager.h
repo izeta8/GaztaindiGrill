@@ -103,6 +103,8 @@ private:
     // Payload constants, so a pointer comparison is enough. Published null until the first loop.
     const char* linearState;
     const char* rotorState;
+    int rotorSpeed;
+    bool rotorTurnedBack;
     const char* publishedLinearState;
     const char* publishedRotorState;
 

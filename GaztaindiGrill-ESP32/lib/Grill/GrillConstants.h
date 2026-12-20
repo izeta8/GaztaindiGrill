@@ -19,7 +19,7 @@ public:
     
     // Margins
     static constexpr int POSITION_MARGIN = 0;
-    static constexpr int ROTOR_MARGIN = 3;
+    static constexpr int ROTOR_MARGIN = 0;
     static constexpr int SYNC_MARGIN = 0; // Margin for dual mode synchronization
 
     // Rotation telemetry: a reading every few degrees while turning, and the exact one once still.
@@ -61,6 +61,10 @@ public:
     // lower this only against real weight.
     static constexpr int ROTOR_PWM_MANUAL = 160;
     static constexpr int ROTOR_PWM_FULL = 255;
+
+    // Turns slow down over their last degrees: at full duty the rack coasts a degree past the target.
+    static constexpr int ROTOR_APPROACH_DEG = 10;
+    static constexpr int ROTOR_PWM_APPROACH = 160;
 
     // Timeouts
     static constexpr unsigned long RESET_TIMEOUT = 1000;

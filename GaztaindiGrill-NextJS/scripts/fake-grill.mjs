@@ -232,7 +232,7 @@ function handleSystem(command, value, requestId, user) {
 }
 
 // MovementManager's rules, as src/utils/rotation.ts mirrors them, with GrillConstants.h's numbers.
-const ROTOR_MARGIN = 3
+const ROTOR_MARGIN = 0
 const ROTATION_MAX_DROP_PCT = 50
 const CLEARANCE_PCT = 10
 const SAFE_ROTATION_POSITION_PCT = 60

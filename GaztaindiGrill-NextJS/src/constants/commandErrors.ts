@@ -8,7 +8,7 @@ export const COMMAND_ERROR_MESSAGES: Record<string, string> = {
   rotation_out_of_range: 'Biraketak 0 eta 359 gradu artean egon behar du',
   mode_change_denied: 'Ezin da modua aldatu programa bat martxan dagoenean',
   no_program_running: 'Ez dago programarik martxan',
-  encoder_not_answering: 'Enkoderrak ez du erantzuten: ezin da programa erlatibo bat abiarazi',
+  encoder_not_answering: 'Enkoder batek ez du erantzuten',
   rotation_unsafe: 'Ezin da biratu: parrillak ezin izan du altuera seguru batera igo',
   no_sensor: 'Parrilla honek ez du termoparerik: programak tenperatura-pausoak ditu',
   step_not_editable: 'Pauso hau ezin da editatu: amaitu da, ekintza bat da edo mota aldatu nahi zaio',

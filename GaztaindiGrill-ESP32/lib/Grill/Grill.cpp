@@ -55,10 +55,6 @@ void Grill::reset_encoder() {
     sensor->update_encoder();
 }
 
-void Grill::reset_rotor_encoder() {
-    sensor->reset_rotor_encoder();
-}
-
 //
 // Movements
 //
@@ -90,8 +86,7 @@ long Grill::get_encoder() {
 }
 
 int Grill::tilt_floor() {
-    if (!movement->has_rotor()) { return 0; }
-    return movement->min_safe_position(sensor->get_rotor_encoder_value());
+    return movement->tilt_floor();
 }
 
 bool Grill::is_at_top() {
@@ -291,6 +286,11 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
             return;
         }
 
+        if (!movement->rotor_angle_known()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ENCODER_NOT_ANSWERING);
+            return;
+        }
+
         if (movement->go_to_rotor(grades, request.id, request.command)) { mqtt->defer(request); }
     }
 
@@ -334,26 +334,13 @@ void Grill::handle_mqtt_message(const char* pAction, GrillRequest& request) {
             return;
         }
 
+        if (!movement->rotor_angle_known()) {
+            mqtt->reply_error(request, GrillConstants::ERROR_ENCODER_NOT_ANSWERING);
+            return;
+        }
+
         int position = pose[GrillConstants::JSON_POSITION];
         if (movement->go_to_rotor(grades, request.id, request.command, position)) { mqtt->defer(request); }
-    }
-
-    if (topic == GrillConstants::TOPIC_CMD_RESET_ROTATION)
-    {
-        if (!movement->has_rotor()) {
-            mqtt->reply_error(request, GrillConstants::ERROR_NO_ROTOR);
-            return;
-        }
-
-        // The headroom guard sizes its lift from the reported angle. Moving the zero while a
-        // turn or a program is in flight would leave it measuring against a frame that is gone.
-        if (programManager->is_program_running() || movement->has_any_active_target()) {
-            mqtt->reply_error(request, GrillConstants::ERROR_ROTOR_BUSY);
-            return;
-        }
-
-        reset_rotor_encoder();
-        mqtt->print("Rotor zero moved to the current tilt");
     }
 
     if (topic == GrillConstants::TOPIC_CMD_REQ_PROG_STATUS) {

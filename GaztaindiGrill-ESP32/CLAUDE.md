@@ -49,4 +49,4 @@ Key cross-cutting flows (detailed in ARCHITECTURE.md):
 
 `GrillConstants.h` is the single source of truth for every MQTT topic, payload string, and tunable constant (timeouts, margins, `NUM_GRILLS`, `MAX_PROGRAM_STEPS`, etc.) — check it before touching anything protocol-related, and keep `GaztaindiGrill-NextJS/src/constants/mqtt.ts` in sync if you add or rename a topic. `GrillConfig.h` holds the other kind of constant instead: board wiring (GPIO pins) and deployment config (static IP, MQTT broker credentials, OTA port) — changes per board/deployment rather than per feature.
 
-`lib/` also vendors third-party libraries (Adafruit MAX31855/MAX31865, ArduinoJson, PubSubClient, CytronMotorDriver, etc.) alongside the project's own code — only `Grill/`, `DeviceEncoder/`, `DeviceRotorDrive/`, `EthernetNTP/`, `EthernetOTA/`, and `SerialTelnet/` are project-owned.
+`lib/` also vendors third-party libraries (Adafruit MAX31855/MAX31865, ArduinoJson, PubSubClient, CytronMotorDriver, etc.) alongside the project's own code — only `Grill/`, `As5600Analog/`, `DeviceEncoder/`, `DeviceRotorDrive/`, `EthernetNTP/`, `EthernetOTA/`, and `SerialTelnet/` are project-owned.

@@ -4,7 +4,7 @@
 GrillSensor::GrillSensor(int index, GrillMQTT* mqtt, HardwareManager* hardware, ModeManager* modeManager):
     grillIndex(index), mqtt(mqtt), hardware(hardware), modeManager(modeManager),
     lastEncoderValue(GrillConstants::ENCODER_ERROR), lastRotorEncoderValue(0),
-    lastPublishedRotorValue(GrillConstants::NO_TARGET), lastRotorChangeAt(0), temperatureError(false),
+    lastPublishedRotorValue(GrillConstants::NO_TARGET), lastRotorChangeAt(0), rotorNoisySince(0), rotorEncoderFault(false), temperatureError(false),
     temperatureSampleCount(0), temperatureSampleNext(0) {}
 
 
@@ -45,16 +45,33 @@ bool GrillSensor::limit_switch_pressed(const int CS_LIMIT_SWITCH) {
 // ------------- ROTOR ENCODER ------------- //
  
 int GrillSensor::get_rotor_encoder_value()
-{  
-    int rotorEncoderValue = hardware->rotorEncoder->get_data();
-     
-    if (rotorEncoderValue<0) { rotorEncoderValue+=360; }  
-    if (rotorEncoderValue == 0) return lastRotorEncoderValue;
- 
-    return rotorEncoderValue;
+{
+    return hardware->rotorEncoder->get_angle();
+}
+
+bool GrillSensor::is_rotor_encoder_ok()
+{
+    return !rotorEncoderFault;
 }
 
 void GrillSensor::update_rotor_encoder() { 
+
+    hardware->rotorEncoder->update();
+
+    if (hardware->rotorEncoder->get_spread() > GrillConstants::ROTOR_NOISE_MAX) {
+        if (rotorNoisySince == 0) { rotorNoisySince = millis(); }
+        if (!rotorEncoderFault && millis() - rotorNoisySince >= GrillConstants::ROTOR_FAULT_MS) {
+            rotorEncoderFault = true;
+            mqtt->print("Rotor tilt sensor fault: readings are noise");
+        }
+    } else {
+        if (rotorEncoderFault) { mqtt->print("Rotor tilt sensor readings are clean again"); }
+        rotorNoisySince = 0;
+        rotorEncoderFault = false;
+    }
+
+    // The last good angle stays retained rather than publishing noise.
+    if (rotorEncoderFault) { return; }
 
     int rotorEncoderValue = get_rotor_encoder_value();
 
@@ -74,17 +91,6 @@ void GrillSensor::update_rotor_encoder() {
     Serial.println("Rotor Encoder = " + String(rotorEncoderValue));
     String topic = mqtt->parse_topic(GrillConstants::TOPIC_STATE_SENSOR_ROTATION);
     mqtt->publish_message(topic, String(rotorEncoderValue), true);
-}
-
-void GrillSensor::reset_rotor_encoder() {
-
-    hardware->reset_rotor_encoder();
-    lastRotorEncoderValue = 0;
-    lastPublishedRotorValue = 0;
-
-    Serial.println("Rotor Encoder zeroed");
-    String topic = mqtt->parse_topic(GrillConstants::TOPIC_STATE_SENSOR_ROTATION);
-    mqtt->publish_message(topic, "0", true);
 }
 
 

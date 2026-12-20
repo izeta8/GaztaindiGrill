@@ -131,7 +131,6 @@ function GrillControlContent() {
         <ControlColumn
           label="Parrillak batera"
           isConnected={isConnected}
-          isRunning={isAnyProgramRunning()}
           commands={commands0}
           grillState={state0}
           grillIndex={0}
@@ -141,7 +140,6 @@ function GrillControlContent() {
           <ControlColumn
             label="Ezkerrekoa"
             isConnected={isConnected}
-            isRunning={!!runningPrograms[0]}
             commands={commands0}
             grillState={state0}
             grillIndex={0}
@@ -150,7 +148,6 @@ function GrillControlContent() {
           <ControlColumn
             label="Eskuinekoa"
             isConnected={isConnected}
-            isRunning={!!runningPrograms[1]}
             commands={commands1}
             grillState={state1}
             grillIndex={1}

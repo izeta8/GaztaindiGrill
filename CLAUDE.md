@@ -20,7 +20,7 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
 4. **`set_pose` and the safety floor** (`213dba8`, `d92f514`): with the rack at 90°,
    `set_position 0` stops at 60 %; `set_pose {40, 90}` from 20 % goes up, turns and ends at 60.
 5. **Stopping a `set_pose` by hand:** start it from the modal, stop it with the controls' middle
-   button halfway through the turn, and press the zero point (blue button). It used to give `rotor_busy` forever.
+   button halfway through the turn, then send another `set_rotation`. It used to give `rotor_busy` forever.
 6. **Turning towards flat does not go up:** with the rack at 20° and at 16 %, `set_rotation 0` turns without
    changing the height; from 0° to 90° from 20 % it still goes up to 60 %, and from 20° to 60° it goes up to 52 %.
 7. **Editing a running step**: with a program in a wait, change it from

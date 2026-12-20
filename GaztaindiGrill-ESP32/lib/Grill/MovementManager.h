@@ -51,6 +51,10 @@ public:
 
     // ---------- ROTATION HEADROOM GUARD ---------- //
     int min_safe_position(int degrees);
+    // Floor of the current tilt; the worst case when the tilt is unknown, 0 without a rotor.
+    int tilt_floor();
+    // False while the tilt sensor reads noise or a turn found the angle stuck.
+    bool rotor_angle_known();
     // Lowest position the whole arc from one angle to another stays safe at.
     int min_safe_position_for_turn(int fromAngle, int toAngle);
     void update_rotation_guard();
@@ -90,9 +94,17 @@ private:
     String pendingRotationCommand;
     unsigned long liftStartedAt;
 
+    // Stuck-turn check: the angle seen last and when it last changed during a turn. A stuck
+    // angle stays NO_TARGET until a turn finds one, and clears once the angle moves again.
+    int lastTurnAngle;
+    unsigned long lastTurnAngleChangeAt;
+    int rotorStuckAngle;
+
     // Payload constants, so a pointer comparison is enough. Published null until the first loop.
     const char* linearState;
     const char* rotorState;
+    int rotorSpeed;
+    bool rotorTurnedBack;
     const char* publishedLinearState;
     const char* publishedRotorState;
 

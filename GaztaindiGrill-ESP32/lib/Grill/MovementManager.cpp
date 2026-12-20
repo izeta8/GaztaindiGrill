@@ -19,8 +19,13 @@ MovementManager::MovementManager(int index, GrillMQTT* mqtt, HardwareManager* ha
     pendingRotationRequestId(GrillConstants::PAYLOAD_REQUEST_ID_EVERYONE),
     pendingRotationCommand(""),
     liftStartedAt(0),
+    lastTurnAngle(GrillConstants::NO_TARGET),
+    lastTurnAngleChangeAt(0),
+    rotorStuckAngle(GrillConstants::NO_TARGET),
     linearState(GrillConstants::PAYLOAD_STOP),
     rotorState(GrillConstants::PAYLOAD_STOP),
+    rotorSpeed(0),
+    rotorTurnedBack(false),
     publishedLinearState(nullptr),
     publishedRotorState(nullptr)
      {}
@@ -88,6 +93,7 @@ void MovementManager::rotate_clockwise(int speed)
     hardware->rotor->set_speed(speed);
     hardware->rotor->rotate_clockwise();
     rotorState = GrillConstants::PAYLOAD_CLOCKWISE;
+    rotorSpeed = speed;
 }
 
 void MovementManager::rotate_counter_clockwise(int speed)
@@ -96,6 +102,7 @@ void MovementManager::rotate_counter_clockwise(int speed)
     hardware->rotor->set_speed(speed);
     hardware->rotor->rotate_counter_clockwise();
     rotorState = GrillConstants::PAYLOAD_COUNTER_CLOCKWISE;
+    rotorSpeed = speed;
 }
 
 void MovementManager::stop_rotor()
@@ -139,6 +146,11 @@ bool MovementManager::go_to_rotor(int degrees, const String& requestId, const St
     // The MQTT boundary (Grill::handle_mqtt_message) validates this too, and can answer the
     // client. Kept here as well because turn_around() reaches this directly.
     if (!has_rotor() || degrees < 0 || degrees >= 360) { return false; }
+
+    if (!rotor_angle_known()) {
+        mqtt->print("Rotation refused: the tilt sensor is not answering");
+        return false;
+    }
 
     long currentPosition = sensor->get_encoder_value();
 
@@ -193,6 +205,9 @@ void MovementManager::start_rotation_to(int degrees) {
 
     int currentRotorPosition = sensor->get_rotor_encoder_value();
     targetDegrees = degrees;
+    rotorTurnedBack = false;
+    lastTurnAngle = currentRotorPosition;
+    lastTurnAngleChangeAt = millis();
 
     // Degrees to cover each way round. The shorter one wins: from 0 to 200 the rack turns back
     // through 359, not forward through 100.
@@ -203,12 +218,15 @@ void MovementManager::start_rotation_to(int degrees) {
 
     // Measured on the grill: rotate_clockwise() is the one that makes the encoder count up.
     // In the handle_rotor_stop() function that is called in loop, we handle when we have to stop
+    int speed = min(degreesUp, degreesDown) <= GrillConstants::ROTOR_APPROACH_DEG
+        ? GrillConstants::ROTOR_PWM_APPROACH : GrillConstants::ROTOR_PWM_FULL;
+
     if (degreesUp < degreesDown)
     {
-        rotate_clockwise(GrillConstants::ROTOR_PWM_FULL);
+        rotate_clockwise(speed);
     } else
     {
-        rotate_counter_clockwise(GrillConstants::ROTOR_PWM_FULL);
+        rotate_counter_clockwise(speed);
     }
 }
 
@@ -350,13 +368,76 @@ void MovementManager::reset_rotation_guard() {
 }
 
 void MovementManager::handle_rotor_stop() {
-    
-    int currentRotorPosition = sensor->get_rotor_encoder_value();
 
-    if (abs(currentRotorPosition-targetDegrees) <= GrillConstants::ROTOR_MARGIN && targetDegrees != GrillConstants::NO_TARGET ) {
+    int angle = sensor->get_rotor_encoder_value();
+    if (rotorStuckAngle != GrillConstants::NO_TARGET && angle != rotorStuckAngle) {
+        rotorStuckAngle = GrillConstants::NO_TARGET;
+    }
+
+    if (targetDegrees == GrillConstants::NO_TARGET) { return; }
+
+    // A turn cannot steer blind. The guard then takes the rack to the worst-case floor.
+    if (!rotor_angle_known()) {
+        mqtt->print("Rotation stopped: the tilt sensor is not answering");
         stop_rotor();
         targetDegrees = GrillConstants::NO_TARGET;
+        return;
     }
+
+    // Short-way distance: 358 is 2 degrees from a target of 0, not 358.
+    int distance = (angle - targetDegrees + 360) % 360;
+    if (distance > 180) { distance = 360 - distance; }
+
+    if (distance <= GrillConstants::ROTOR_MARGIN) {
+        stop_rotor();
+        targetDegrees = GrillConstants::NO_TARGET;
+        return;
+    }
+
+    // Past the target, after an overshoot or a bad reading: turn back once instead of going round.
+    // Passing it again means the reading never lands on it (the blind arc), so it stops there.
+    int degreesUp = (targetDegrees - angle + 360) % 360;
+    bool clockwise = degreesUp < 360 - degreesUp;
+    if (clockwise != (rotorState == GrillConstants::PAYLOAD_CLOCKWISE)) {
+        if (rotorTurnedBack) {
+            mqtt->print("Rotation stopped at " + String(angle) + ": passed " + String(targetDegrees) + " twice");
+            stop_rotor();
+            targetDegrees = GrillConstants::NO_TARGET;
+            return;
+        }
+        rotorTurnedBack = true;
+        if (clockwise) {
+            rotate_clockwise(GrillConstants::ROTOR_PWM_APPROACH);
+        } else {
+            rotate_counter_clockwise(GrillConstants::ROTOR_PWM_APPROACH);
+        }
+        return;
+    }
+
+    if (distance <= GrillConstants::ROTOR_APPROACH_DEG && rotorSpeed != GrillConstants::ROTOR_PWM_APPROACH) {
+        hardware->rotor->set_speed(GrillConstants::ROTOR_PWM_APPROACH);
+        rotorSpeed = GrillConstants::ROTOR_PWM_APPROACH;
+    }
+
+    if (angle != lastTurnAngle) {
+        lastTurnAngle = angle;
+        lastTurnAngleChangeAt = millis();
+    } else if (millis() - lastTurnAngleChangeAt >= GrillConstants::ROTOR_STUCK_MS) {
+        mqtt->print("Rotation stopped: the tilt stayed at " + String(angle) + " while turning");
+        stop_rotor();
+        targetDegrees = GrillConstants::NO_TARGET;
+        rotorStuckAngle = angle;
+    }
+}
+
+int MovementManager::tilt_floor() {
+    if (!has_rotor()) { return 0; }
+    if (!rotor_angle_known()) { return GrillConstants::SAFE_ROTATION_POSITION_PCT; }
+    return min_safe_position(sensor->get_rotor_encoder_value());
+}
+
+bool MovementManager::rotor_angle_known() {
+    return sensor->is_rotor_encoder_ok() && rotorStuckAngle == GrillConstants::NO_TARGET;
 }
 
 // ------------- LINEAL ACTUATOR ------------- //
@@ -369,7 +450,7 @@ void MovementManager::go_to(int position) {
     // A tilted rack hangs below its axis, so the floor of the angle it sits at wins over a lower
     // target. Grill 1 has no rotor encoder to ask, and its rack never tilts.
     if (has_rotor()) {
-        int safetyFloor = min_safe_position(sensor->get_rotor_encoder_value());
+        int safetyFloor = tilt_floor();
         if (position < safetyFloor) {
             mqtt->print("Target " + String(position) + " raised to " + String(safetyFloor) +
                         ": the rack is tilted");

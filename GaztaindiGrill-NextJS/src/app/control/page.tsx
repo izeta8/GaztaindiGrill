@@ -174,12 +174,12 @@ function GrillControlContent() {
             Idle, spacers share the height left over equally above the model, under it and under the
             pads. With a program the stage under the model takes it, 32px above the dock. */}
         <section className={`min-h-[calc(100dvh-56px)] flex flex-col ${hasProgram ? 'pb-[94px]' : 'pb-[80px]'}`}>
-          {!hasProgram && <div className="flex-1" />}
+          {(!hasProgram || showProgram) && <div className="flex-1" />}
 
-          {/* Modelo 3D: takes the free height before the spacers do, up to 360px; less with the
-              program panel in view, so the step list has room. */}
+          {/* Modelo 3D: takes the free height before the spacers do, up to 360px. With the program
+              panel in view the stage is only as tall as its steps, and the model shrinks to 180px for them. */}
           <GrillScene
-            className={`w-full basis-0 grow-[1000] transition-[max-height] duration-300 ${showProgram ? 'max-h-[240px] min-h-[180px]' : `max-h-[360px] ${hasProgram ? 'min-h-[220px]' : 'min-h-[240px]'}`}`}
+            className={`w-full basis-0 grow-[1000] max-h-[360px] ${showProgram ? 'min-h-[180px]' : hasProgram ? 'min-h-[220px]' : 'min-h-[240px]'}`}
             modelHeight={hasProgram ? 280 : 340}
             zoom={hasProgram ? PROGRAM_ZOOM : IDLE_ZOOM}
             onGrillSelect={currentMode === undefined ? undefined : handleGrillSelect}
@@ -200,15 +200,16 @@ function GrillControlContent() {
           {/* The pads and the program panel swap sideways, by swipe or with the bar and "Kontrola". */}
           {currentMode !== undefined && hasProgram && (
             <div
-              className="relative grow flex overflow-hidden touch-pan-y select-none mt-[12px]"
+              className={`relative ${showProgram ? 'min-h-0' : 'grow'} flex overflow-hidden touch-pan-y select-none mt-[12px]`}
               onPointerDown={onSwipeStart}
               onPointerMove={onSwipeMove}
               onPointerUp={onSwipeEnd}
               onPointerCancel={onSwipeEnd}
               onClickCapture={onSwipeClick}
             >
+              {/* The pane in view is in flow and sizes the stage; the other one only overlays it. */}
               <div
-                className="w-full flex-shrink-0 flex flex-col transition-transform duration-300"
+                className={`${showProgram ? 'absolute inset-0' : 'w-full flex-shrink-0'} flex flex-col transition-transform duration-300`}
                 style={paneStyle(showProgram ? -100 : 0)}
                 aria-hidden={showProgram}
                 inert={showProgram}
@@ -220,7 +221,7 @@ function GrillControlContent() {
               </div>
 
               <div
-                className="absolute inset-0 transition-transform duration-300"
+                className={`${showProgram ? 'w-full flex-shrink-0' : 'absolute inset-0'} transition-transform duration-300`}
                 style={paneStyle(showProgram ? 0 : 100)}
                 aria-hidden={!showProgram}
                 inert={!showProgram}

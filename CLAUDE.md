@@ -49,6 +49,8 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
 15. **The program panel on a phone** (`feat/program-slide-panel`, web only): starting a program slides the panel
     in over the pads; a sideways swipe, the bar under the pads and "Kontrola" switch between them, and the step
     list still scrolls up and down. Holding a rotation pad and dragging sideways must not change view.
+    Swiping back from the panel over the step list must work too (branch `fix/mobile-ui-tweaks`), and with
+    few steps the buttons sit right under the list with the 3D model taking the space above.
 
 The `/control` pads with the real movement (`af73a6d`) are already tried.
 

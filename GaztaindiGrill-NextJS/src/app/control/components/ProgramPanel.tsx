@@ -125,7 +125,8 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
         )}
       </div>
 
-      <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-[4px]">
+      {/* A scroll container does not inherit the stage's touch-action, so the sideways swipe needs it again. */}
+      <div ref={bodyRef} className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-[4px]">
         <ExecutionDetails runningProgram={runningProgram} />
         <ExecutionSteps
           steps={steps}

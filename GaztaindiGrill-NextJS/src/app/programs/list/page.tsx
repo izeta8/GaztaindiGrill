@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { toast } from 'sonner'
 import { List, Loader2, SlidersHorizontal, X } from 'lucide-react'
 import { useMqtt } from '@/hooks/useMqtt'
+import { useOfflineNotice } from '@/hooks/useOfflineNotice'
 import { useCurrentUser } from '@/contexts/CurrentUserContext'
 
 import { ProgramCard } from './components/ProgramCard'
@@ -34,6 +35,7 @@ function ProgramsPageContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { sendCommand, espConnectionStatus, clientConnectionStatus } = useMqtt()
+  const warnOffline = useOfflineNotice()
   const { users } = useCurrentUser()
   const isConnected = espConnectionStatus === ConnectionStatusEnum.Online && clientConnectionStatus === ConnectionStatusEnum.Online
 
@@ -193,6 +195,11 @@ function ProgramsPageContent() {
   }
 
   const handleSelectGrill = async (side: 0 | 1) => {
+    // It can go off with the modal already open.
+    if (!isConnected) {
+      warnOffline()
+      return
+    }
     try {
       setIsExecuting(true)
       if (!programToExecute) return

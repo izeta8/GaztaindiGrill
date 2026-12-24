@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { toast } from 'sonner';
 import { useMqtt } from '@/hooks/useMqtt';
+import { useOfflineNotice } from '@/hooks/useOfflineNotice';
 import { useRunningPrograms } from '@/contexts/RunningProgramsContext';
 import { TOPICS } from '@/constants';
 import { ConnectionStatus as ConnectionStatusEnum } from '@/types';
@@ -18,6 +19,7 @@ export function useGrillCommands(grillIndex: number) {
   // commanding it; real commands go through sendMqttCommand so they get an answer back.
   const { publish, sendCommand: sendMqttCommand, espConnectionStatus, clientConnectionStatus, isLocalBroker } = useMqtt();
   const { runningPrograms } = useRunningPrograms();
+  const warnOffline = useOfflineNotice();
 
   const isConnected = espConnectionStatus === ConnectionStatusEnum.Online && clientConnectionStatus === ConnectionStatusEnum.Online;
   const isLeftGrill = grillIndex === 0;
@@ -25,7 +27,7 @@ export function useGrillCommands(grillIndex: number) {
 
   const sendCommand = useCallback(async (topic: string, payload: unknown) => {
     if (!isConnected) {
-      toast.error('MQTT ez dago konektatuta');
+      warnOffline();
       return false;
     }
     try {
@@ -36,7 +38,7 @@ export function useGrillCommands(grillIndex: number) {
       console.error('MQTT publish error:', error);
       return false;
     }
-  }, [isConnected, sendMqttCommand, grillIndex]);
+  }, [isConnected, warnOffline, sendMqttCommand, grillIndex]);
 
   const handleDirectionCommand = useCallback((direction: GrillDirection) => {
     sendCommand(TOPICS.ACTION.MOVEMENT.VERTICAL, direction);

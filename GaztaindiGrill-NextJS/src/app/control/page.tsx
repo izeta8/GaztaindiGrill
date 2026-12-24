@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useMqtt } from '@/hooks/useMqtt'
+import { useOfflineNotice } from '@/hooks/useOfflineNotice'
 import { ConnectionStatus as ConnectionStatusEnum, GrillModes } from '@/types'
 import { useRunningPrograms } from '@/contexts/RunningProgramsContext'
 import { useGrillState } from '@/app/control/hooks/useGrillState'
@@ -25,6 +26,7 @@ const SWIPE_LOCK_PX = 10
 
 function GrillControlContent() {
   const { espConnectionStatus, clientConnectionStatus } = useMqtt()
+  const warnOffline = useOfflineNotice()
   const { runningPrograms, isAnyProgramRunning } = useRunningPrograms()
   const { currentMode } = useCurrentMode()
   const isConnected = espConnectionStatus === ConnectionStatusEnum.Online && clientConnectionStatus === ConnectionStatusEnum.Online
@@ -110,7 +112,10 @@ function GrillControlContent() {
   const handleGrillSelect = (index: 0 | 1) => {
     // In dual mode both grills move together through grill 0.
     const target = isDualMode ? 0 : index
-    if (!isConnected) return
+    if (!isConnected) {
+      warnOffline()
+      return
+    }
     setSelectedGrill(target)
   }
 

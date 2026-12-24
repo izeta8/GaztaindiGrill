@@ -12,6 +12,7 @@ import { TemperatureHoldLine } from "./execution/TemperatureHoldLine";
 import { StepModal, type StepFormState } from "@/app/programs/components/StepModal";
 import { EMPTY_STEP_FORM, formToStep, stepToForm } from "@/app/programs/utils/stepForm";
 import type { ProgramStep } from "@/types";
+import { useOfflineNotice } from "@/hooks/useOfflineNotice";
 import { secondsSince } from "@/app/control/hooks/useSecondsSince";
 import { useRunningStepNotices } from "@/app/control/hooks/useRunningStepNotices";
 
@@ -31,6 +32,7 @@ type ProgramPanelProps = {
 
 export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handleCancelPrograms, handleSkipSteps, handleEditSteps, isConnected }: ProgramPanelProps) {
   const { runningPrograms } = useRunningPrograms();
+  const warnOffline = useOfflineNotice();
   const runningProgram = runningPrograms[grillIndex];
   const both = !!runningPrograms[0] && !!runningPrograms[1];
 
@@ -62,7 +64,6 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
   const programName = runningProgram.name || (runningProgram.programId ? `${runningProgram.programId}. programa` : 'Ezezaguna');
   const referenceType = runningProgram.referenceType ?? 'absolute';
   const canEdit = isConnected && runningProgram.isRunning;
-  const canAct = isConnected && runningProgram.isRunning;
 
   const openEditStep = (index: number) => {
     const step = steps[index];
@@ -139,7 +140,8 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
       <div className="flex gap-[8px] px-[4px] pt-[8px]">
         <Button
           onClick={() => handleSkipSteps[grillIndex]()}
-          disabled={!canAct}
+          disabled={!runningProgram.isRunning}
+          onBlocked={isConnected ? undefined : warnOffline}
           variant="secondary"
           className="flex-1 py-[12px] rounded-xl text-sm font-black uppercase tracking-wide active:scale-95 transition-all"
         >
@@ -151,7 +153,8 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
               handleCancelPrograms[grillIndex]();
             }
           }}
-          disabled={!canAct}
+          disabled={!runningProgram.isRunning}
+          onBlocked={isConnected ? undefined : warnOffline}
           variant="danger"
           className="flex-1 py-[12px] rounded-xl text-sm font-black uppercase tracking-wide active:scale-95 transition-all"
         >

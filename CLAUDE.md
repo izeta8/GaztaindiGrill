@@ -55,6 +55,8 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
     menu, changing the theme in the HA profile changes the web at once, on a computer and in the phone app,
     and opening it does not flash the other theme. On the phone, `/control` must still move smoothly in dark
     (the outline draws the 3D grill twice). On an iPhone, look at the videos on `/mode`.
+17. **Pressing things with the grill off** (branch `feat/offline-notice`, web only): with the ESP32 unplugged, tapping a
+    grill in the 3D model, the pads, a mode or "Abiarazi" shows "Parrilla itzalita dago" for 2 seconds and opens nothing.
 
 The `/control` pads with the real movement (`af73a6d`) are already tried.
 

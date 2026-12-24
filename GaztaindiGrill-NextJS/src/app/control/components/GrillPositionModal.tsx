@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
 import GrillScene from '@/components/three/GrillScene'
+import { useOfflineNotice } from '@/hooks/useOfflineNotice'
 import { useGrillState } from '@/app/control/hooks/useGrillState'
 import { minSafePosition } from '@/utils/rotation'
 
@@ -51,6 +52,7 @@ interface GrillPositionViewProps {
 }
 
 function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPositionViewProps) {
+  const warnOffline = useOfflineNotice()
   const grillState = useGrillState(grillIndex)
   // Only the left grill has a rotor, so only it can be tilted.
   const hasRotor = grillIndex === 0
@@ -191,7 +193,7 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
         <Button onClick={onClose} variant="secondary" className="flex-1">
           Utzi
         </Button>
-        <Button onClick={handleMove} className="flex-1" disabled={isLocked}>
+        <Button onClick={handleMove} className="flex-1" onBlocked={isLocked ? warnOffline : undefined}>
           Mugitu
         </Button>
       </div>

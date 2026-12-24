@@ -10,10 +10,17 @@ import { CurrentUserProvider } from '@/contexts/CurrentUserContext';
 import { UserSelectionModal } from '@/components/shared/UserSelectionModal';
 import { GrillEventToasts } from '@/components/shared/GrillEventToasts';
 import { SharedGrillCanvasProvider } from '@/components/three/SharedGrillCanvas';
+import { ThemeProvider, useTheme } from '@/contexts/ThemeContext';
 import type { MqttConfig } from '@/types';
+
+function ThemedToaster() {
+  const { theme } = useTheme();
+  return <Toaster theme={theme} position="top-center" richColors closeButton />;
+}
 
 export function Providers({ mqttConfig, children }: { mqttConfig: MqttConfig, children: React.ReactNode }) {
   return (
+    <ThemeProvider>
     <MqttProvider config={mqttConfig}>
       <GrillStateProvider>
         <RunningProgramsProvider>
@@ -26,12 +33,13 @@ export function Providers({ mqttConfig, children }: { mqttConfig: MqttConfig, ch
             <ResettingOverlay />
             </SharedGrillCanvasProvider>
             <UserSelectionModal />
-            <Toaster position="top-center" richColors closeButton />
+            <ThemedToaster />
             <GrillEventToasts />
             </CurrentUserProvider>
           </CurrentModeProvider>
         </RunningProgramsProvider>
       </GrillStateProvider>
     </MqttProvider>
+    </ThemeProvider>
   );
 }

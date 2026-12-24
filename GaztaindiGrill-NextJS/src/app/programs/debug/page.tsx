@@ -21,8 +21,8 @@ function GrillStatusCard({ grillIndex }: { grillIndex: number }) {
     }
 
     return (
-      <div className="p-4 bg-green-100 rounded-lg">
-        <p className="font-semibold text-green-900">{grillState.name}</p>
+      <div className="p-4 bg-green-100 dark:bg-green-500/15 rounded-lg">
+        <p className="font-semibold text-green-900 dark:text-green-200">{grillState.name}</p>
         <p className="text-sm text-gray-700">
           Pausoa: {grillState.currentStepIndex + 1}
         </p>
@@ -34,7 +34,7 @@ function GrillStatusCard({ grillIndex }: { grillIndex: number }) {
   };
 
   return (
-    <div className="w-full max-w-sm p-4 bg-white border border-gray-200 rounded-xl shadow-md">
+    <div className="w-full max-w-sm p-4 bg-card border border-gray-200 rounded-xl shadow-md">
       <h2 className="text-lg font-bold mb-3">{grillIndex}. parrilla</h2>
       {renderContent()}
     </div>

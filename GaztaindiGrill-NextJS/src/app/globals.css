@@ -43,14 +43,8 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
@@ -86,24 +80,49 @@
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
+  color-scheme: dark;
+  /* Close to Home Assistant's own dark theme, since the app is shown inside it. */
+  --background: #111111;
+  --foreground: #f0f0f0;
+  --card: #1c1c1c;
+  --card-foreground: #f0f0f0;
+  --popover: #1c1c1c;
+  --popover-foreground: #f0f0f0;
+  --primary: #e1e1e1;
+  --primary-foreground: #1c1c1c;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #f0f0f0;
+  --muted: #2a2a2a;
+  --muted-foreground: #a6a6a6;
+  --accent: #2a2a2a;
+  --accent-foreground: #f0f0f0;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
+  --border: #2a2a2a;
+  --input: #4d4d4d;
+  --ring: #6b6b6b;
+  /* The neutral scales turn over: low numbers are surfaces and borders, high ones are text, so the
+     same classes work in both themes. The colours do not: they take dark: variants. */
+  --color-gray-50: #111111;
+  --color-gray-100: #2a2a2a;
+  --color-gray-200: #383838;
+  --color-gray-300: #4d4d4d;
+  --color-gray-400: #949494;
+  --color-gray-500: #a6a6a6;
+  --color-gray-600: #bababa;
+  --color-gray-700: #d0d0d0;
+  --color-gray-800: #e1e1e1;
+  --color-gray-900: #f0f0f0;
+  /* slate-50 and slate-100 are controls on a card, so they stand out from it. */
+  --color-slate-50: #282828;
+  --color-slate-100: #303030;
+  --color-slate-200: #3b3b3b;
+  --color-slate-300: #4d4d4d;
+  --color-slate-400: #949494;
+  --color-slate-500: #a6a6a6;
+  --color-slate-600: #bababa;
+  --color-slate-700: #d0d0d0;
+  --color-slate-800: #e1e1e1;
+  --color-slate-900: #f0f0f0;
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
   --chart-3: oklch(0.769 0.188 70.08);
@@ -135,10 +154,18 @@
   }
 }
 
+/* The videos' version of the white line GrillOutline draws around the 3D grill in dark. The SVG
+   filter in ModeVideo first drops the shadow recorded under the grill. */
+.dark .mode-video[data-transparent='true'] {
+  /* Solid, since these shadows pile up: the grey LINE_OPACITY gives in GrillOutline. */
+  --line: #444444;
+  filter: url(#mode-video-solid) drop-shadow(1px 0 var(--line)) drop-shadow(-1px 0 var(--line)) drop-shadow(0 1px var(--line)) drop-shadow(0 -1px var(--line)) drop-shadow(0 0 3px rgb(255 255 255 / 0.24));
+}
+
 /* --- View Transitions: Simple Fade --- */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition {
-    background-color: white;
+    background-color: var(--background);
   }
 
   ::view-transition-old(root) {

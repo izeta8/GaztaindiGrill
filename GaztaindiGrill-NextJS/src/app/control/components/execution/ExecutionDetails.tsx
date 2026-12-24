@@ -33,7 +33,7 @@ export function ExecutionDetails({ runningProgram }: ExecutionDetailsProps) {
           <MoveVertical className="h-3 w-3 text-gray-400 flex-shrink-0" />
           <div className="flex flex-col min-w-0">
             <span className="text-[0.5rem] font-bold text-gray-400 uppercase leading-none mb-1">Modua</span>
-            <span className={`text-[0.625rem] font-bold truncate ${isRelative ? 'text-amber-600' : 'text-gray-700'}`}>
+            <span className={`text-[0.625rem] font-bold truncate ${isRelative ? 'text-amber-600 dark:text-amber-400' : 'text-gray-700'}`}>
               {isRelative ? 'Erlatiboa' : 'Absolutua'}
             </span>
           </div>

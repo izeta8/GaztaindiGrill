@@ -5,6 +5,8 @@ import { createPortal } from 'react-dom'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stage, Center, ContactShadows, Html } from '@react-three/drei'
 import { withBasePath } from '@/constants/basePath'
+import { useTheme } from '@/contexts/ThemeContext'
+import { GrillOutline } from './GrillOutline'
 
 // What a scene asks the shared canvas to show while it holds it.
 export interface GrillSlotProps {
@@ -43,8 +45,8 @@ function Loader() {
   return (
     <Html center>
       <div className="flex flex-col items-center justify-center">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mb-2"></div>
-        <p className="text-blue-600 font-medium whitespace-nowrap">Parrilla kargatzen...</p>
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 dark:border-blue-400 mb-2"></div>
+        <p className="text-blue-600 font-medium dark:text-blue-400 whitespace-nowrap">Parrilla kargatzen...</p>
       </div>
     </Html>
   )
@@ -69,6 +71,8 @@ const MAX_MODEL_SHARE = 0.86
 const MAX_MODEL_FILL = 0.96
 // The same for the width: past this the grill's own sides, not just its shadow, reach the edges.
 const MAX_ZOOMED_HEIGHT_PER_WIDTH = 0.94
+// Less in dark, so the white line down the sides fits too.
+const MAX_OUTLINED_HEIGHT_PER_WIDTH = 0.9
 
 // Where the camera looks. The base of the grill by default; with a fixed model height, the middle
 // of the grill with its labels and shadow, so the model sits centred in a tall slot.
@@ -80,16 +84,17 @@ const CENTRED_TARGET_Y = 0.17
 const MODEL_HEIGHT_PER_WIDTH = 0.88
 
 // Zoom scales the drawing without moving the camera, so orbit and framing stay as they are.
-function ModelHeight({ height, zoom = 1 }: { height?: number; zoom?: number }) {
+function ModelHeight({ height, zoom = 1, hasOutline }: { height?: number; zoom?: number; hasOutline: boolean }) {
   const camera = useThree((state) => state.camera)
   const slotWidth = useThree((state) => state.size.width)
   const slotHeight = useThree((state) => state.size.height)
   useLayoutEffect(() => {
     const wanted = height ? Math.min(height, slotWidth * MODEL_HEIGHT_PER_WIDTH) : 0
     const share = wanted && slotHeight > 0 ? Math.min(MAX_MODEL_SHARE, wanted / slotHeight) : 1
-    camera.zoom = zoom === 1 ? share : Math.min(MAX_MODEL_FILL, (slotWidth * MAX_ZOOMED_HEIGHT_PER_WIDTH) / slotHeight, share * zoom)
+    const heightPerWidth = hasOutline ? MAX_OUTLINED_HEIGHT_PER_WIDTH : MAX_ZOOMED_HEIGHT_PER_WIDTH
+    camera.zoom = zoom === 1 ? share : Math.min(MAX_MODEL_FILL, (slotWidth * heightPerWidth) / slotHeight, share * zoom)
     camera.updateProjectionMatrix()
-  }, [camera, height, zoom, slotWidth, slotHeight])
+  }, [camera, height, zoom, hasOutline, slotWidth, slotHeight])
   return null
 }
 
@@ -127,6 +132,8 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
     return element
   })
   const [hasStarted, setHasStarted] = useState(false)
+  // In dark the almost black grill gets a white outline, and loses the shadow, which cannot be seen.
+  const isDark = useTheme().theme === 'dark'
 
   const registry = useMemo<SlotRegistry>(() => ({
     upsert: (slot) => setSlots((current) => {
@@ -170,12 +177,13 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
               environment={{ files: withBasePath('/hdri/potsdamer_platz_256.hdr') }}
               intensity={0.5}
               adjustCamera={false}
+              shadows={isDark ? false : 'contact'}
             >
               {active && (
                 // Keyed by slot so the model, its camera framing and the controls start clean.
                 <React.Fragment key={active.id}>
                   <CameraReset position={active.props.cameraPosition} />
-                  <ModelHeight height={active.props.modelHeight} zoom={active.props.zoom} />
+                  <ModelHeight height={active.props.modelHeight} zoom={active.props.zoom} hasOutline={isDark} />
                   <RevealWhenReady host={host} slot={active.element} />
                   <Center top>
                     {active.props.content}
@@ -198,13 +206,15 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
               />
             )}
 
-            <ContactShadows
-              position={[0, -1.5, 0]}
-              opacity={0.4}
-              scale={10}
-              blur={2}
-              far={4.5}
-            />
+            {isDark ? <GrillOutline /> : (
+              <ContactShadows
+                position={[0, -1.5, 0]}
+                opacity={0.4}
+                scale={10}
+                blur={2}
+                far={4.5}
+              />
+            )}
           </Suspense>
         </Canvas>,
         host,

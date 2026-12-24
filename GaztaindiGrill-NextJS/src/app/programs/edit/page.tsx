@@ -151,7 +151,7 @@ function Status({
   description?: string
 }) {
   const router = useRouter()
-  const color = type === 'error' ? 'text-red-700 border-red-200 bg-red-50' : 'text-slate-700 border-slate-200 bg-slate-50'
+  const color = type === 'error' ? 'text-red-700 dark:text-red-300 border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/15' : 'text-slate-700 border-slate-200 bg-slate-50'
   return (
     <div className="flex min-h-[40vh] items-center justify-center p-6">
       <div className={`w-full max-w-xl rounded-lg border ${color} p-5 shadow-sm`}>        
@@ -162,7 +162,7 @@ function Status({
               <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
             </svg>
           ) : (
-            <svg className={`mt-1 h-5 w-5 ${type === 'error' ? 'text-red-600' : 'text-slate-600'}`} viewBox="0 0 20 20" fill="currentColor">
+            <svg className={`mt-1 h-5 w-5 ${type === 'error' ? 'text-red-600 dark:text-red-400' : 'text-slate-600'}`} viewBox="0 0 20 20" fill="currentColor">
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-1-5a1 1 0 112 0 1 1 0 01-2 0zm1-8a1 1 0 00-1 1v5a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
             </svg>
           )}

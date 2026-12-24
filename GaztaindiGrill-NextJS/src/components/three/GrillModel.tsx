@@ -17,6 +17,7 @@ import {
   fadeAllButGrill,
   type GLTFResult,
 } from './grillRig'
+import { NO_OUTLINE } from './GrillOutline'
 import { withBasePath } from '@/constants/basePath'
 
 export interface GrillModelProps {
@@ -454,19 +455,19 @@ export function GrillModel({ showLabels = true, onGrillSelect, focusGrill, targe
       {targetObject && <primitive object={targetObject} />}
 
       {targetObject && rackBounds && (
-        <mesh ref={forbiddenRef} material={FORBIDDEN_MATERIAL} visible={false}>
+        <mesh ref={forbiddenRef} material={FORBIDDEN_MATERIAL} visible={false} userData={NO_OUTLINE}>
           <boxGeometry args={[1, 1, 1]} />
         </mesh>
       )}
 
       {showLabels && rotorLabelPosition && (
-        <Billboard position={rotorLabelPosition}>
+        <Billboard position={rotorLabelPosition} userData={NO_OUTLINE}>
           <LabelText text={`${Math.round(grillState0.rotation)}°`} size={0.25} color="white" />
         </Billboard>
       )}
 
       {showLabels && textLabels.map((label) => (
-        <group ref={label.ref} key={label.id}>
+        <group ref={label.ref} key={label.id} userData={NO_OUTLINE}>
           <LabelText text={`${Math.round(label.position)}%`} size={0.35} color="white" />
 
           {label.hasThermocouple && (

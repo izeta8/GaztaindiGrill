@@ -34,13 +34,13 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
     <div className="space-y-4">
       <div className="relative">
         <SimulatorScene getPose={getPose} />
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center rounded-xl bg-white/90 border border-gray-200 shadow-sm px-3 h-10 text-base font-semibold text-gray-900 whitespace-nowrap">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center rounded-xl bg-card/90 border border-gray-200 shadow-sm px-3 h-10 text-base font-semibold text-gray-900 whitespace-nowrap">
           {readout.position}% · {readout.rotation}°
         </div>
       </div>
 
       {holding !== null && (
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-600">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-orange-50 dark:bg-orange-500/15 text-orange-600 dark:text-orange-400">
           <Thermometer className="h-3.5 w-3.5" />
           <span>{holding} ±{TEMPERATURE_BAND}°C mantentzen</span>
           <span className="font-medium opacity-70">· saltatu pausoa jarraitzeko</span>
@@ -80,7 +80,7 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
             key={value}
             type="button"
             onClick={() => setSpeed(value)}
-            className={`flex-1 h-9 rounded-lg text-sm font-semibold transition-colors ${speed === value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+            className={`flex-1 h-9 rounded-lg text-sm font-semibold transition-colors ${speed === value ? 'bg-card dark:bg-gray-300 text-gray-900 shadow-sm' : 'text-gray-500'}`}
           >
             x{value}
           </button>
@@ -125,7 +125,7 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
             <div
               key={index}
               className={`p-3 border rounded-lg transition-colors ${
-                isCurrent ? 'border-blue-500 bg-blue-50' : 'border-gray-200 bg-gray-50'
+                isCurrent ? 'border-blue-500 bg-blue-50 dark:bg-blue-500/15' : 'border-gray-200 bg-gray-50'
               } ${isDone ? 'opacity-50' : ''}`}
             >
               <div className="flex items-center gap-3">
@@ -133,12 +133,12 @@ export function ProgramSimulator({ steps, referenceType, simulationStart }: Prog
                 <span className="max-[360px]:hidden">{getStepIcon(steps[index])}</span>
                 <span className="flex-1 text-sm font-medium">{getStepDescription(steps[index])}</span>
                 {isCurrent && waitLeft !== null && (
-                  <span className="text-xs font-semibold text-blue-700 whitespace-nowrap">
+                  <span className="text-xs font-semibold text-blue-700 dark:text-blue-300 whitespace-nowrap">
                     {formatSeconds(waitLeft)}
                   </span>
                 )}
               </div>
-              {notice && <p className={`mt-1 text-xs ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>}
+              {notice && <p className={`mt-1 text-xs ${notice.warning ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500'}`}>{notice.text}</p>}
             </div>
           )
         })}

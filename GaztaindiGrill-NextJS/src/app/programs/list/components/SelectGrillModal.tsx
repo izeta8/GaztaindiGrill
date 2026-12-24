@@ -18,7 +18,7 @@ interface Props {
 
 function WarningLine() {
   return (
-    <p className="mt-2 text-xs text-amber-700">
+    <p className="mt-2 text-xs text-amber-700 dark:text-amber-300">
       Pauso batzuek ez dute idatzitakoa egingo. Ikusi xehetasunak Kontrola atalean, programaren exekuzioan.
     </p>
   )

@@ -7,6 +7,7 @@ import { Navbar } from "@/components/shared/Navbar";
 import { GlobalActionFab } from "@/components/shared/GlobalActionFab";
 import { ViewTransitions } from 'next-view-transitions'
 import { readMqttConfig } from "@/server/mqttConfig";
+import { THEME_SCRIPT } from "@/constants/theme";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -38,6 +39,9 @@ export default async function RootLayout({
   return (
     <ViewTransitions>
       <html lang="eu" suppressHydrationWarning>
+        <head>
+          <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        </head>
         <body
           suppressHydrationWarning
           className={`${geistSans.variable} ${geistMono.variable} antialiased flex flex-col min-h-dvh`}

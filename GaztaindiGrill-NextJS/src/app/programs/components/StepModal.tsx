@@ -205,7 +205,7 @@ export function StepModal({
           )}
 
           {note && <p className="text-xs text-gray-500">{note}</p>}
-          {notice && <p className={`text-xs ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>}
+          {notice && <p className={`text-xs ${notice.warning ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500'}`}>{notice.text}</p>}
 
           {showsPreview && (
             <StepPreview

@@ -50,7 +50,7 @@ function NowBarRow({ program, label, onOpen }: { program: RunningProgram; label:
       type="button"
       onClick={onOpen}
       aria-label={`${name}: xehetasunak ireki`}
-      className="w-full text-left bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden active:scale-[0.98] transition-transform"
+      className="w-full text-left bg-card rounded-2xl border border-gray-200 shadow-lg overflow-hidden active:scale-[0.98] transition-transform"
     >
       <div className="flex items-center gap-[8px] px-[12px] pt-[8px]">
         {label && <span className="text-xs font-bold text-gray-400 uppercase">{label}</span>}
@@ -60,14 +60,14 @@ function NowBarRow({ program, label, onOpen }: { program: RunningProgram; label:
       </div>
 
       {step && (
-        <div className="flex items-center gap-[8px] px-[12px] pt-[4px] pb-[8px] text-blue-700">
+        <div className="flex items-center gap-[8px] px-[12px] pt-[4px] pb-[8px] text-blue-700 dark:text-blue-300">
           {getStepIcon(step)}
           <span className="flex-1 min-w-0 text-sm font-semibold">{getStepDescription(step)}</span>
           {isWaitStep(step) && <WaitCountdown step={step} className="text-base" />}
         </div>
       )}
 
-      <div className="h-[4px] bg-blue-100">
+      <div className="h-[4px] bg-blue-100 dark:bg-blue-500/25">
         <div className="h-full bg-blue-500 transition-[width] duration-1000 ease-linear" style={{ width: `${progress}%` }} />
       </div>
     </button>

@@ -60,7 +60,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
 
   const iconTileClass = cn(
     'flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-lg',
-    isThisProgramRunning ? 'bg-white text-blue-600' : 'bg-blue-50 text-blue-600',
+    isThisProgramRunning ? 'bg-card text-blue-600 dark:text-blue-400' : 'bg-blue-50 dark:bg-blue-500/15 text-blue-600 dark:text-blue-400',
   )
 
   return (
@@ -68,8 +68,8 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
       className={cn(
         'flex h-full flex-col justify-between rounded-2xl border p-[16px] sm:p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors',
         isThisProgramRunning
-          ? 'border-blue-200 bg-blue-50/50'
-          : 'border-gray-200/90 bg-white hover:border-blue-200/80',
+          ? 'border-blue-200 dark:border-blue-500/30 bg-blue-50/50 dark:bg-blue-500/10'
+          : 'border-gray-200/90 bg-card hover:border-blue-200/80 dark:hover:border-blue-500/40',
       )}
     >
       <div>
@@ -79,7 +79,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
             <h2
               className={cn(
                 'text-base font-semibold leading-snug break-words',
-                isThisProgramRunning ? 'text-blue-700' : 'text-slate-900',
+                isThisProgramRunning ? 'text-blue-700 dark:text-blue-300' : 'text-slate-900',
               )}
             >
               {p.name}
@@ -94,7 +94,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
               onClick={() => onEdit(p)}
               aria-label={`Editatu ${p.name}`}
               title="Editatu"
-              className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-blue-50 hover:text-blue-600 active:bg-blue-100"
+              className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-blue-50 dark:hover:bg-blue-500/15 hover:text-blue-600 dark:hover:text-blue-400 active:bg-blue-100 dark:active:bg-blue-500/25"
             >
               <Pencil className="h-[15px] w-[15px]" aria-hidden="true" />
             </button>
@@ -103,7 +103,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
               onClick={() => setIsDeleteOpen(true)}
               aria-label={`Ezabatu ${p.name}`}
               title="Ezabatu"
-              className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 active:bg-red-100"
+              className="inline-flex h-[32px] w-[32px] items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-red-50 dark:hover:bg-red-500/15 hover:text-red-600 dark:hover:text-red-400 active:bg-red-100 dark:active:bg-red-500/25"
             >
               <Trash2 className="h-[15px] w-[15px]" aria-hidden="true" />
             </button>
@@ -115,7 +115,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
           <p
             className={cn(
               'mt-1.5 text-sm leading-relaxed line-clamp-2',
-              isThisProgramRunning ? 'text-blue-900/80' : 'text-slate-600',
+              isThisProgramRunning ? 'text-blue-900/80 dark:text-blue-200/80' : 'text-slate-600',
             )}
           >
             {p.description}
@@ -126,7 +126,7 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
         <div
           className={cn(
             'mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5 border-y py-3',
-            isThisProgramRunning ? 'border-blue-200/60' : 'border-gray-100',
+            isThisProgramRunning ? 'border-blue-200/60 dark:border-blue-500/30' : 'border-gray-100',
           )}
         >
           <div className="flex min-w-0 items-center gap-2.5">
@@ -193,14 +193,14 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
           type="button"
           onClick={() => onViewSteps(p)}
           aria-label={`Ikusi ${p.name} programaren pausoak`}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-50/80 px-3 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-100 active:bg-blue-200/70"
+          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-blue-50/80 dark:bg-blue-500/15 px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300 transition-colors hover:bg-blue-100 dark:hover:bg-blue-500/25 active:bg-blue-200/70 dark:active:bg-blue-500/35"
         >
           <Eye className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           <span>{stepsCount === 1 ? 'Pauso 1' : `${stepsCount} pauso`}</span>
         </button>
 
         {isThisProgramRunning ? (
-          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-blue-200 bg-white px-3 py-1.5 text-xs font-semibold text-blue-700">
+          <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-blue-200 dark:border-blue-500/30 bg-card px-3 py-1.5 text-xs font-semibold text-blue-700 dark:text-blue-300">
             <FlameKindling className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{grillIndex === 0 ? 'Ezkerrekoan' : 'Eskuinekoan'}</span>
           </span>

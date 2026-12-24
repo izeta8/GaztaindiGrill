@@ -26,7 +26,7 @@ export function TemperatureHoldLine({ hold, grillIndex }: TemperatureHoldLinePro
   return (
     <div
       className={`inline-flex items-center gap-1.5 mt-3 px-3 py-1 rounded-full text-[0.6875rem] font-bold ${
-        warning ? 'bg-red-50 text-red-600' : 'bg-orange-50 text-orange-600'
+        warning ? 'bg-red-50 dark:bg-red-500/15 text-red-600 dark:text-red-400' : 'bg-orange-50 dark:bg-orange-500/15 text-orange-600 dark:text-orange-400'
       }`}
     >
       <Thermometer className="h-3.5 w-3.5" />

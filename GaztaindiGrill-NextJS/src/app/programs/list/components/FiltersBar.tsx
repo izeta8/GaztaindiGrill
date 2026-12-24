@@ -22,7 +22,7 @@ type Props = {
 }
 
 const fieldClasses =
-  'min-h-[44px] w-full rounded-xl border border-gray-200 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20'
+  'min-h-[44px] w-full rounded-xl border border-gray-200 bg-card px-3 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20'
 
 export function FiltersBar({
   categories,
@@ -40,7 +40,7 @@ export function FiltersBar({
   onClose,
 }: Props) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-4">
+    <div className="rounded-2xl border border-gray-200 bg-card p-4">
       <div className="mb-3 flex items-center justify-between gap-2">
         <span className="text-sm font-semibold text-slate-900">Iragazkiak</span>
         <button

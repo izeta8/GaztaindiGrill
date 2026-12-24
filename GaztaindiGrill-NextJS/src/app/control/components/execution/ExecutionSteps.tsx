@@ -22,7 +22,7 @@ export function WaitCountdown({ step, className = "text-[0.6875rem]" }: { step: 
   if (elapsed === null) return null;
 
   return (
-    <span className={`flex-shrink-0 ${className} font-bold tabular-nums text-blue-600`}>
+    <span className={`flex-shrink-0 ${className} font-bold tabular-nums text-blue-600 dark:text-blue-400`}>
       {formatDuration(Math.max(0, step.time! - elapsed))}
     </span>
   );
@@ -49,10 +49,10 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
               className={`
                 px-[10px] py-2.5 rounded-xl transition-all border
                 ${isCurrent 
-                  ? 'bg-blue-50 border-blue-200 shadow-sm' 
+                  ? 'bg-blue-50 dark:bg-blue-500/15 border-blue-200 dark:border-blue-500/30 shadow-sm' 
                   : isPast 
-                    ? 'bg-white border-transparent opacity-40' 
-                    : 'bg-white border-gray-50 text-gray-500'}
+                    ? 'bg-card border-transparent opacity-40' 
+                    : 'bg-card border-gray-50 text-gray-500'}
               `}
             >
               <div className="flex items-center gap-2.5">
@@ -67,7 +67,7 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
                   {getStepIcon(step)}
                 </div>
               
-                <span className={`text-sm font-semibold flex-grow ${isCurrent ? 'text-blue-900' : ''}`}>
+                <span className={`text-sm font-semibold flex-grow ${isCurrent ? 'text-blue-900 dark:text-blue-200' : ''}`}>
                   {getStepDescription(step)}
                 </span>
 
@@ -78,14 +78,14 @@ export function ExecutionSteps({ steps, currentStepIndex, notices, onEdit }: Exe
                     type="button"
                     onClick={() => onEdit(index)}
                     aria-label={`Editatu ${index + 1}. pausoa exekuzio honetan`}
-                    className="flex-shrink-0 p-[8px] -my-[4px] -mr-[4px] rounded-full text-gray-500 hover:text-blue-600 hover:bg-blue-50 active:bg-blue-100 transition-colors"
+                    className="flex-shrink-0 p-[8px] -my-[4px] -mr-[4px] rounded-full text-gray-500 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-500/15 active:bg-blue-100 dark:active:bg-blue-500/25 transition-colors"
                   >
                     <Pencil className="w-[18px] h-[18px]" />
                   </button>
                 )}
               </div>
               {notice && (
-                <p className={`mt-1 pl-[2.375rem] text-xs leading-snug ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>
+                <p className={`mt-1 pl-[2.375rem] text-xs leading-snug ${notice.warning ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500'}`}>{notice.text}</p>
               )}
             </div>
           );

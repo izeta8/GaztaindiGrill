@@ -22,6 +22,9 @@ Branch: `feat/dark-mode`
   dropped too, since it thickened the numbers. Where a video plays without transparency (Safari's
   MP4) it sits on a white card instead; not seen on a real Safari.
   The line is a faint grey with a short blur outwards: the user found a bright white one harsh.
+- The floor shadow is white in dark (user's choice; a black one was hardly seen): fainter, narrower
+  and softer than the light one. It has its own mesh (`GrillFloorShadow.tsx`), since drei's
+  `ContactShadows` in white ended sharply and looked much stronger.
 - Checked in the browser with the fake grill, at phone width in dark, and `/mode` and `/control` in light.
   Not checked: a real phone, Safari, the HA app.
 
@@ -29,7 +32,8 @@ Branch: `feat/dark-mode`
 
 - The menu has three options (user's choice): `Auto`, `Argia`, `Iluna`. A fixed pick stays until changed;
   `Auto` is the default and stores nothing.
-- `Auto` reads `hass.themes.darkMode` from HA's page and watches the `style` of its `<html>` to hear it
+- `Auto` reads the background colour of HA's page (`hass.themes.darkMode` came first and did not work
+  in the real HA, where a custom theme gives false over a near black background) and watches the `style` of its `<html>` to hear it
   change (checked in HA's frontend source, `themes-mixin.ts`). Outside HA: `prefers-color-scheme`.
 - Checked with a page that imitates HA's: at load, live changes, a fixed pick and going back to `Auto`.
 

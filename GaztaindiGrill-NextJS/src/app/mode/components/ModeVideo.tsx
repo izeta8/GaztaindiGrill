@@ -28,12 +28,29 @@ export function ModeVideo({ mode }: ModeVideoProps) {
 
   return (
     <div className={cn('w-full', isTransparent === false && 'overflow-hidden rounded-xl dark:bg-white')}>
-      {/* Keeps only what is nearly opaque: the grill, without its shadow. See .mode-video. */}
+      {/* See .mode-video in globals.css. The line goes around the grill only, not around the shadow
+          recorded under it, so the two are told apart by how opaque they are. */}
       <svg className="absolute h-0 w-0" aria-hidden="true">
-        <filter id="mode-video-solid" colorInterpolationFilters="sRGB">
-          <feComponentTransfer>
+        <filter id="mode-video-outline" colorInterpolationFilters="sRGB">
+          <feComponentTransfer in="SourceGraphic" result="grill">
             <feFuncA type="linear" slope="12" intercept="-11" />
           </feComponentTransfer>
+          {/* White, without the faint haze the video has all over, and narrower and softer than recorded. */}
+          <feColorMatrix in="SourceGraphic" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.3 -0.03" />
+          <feMorphology operator="erode" radius="24 0" />
+          <feGaussianBlur stdDeviation="14 3" result="shadow" />
+          <feMorphology in="grill" operator="dilate" radius="1" result="wider" />
+          <feFlood floodColor="#444444" />
+          <feComposite in2="wider" operator="in" result="line" />
+          <feGaussianBlur in="wider" stdDeviation="3" result="blur" />
+          <feFlood floodColor="white" floodOpacity="0.24" />
+          <feComposite in2="blur" operator="in" result="glow" />
+          <feMerge>
+            <feMergeNode in="shadow" />
+            <feMergeNode in="glow" />
+            <feMergeNode in="line" />
+            <feMergeNode in="grill" />
+          </feMerge>
         </filter>
       </svg>
       <video

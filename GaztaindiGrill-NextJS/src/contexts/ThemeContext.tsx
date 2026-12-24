@@ -30,15 +30,20 @@ function haDocument(): Document | null {
   }
 }
 
-// HA's own answer covers the user's profile setting and themes with only one mode. It is HA
-// internals, not an API: if an update renames it, the device's setting is used instead.
+// The background HA paints decides, since its darkMode is false for any custom theme without light
+// and dark modes, however dark it looks. Both are HA internals, not an API: without them the
+// device's setting is used.
+function haIsDark(): boolean | undefined {
+  const page = haDocument();
+  if (!page) return undefined;
+  const rgb = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(getComputedStyle(page.documentElement).backgroundColor);
+  if (rgb) return (Number(rgb[1]) * 299 + Number(rgb[2]) * 587 + Number(rgb[3]) * 114) / 1000 < 128;
+  const element = page.querySelector("home-assistant") as Element & { hass?: { themes?: { darkMode?: boolean } } };
+  return element.hass?.themes?.darkMode;
+}
+
 function automaticTheme(): Theme {
-  const element = haDocument()?.querySelector("home-assistant") as
-    | (Element & { hass?: { themes?: { darkMode?: boolean } } })
-    | null
-    | undefined;
-  const isDark = element?.hass?.themes?.darkMode ?? window.matchMedia(DARK_QUERY).matches;
-  return isDark ? "dark" : "light";
+  return haIsDark() ?? window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
 }
 
 function storedMode(): ThemeMode {

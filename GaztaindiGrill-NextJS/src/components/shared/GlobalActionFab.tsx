@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import { MoreVertical, RotateCcw, X, AlertOctagon, UserRound, Moon, Sun, SunMoon } from 'lucide-react'
 import { useSystemActions } from '@/hooks/useSystemActions'
+import { useOfflineNotice } from '@/hooks/useOfflineNotice'
 import { useCurrentUser } from '@/contexts/CurrentUserContext'
 import { useTheme, type ThemeMode } from '@/contexts/ThemeContext'
 import { cn } from '@/utils'
@@ -17,6 +18,7 @@ export function GlobalActionFab() {
   const [isOpen, setIsOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
   const { handleSystemReset, handleEmergencyStop, isConnected } = useSystemActions()
+  const warnOffline = useOfflineNotice()
   const { openUserModal } = useCurrentUser()
   const { themeMode, setThemeMode } = useTheme()
 
@@ -103,8 +105,12 @@ export function GlobalActionFab() {
             {actions.map((item) => (
               <button
                 key={item.label}
-                disabled={item.disabled}
+                aria-disabled={item.disabled}
                 onClick={async () => {
+                  if (item.disabled) {
+                    warnOffline()
+                    return
+                  }
                   await item.onClick()
                   setIsOpen(false)
                 }}

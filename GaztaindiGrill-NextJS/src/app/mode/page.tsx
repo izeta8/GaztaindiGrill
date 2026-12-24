@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { useMqtt } from '@/hooks/useMqtt'
+import { useOfflineNotice } from '@/hooks/useOfflineNotice'
 import { ModeOption, type ModeOptionInfo } from './components/ModeOption'
 import type { GrillMode } from '@/types'
 import { TOPICS } from '@/constants/mqtt'
@@ -32,6 +33,7 @@ const CHANGE_TIMEOUT_MS = 10_000
 
 export default function ModePage() {
   const { sendCommand, espConnectionStatus, clientConnectionStatus } = useMqtt()
+  const warnOffline = useOfflineNotice()
   const { isAnyProgramRunning } = useRunningPrograms()
   const { currentMode } = useCurrentMode()
 
@@ -91,6 +93,7 @@ export default function ModePage() {
                 isChanging={changingTo === mode.value}
                 disabledReason={disabledReason}
                 onApply={() => handleApply(mode.value)}
+                onBlocked={isConnected ? undefined : warnOffline}
               />
             ))}
           </div>

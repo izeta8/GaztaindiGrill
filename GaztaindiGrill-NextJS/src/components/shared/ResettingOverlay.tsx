@@ -3,8 +3,9 @@
 import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useMqtt } from "@/hooks/useMqtt";
+import { useOfflineNotice } from "@/hooks/useOfflineNotice";
 import { useCurrentMode } from "@/contexts/CurrentModeContext";
-import { GrillModes, ResetStatus } from "@/types";
+import { ConnectionStatus, GrillModes, ResetStatus } from "@/types";
 import { TOPICS } from "@/constants/mqtt";
 import GrillScene from "@/components/three/GrillScene";
 import { Button } from "@/components/ui/Button";
@@ -14,10 +15,12 @@ const CANCEL_TIMEOUT_MS = 10_000;
 
 export const ResettingOverlay = () => {
 
-  const { resetStatus, sendCommand } = useMqtt();
+  const { resetStatus, sendCommand, espConnectionStatus, clientConnectionStatus } = useMqtt();
+  const warnOffline = useOfflineNotice();
   const { currentMode } = useCurrentMode();
   const [cancelling, setCancelling] = useState(false);
 
+  const isConnected = espConnectionStatus === ConnectionStatus.Online && clientConnectionStatus === ConnectionStatus.Online;
   const isResetting = resetStatus === ResetStatus.Resetting;
 
   useEffect(() => {
@@ -73,6 +76,7 @@ export const ResettingOverlay = () => {
             className="min-h-[44px] w-full rounded-xl px-4"
             onClick={handleCancel}
             disabled={cancelling}
+            onBlocked={isConnected ? undefined : warnOffline}
           >
             {cancelling ? 'Ezeztatzen...' : 'Ezeztatu'}
           </Button>

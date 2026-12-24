@@ -6,6 +6,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { OrbitControls, Stage, Center, ContactShadows, Html } from '@react-three/drei'
 import { withBasePath } from '@/constants/basePath'
 import { useTheme } from '@/contexts/ThemeContext'
+import { GrillFloorShadow } from './GrillFloorShadow'
 import { GrillOutline } from './GrillOutline'
 
 // What a scene asks the shared canvas to show while it holds it.
@@ -132,7 +133,7 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
     return element
   })
   const [hasStarted, setHasStarted] = useState(false)
-  // In dark the almost black grill gets a white outline, and loses the shadow, which cannot be seen.
+  // In dark the almost black grill gets a white outline, and a white shadow on the floor.
   const isDark = useTheme().theme === 'dark'
 
   const registry = useMemo<SlotRegistry>(() => ({
@@ -188,6 +189,8 @@ export function SharedGrillCanvasProvider({ children }: { children: React.ReactN
                   <Center top>
                     {active.props.content}
                   </Center>
+                  {/* Center top leaves the bottom of the grill at height 0. */}
+                  {isDark && <GrillFloorShadow />}
                 </React.Fragment>
               )}
             </Stage>

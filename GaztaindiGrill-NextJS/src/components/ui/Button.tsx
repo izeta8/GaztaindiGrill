@@ -14,6 +14,8 @@ export interface ButtonProps {
   className?: string;
   type?: "button" | "submit";
   disabled?: boolean;
+  // Looks disabled, but a press calls this instead, to say why. The other handlers are ignored.
+  onBlocked?: () => void;
   ariaLabel?: string;
 }
 
@@ -28,10 +30,11 @@ export const Button: React.FC<ButtonProps> = ({
   className = "",
   type = "button",
   disabled = false,
+  onBlocked,
   ariaLabel,
 }) => {
   const baseClasses =
-    "inline-flex items-center justify-center rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-gray-50 disabled:opacity-50 disabled:cursor-not-allowed";
+    "inline-flex items-center justify-center rounded-md font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 dark:focus:ring-offset-gray-50 disabled:opacity-50 disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:cursor-not-allowed";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary: "bg-blue-600 text-white hover:bg-blue-700 focus:ring-blue-500",
@@ -49,11 +52,12 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <button
       type={type}
-      onClick={onClick}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerCancel}
+      onClick={onBlocked ?? onClick}
+      onPointerDown={onBlocked ? undefined : onPointerDown}
+      onPointerUp={onBlocked ? undefined : onPointerUp}
+      onPointerCancel={onBlocked ? undefined : onPointerCancel}
       disabled={disabled}
+      aria-disabled={onBlocked ? true : undefined}
       aria-label={ariaLabel}
       className={`${baseClasses} ${variants[variant]} ${sizes[size]} ${className}`}
     >

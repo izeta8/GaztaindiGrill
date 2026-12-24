@@ -8,6 +8,7 @@ import { useState } from "react"
 import { Modal } from "@/components/ui/Modal"
 import { toast } from "sonner"
 import { useRunningPrograms } from "@/contexts/RunningProgramsContext"
+import { useOfflineNotice } from "@/hooks/useOfflineNotice"
 import { withBasePath } from '@/constants/basePath'
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
 
 export function ProgramCard({ program: p, categoryName, stepsCount, isConnected, onViewSteps, onExecute, onEdit, onDeleted }: Props) {
   const { runningPrograms, isProgramRunning } = useRunningPrograms()
+  const warnOffline = useOfflineNotice()
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [confirmChecked, setConfirmChecked] = useState(false)
@@ -207,8 +209,9 @@ export function ProgramCard({ program: p, categoryName, stepsCount, isConnected,
         ) : (
           <button
             type="button"
-            onClick={() => onExecute(p)}
-            disabled={!canExecute}
+            onClick={() => (isConnected ? onExecute(p) : warnOffline())}
+            disabled={isConnected && !canExecute}
+            aria-disabled={!canExecute}
             aria-label={`Abiarazi ${p.name}`}
             className={cn(
               'inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors',

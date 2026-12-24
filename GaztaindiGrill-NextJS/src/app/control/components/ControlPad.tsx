@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/Button';
+import { useOfflineNotice } from '@/hooks/useOfflineNotice';
 import { GrillDirection, GrillRotation } from '@/types';
 import { PAYLOAD_UP, PAYLOAD_DOWN, PAYLOAD_STOP, PAYLOAD_CLOCKWISE, PAYLOAD_COUNTER_CLOCKWISE } from '@/constants/mqtt';
 
@@ -19,6 +20,9 @@ interface ControlPadProps {
 }
 
 export function ControlPad({ onUp, onStop, onDown, isConnected, movement, holdToMove = false, icons }: ControlPadProps) {
+  const warnOffline = useOfflineNotice();
+  const onBlocked = isConnected ? undefined : warnOffline;
+
   const IconUp = icons.up;
   const IconStop = icons.stop;
   const IconDown = icons.down;
@@ -45,7 +49,7 @@ export function ControlPad({ onUp, onStop, onDown, isConnected, movement, holdTo
     <div className="bg-card p-[8px] rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-[6px] w-[64px]">
       <Button
         {...upHandlers}
-        disabled={!isConnected}
+        onBlocked={onBlocked}
         className={`w-full h-[48px] px-[0px] rounded-xl transition-all group p-[0px] border-none ${holdToMove ? 'touch-none' : ''} ${
           isUpActive
             ? 'bg-gray-700 text-white dark:text-gray-50 hover:bg-gray-600 shadow-lg scale-[1.02]'
@@ -57,7 +61,7 @@ export function ControlPad({ onUp, onStop, onDown, isConnected, movement, holdTo
 
       <Button
         onClick={onStop}
-        disabled={!isConnected}
+        onBlocked={onBlocked}
         variant="secondary"
         className={`w-full h-[48px] px-[0px] rounded-xl border-none transition-all p-[0px] ${
           isStopActive
@@ -70,7 +74,7 @@ export function ControlPad({ onUp, onStop, onDown, isConnected, movement, holdTo
 
       <Button
         {...downHandlers}
-        disabled={!isConnected}
+        onBlocked={onBlocked}
         className={`w-full h-[48px] px-[0px] rounded-xl transition-all group p-[0px] border-none ${holdToMove ? 'touch-none' : ''} ${
           isDownActive
             ? 'bg-gray-700 text-white dark:text-gray-50 hover:bg-gray-600 shadow-lg scale-[1.02]'

@@ -18,11 +18,13 @@ interface ModeOptionProps {
   // Why the mode cannot be changed right now, short enough for the button. Null when it can.
   disabledReason: string | null
   onApply: () => void
+  // With no grill to answer: the button still looks disabled, but a press calls this to say why.
+  onBlocked?: () => void
 }
 
 // One mode as a big card with the same light border either way. The current one carries the
 // "Orain" badge; the other one always has its button, disabled with the reason when it cannot be used.
-export function ModeOption({ mode, isCurrent, isChanging, disabledReason, onApply }: ModeOptionProps) {
+export function ModeOption({ mode, isCurrent, isChanging, disabledReason, onApply, onBlocked }: ModeOptionProps) {
   const isDisabled = isChanging || disabledReason !== null
 
   return (
@@ -54,8 +56,9 @@ export function ModeOption({ mode, isCurrent, isChanging, disabledReason, onAppl
       {!isCurrent && (
         <button
           type="button"
-          onClick={onApply}
-          disabled={isDisabled}
+          onClick={onBlocked ?? onApply}
+          disabled={isDisabled && !onBlocked}
+          aria-disabled={isDisabled}
           className={cn(
             'mt-3 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 text-base font-semibold transition-colors',
             isDisabled

@@ -154,12 +154,10 @@
   }
 }
 
-/* The videos' version of the white line GrillOutline draws around the 3D grill in dark. The SVG
-   filter in ModeVideo first drops the shadow recorded under the grill. */
+/* The videos' version of the white line GrillOutline draws around the 3D grill in dark. The filter
+   is in ModeVideo. */
 .dark .mode-video[data-transparent='true'] {
-  /* Solid, since these shadows pile up: the grey LINE_OPACITY gives in GrillOutline. */
-  --line: #444444;
-  filter: url(#mode-video-solid) drop-shadow(1px 0 var(--line)) drop-shadow(-1px 0 var(--line)) drop-shadow(0 1px var(--line)) drop-shadow(0 -1px var(--line)) drop-shadow(0 0 3px rgb(255 255 255 / 0.24));
+  filter: url(#mode-video-outline);
 }
 
 /* --- View Transitions: Simple Fade --- */

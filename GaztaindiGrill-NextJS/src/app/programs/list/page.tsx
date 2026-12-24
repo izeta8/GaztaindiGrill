@@ -288,8 +288,8 @@ function ProgramsPageContent() {
               className={cn(
                 'inline-flex min-h-[44px] items-center gap-2 rounded-xl border px-3.5 text-sm font-medium transition-colors',
                 isFiltersOpen || activeFilterCount > 0
-                  ? 'border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100/70'
-                  : 'border-gray-200 bg-white text-slate-700 hover:bg-gray-100',
+                  ? 'border-blue-200 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/15 text-blue-700 dark:text-blue-300 hover:bg-blue-100/70 dark:hover:bg-blue-500/25'
+                  : 'border-gray-200 bg-card text-slate-700 hover:bg-gray-100',
               )}
             >
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -332,7 +332,7 @@ function ProgramsPageContent() {
                 key={chip.key}
                 type="button"
                 onClick={chip.onRemove}
-                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/70 px-3 text-xs font-medium text-blue-700 transition-colors hover:bg-blue-100"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full border border-blue-200 dark:border-blue-500/30 bg-blue-50/70 dark:bg-blue-500/15 px-3 text-xs font-medium text-blue-700 dark:text-blue-300 transition-colors hover:bg-blue-100 dark:hover:bg-blue-500/25"
               >
                 <span>{chip.label}</span>
                 <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -355,11 +355,11 @@ function ProgramsPageContent() {
             <p className="text-base">Programak kargatzen…</p>
           </div>
         ) : error ? (
-          <div className="rounded-2xl border border-red-200 bg-white p-6 text-center text-red-600">
+          <div className="rounded-2xl border border-red-200 dark:border-red-500/30 bg-card p-6 text-center text-red-600 dark:text-red-400">
             {error}
           </div>
         ) : filteredPrograms.length === 0 ? (
-          <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-white p-8 text-center text-slate-500">
+          <div className="flex flex-col items-center rounded-2xl border border-gray-200 bg-card p-8 text-center text-slate-500">
             <List className="mb-2 h-8 w-8 text-slate-300" aria-hidden="true" />
             <p className="text-base">
               {activeFilterCount > 0

@@ -21,7 +21,7 @@ export const GlobalStatusDock = () => {
 
   return (
     <div className="fixed bottom-[20px] left-1/2 -translate-x-1/2 z-[100] w-fit">
-      <div className="flex items-center gap-[12px] px-[16px] py-[8px] bg-white/70 backdrop-blur-md border border-white/20 shadow-lg rounded-full ring-1 ring-black/5">
+      <div className="flex items-center gap-[12px] px-[16px] py-[8px] bg-card/70 backdrop-blur-md border border-white/20 dark:border-white/10 shadow-lg rounded-full ring-1 ring-black/5 dark:ring-white/10">
         
         {/* Conectividad */}
         <div className="flex gap-[12px]">
@@ -29,7 +29,7 @@ export const GlobalStatusDock = () => {
           <StatusDot status={espConnectionStatus} icon={<Heater className="w-[16px] h-[16px] text-white" />} title="Parrilla" />
         </div>
 
-        <div className="h-[16px] w-px bg-gray-500 mx-[4px]" />
+        <div className="h-[16px] w-px bg-gray-500 dark:bg-gray-300 mx-[4px]" />
 
         {/* Modo */}
         <div
@@ -45,7 +45,7 @@ export const GlobalStatusDock = () => {
           )}
         </div>
 
-        <div className="h-[16px] w-px bg-gray-500 mx-[4px]" />
+        <div className="h-[16px] w-px bg-gray-500 dark:bg-gray-300 mx-[4px]" />
 
         {/* Programas Ejecutando */}
         <div className="flex items-center gap-[8px]">

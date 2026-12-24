@@ -97,7 +97,7 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
           <button
             type="button"
             onClick={onBack}
-            className="flex items-center gap-[2px] -ml-[4px] pl-[4px] pr-[10px] py-[6px] rounded-full bg-white border border-gray-100 shadow-sm text-gray-700 text-sm font-bold active:bg-gray-100"
+            className="flex items-center gap-[2px] -ml-[4px] pl-[4px] pr-[10px] py-[6px] rounded-full bg-card border border-gray-100 shadow-sm text-gray-700 text-sm font-bold active:bg-gray-100"
           >
             <ChevronLeft className="w-[20px] h-[20px]" /> Kontrola
           </button>
@@ -111,7 +111,7 @@ export function ProgramPanel({ grillIndex, onGrillChange, onBack, isShown, handl
                   key={index}
                   type="button"
                   onClick={() => onGrillChange(index)}
-                  className={`px-[10px] py-[4px] rounded-full ${grillIndex === index ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+                  className={`px-[10px] py-[4px] rounded-full ${grillIndex === index ? 'bg-card dark:bg-gray-300 text-gray-900 shadow-sm' : 'text-gray-500'}`}
                 >
                   {index === 0 ? 'Ezk' : 'Esk'}
                 </button>

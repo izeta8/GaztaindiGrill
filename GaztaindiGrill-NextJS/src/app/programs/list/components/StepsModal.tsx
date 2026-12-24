@@ -84,8 +84,8 @@ export function StepsModal({ isOpen, onClose, program, steps }: Props) {
         ) : (
           <div className="max-h-[60vh] space-y-2 overflow-auto pr-1">
             {steps.map((step, index) => (
-              <div key={index} className="flex items-center gap-3 rounded-xl border border-gray-200/90 bg-white p-3">
-                <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-semibold text-blue-600 tabular-nums">
+              <div key={index} className="flex items-center gap-3 rounded-xl border border-gray-200/90 bg-card p-3">
+                <span className="flex h-[28px] w-[28px] shrink-0 items-center justify-center rounded-lg bg-blue-50 dark:bg-blue-500/15 text-xs font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
                   {index + 1}
                 </span>
                 {getStepIcon(step)}

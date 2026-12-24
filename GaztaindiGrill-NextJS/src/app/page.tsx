@@ -23,14 +23,14 @@ export default function Home() {
         <nav className="grid grid-cols-1 md:grid-cols-2 gap-6">
           
           {/* Tarjeta: Control de Parrillas */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-card rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-50">
               <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Kontrol operatiboa</h2>
             </div>
             <div className="p-6 flex flex-col gap-3">
               <Link 
                 href="/control" 
-                className="block w-full text-center px-4 py-2.5 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-colors font-medium"
+                className="block w-full text-center px-4 py-2.5 bg-slate-800 text-white dark:text-gray-50 rounded-lg hover:bg-slate-700 transition-colors font-medium"
               >
                 Kontrol orokorra
               </Link>
@@ -38,14 +38,14 @@ export default function Home() {
           </div>
 
           {/* Tarjeta: Modos */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+          <div className="bg-card rounded-xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-50">
               <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Ezarpenak</h2>
             </div>
             <div className="p-6 flex flex-col justify-center h-[calc(100%-3.5rem)]">
               <Link 
                 href="/mode" 
-                className="block w-full text-center px-4 py-2.5 border border-indigo-200 bg-indigo-50 text-indigo-700 rounded-lg hover:bg-indigo-100 transition-colors font-medium"
+                className="block w-full text-center px-4 py-2.5 border border-indigo-200 dark:border-indigo-500/30 bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 rounded-lg hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors font-medium"
               >
                 Moduak kudeatu
               </Link>
@@ -53,7 +53,7 @@ export default function Home() {
           </div>
 
           {/* Tarjeta: Programas (Ocupa las dos columnas en pantallas grandes) */}
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden md:col-span-2">
+          <div className="bg-card rounded-xl shadow-sm border border-gray-100 overflow-hidden md:col-span-2">
             <div className="px-6 py-4 bg-gray-50/50 border-b border-gray-50">
               <h2 className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Programen kudeaketa</h2>
             </div>
@@ -66,13 +66,13 @@ export default function Home() {
               </Link>
               <Link 
                 href="/programs/create" 
-                className="block text-center px-4 py-3 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-lg hover:bg-emerald-100 transition-colors font-medium"
+                className="block text-center px-4 py-3 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-500/25 transition-colors font-medium"
               >
                 + Programa sortu
               </Link>
               <Link 
                 href="/programs/debug" 
-                className="block text-center px-4 py-3 border border-red-100 text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
+                className="block text-center px-4 py-3 border border-red-100 dark:border-red-500/30 text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/15 rounded-lg hover:bg-red-100 dark:hover:bg-red-500/25 transition-colors"
               >
                 Araztu
               </Link>

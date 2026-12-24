@@ -140,7 +140,7 @@ function GrillPositionView({ grillIndex, isLocked, onClose, onMove }: GrillPosit
             <button
               key={value}
               onClick={() => setMode(value)}
-              className={`flex-1 h-9 rounded-lg text-sm font-semibold transition-colors ${mode === value ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500'}`}
+              className={`flex-1 h-9 rounded-lg text-sm font-semibold transition-colors ${mode === value ? 'bg-card dark:bg-gray-300 text-gray-900 shadow-sm' : 'text-gray-500'}`}
             >
               {label}
             </button>
@@ -210,7 +210,7 @@ interface ValueFieldProps {
 
 function ValueField({ label, value, unit, onChange, onFocus, onBlur }: ValueFieldProps) {
   return (
-    <label className="flex items-center gap-1 rounded-xl bg-white/90 border border-gray-200 shadow-sm px-3 h-10">
+    <label className="flex items-center gap-1 rounded-xl bg-card/90 border border-gray-200 shadow-sm px-3 h-10">
       <input
         type="text"
         inputMode="numeric"

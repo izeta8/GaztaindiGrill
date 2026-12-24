@@ -106,7 +106,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, dismiss
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 dark:bg-black/70 px-4"
       style={{
         paddingTop: `calc(1rem + ${insets.top}px)`,
         paddingBottom: `calc(1rem + ${insets.bottom}px)`,
@@ -118,7 +118,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children, dismiss
     >
       <div
         ref={dialogRef}
-        className="bg-white rounded-2xl shadow-xl w-full max-w-md max-h-[min(100%,90dvh)] overflow-y-auto overscroll-contain"
+        className="bg-card rounded-2xl shadow-xl dark:border dark:border-gray-200 w-full max-w-md max-h-[min(100%,90dvh)] overflow-y-auto overscroll-contain"
         onClick={(e) => e.stopPropagation()}
       >
         {children}

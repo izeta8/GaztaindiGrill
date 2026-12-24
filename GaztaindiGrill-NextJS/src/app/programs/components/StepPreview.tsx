@@ -85,12 +85,12 @@ export function StepPreview({ kind, previousSteps, step, referenceType, start, o
     <div className="space-y-2">
       <div ref={areaRef} className="relative touch-none select-none cursor-ns-resize">
         <SimulatorScene className="w-full h-[240px]" getPose={getPose} />
-        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-xl bg-white/90 border border-gray-200 shadow-sm px-3 h-10 text-base font-semibold text-gray-900 whitespace-nowrap">
+        <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 rounded-xl bg-card/90 border border-gray-200 shadow-sm px-3 h-10 text-base font-semibold text-gray-900 whitespace-nowrap">
           <MoveVertical className="h-[16px] w-[16px] text-gray-500" aria-hidden="true" />
           {Math.round(pose.position)}% · {Math.round(pose.rotation) % 360}°
         </div>
       </div>
-      {notice && <p className={`text-xs ${notice.warning ? 'text-amber-700' : 'text-gray-500'}`}>{notice.text}</p>}
+      {notice && <p className={`text-xs ${notice.warning ? 'text-amber-700 dark:text-amber-300' : 'text-gray-500'}`}>{notice.text}</p>}
     </div>
   )
 }

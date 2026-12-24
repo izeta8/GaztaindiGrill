@@ -51,6 +51,10 @@ What to try, with `mosquitto_sub -v -t 'grill/#'` watching:
     list still scrolls up and down. Holding a rotation pad and dragging sideways must not change view.
     Swiping back from the panel over the step list must work too (branch `fix/mobile-ui-tweaks`), and with
     few steps the buttons sit right under the list with the 3D model taking the space above.
+16. **Dark mode in the real Home Assistant** (branch `feat/dark-mode`, web only): with `Auto` in the three-dot
+    menu, changing the theme in the HA profile changes the web at once, on a computer and in the phone app,
+    and opening it does not flash the other theme. On the phone, `/control` must still move smoothly in dark
+    (the outline draws the 3D grill twice). On an iPhone, look at the videos on `/mode`.
 
 The `/control` pads with the real movement (`af73a6d`) are already tried.
 
